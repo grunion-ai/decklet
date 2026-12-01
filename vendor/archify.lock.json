@@ -1,7 +1,7 @@
 {
   "repo": "tt-a1i/archify",
-  "tag": "v3.2.0",
-  "commit": "208acba8d412335185b2056fedf54b3405df43fb",
-  "zipSha256": "70e210265c59f24dcbdf2a502ff671104b5454e7ee7d3554aecd86bad32384f5",
-  "treeSha256": "1841d23861077b47a4243c889d16b39636e52b61de75166dcaf1ff1e52973d26"
+  "tag": "v3.3.3",
+  "commit": "2e11f96b56e28ac7061cc82b4f9f7ba38bcbba4d",
+  "zipSha256": "2a03c40b9038e40108b92afa551c4934e5dd395aa27f0556d01223eb367ba4c3",
+  "treeSha256": "18b43b464ed242f15dceee1b030ac4d8cf67b6f4736cab20a6fbc2db0563643c"
 }
