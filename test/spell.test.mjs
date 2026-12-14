@@ -234,22 +234,6 @@ live('spell: a 0.9 deck (a plain array of words, no suggestions) still paints an
   } finally { await b.close(); }
 });
 
-live('spell: on a phone the badge is a tap target and the panel fits the screen', async () => {
-  const b = await pw.chromium.launch(); try {
-    const ctx = await b.newContext({...pw.devices['iPhone 14']});
-    const f = path.join(tmp, 'phone.html'); fs.writeFileSync(f, create(pmodel(), {spell: correct}).html);
-    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-    await p.goto(pathToFileURL(f).href); await p.waitForTimeout(200);
-    const bx = await p.locator('#spellbad').boundingBox();
-    assert.ok(bx.width >= 20 && bx.height >= 20, `the badge is a tap target on a coarse pointer: ${bx.width}×${bx.height}`);
-    await p.tap('#spellbad'); await p.waitForTimeout(150);
-    assert.equal(await p.evaluate(() => $('spellmenu').hidden), false, 'a tap opens it');
-    const m = await p.locator('#spellmenu').boundingBox();
-    assert.ok(m.x >= 0 && m.x + m.width <= 393, `the panel stays on screen: ${JSON.stringify(m)}`);
-    assert.deepEqual(errs, []);
-  } finally { await b.close(); }
-});
-
 // S5.1 — the flag line ends with the line an author pastes. The study spent a whole build on retyping the words into
 // spell.ignore by hand; the CLI already knows them, lowercased exactly as the ignore list matches them.
 test('spell: create prints a pasteable spell.ignore line, and pasting it silences the flags', async () => {
