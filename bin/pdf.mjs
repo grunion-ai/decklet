@@ -9,6 +9,7 @@
 // Gate (exit 1): pages == slides · MediaBox ratio == W/H · #hud computed display is none under print media · links == href rows.
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 import {isMain} from '../lib/is-main.mjs';
 
@@ -19,7 +20,18 @@ export function inspect(buf) {
   const m = s.match(/\/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]/);
   const box = m ? [+m[3] - +m[1], +m[4] - +m[2]] : null;
   const links = (s.match(/\/Subtype\s*\/Link\b/g) || []).length;
-  return {pages, box, links};
+  return {pages, box, links, scale: scale(buf)};
+}
+
+export function scale(buf) {
+  const s = buf.toString('latin1');
+  for (const m of s.matchAll(/\/Length (\d+)[^>]*>>\s*stream\r?\n/g)) {
+    const at = m.index + m[0].length;
+    let t; try { t = zlib.inflateSync(buf.subarray(at, at + +m[1])).toString('latin1'); } catch { continue; }
+    const c = t.match(/^([\d.]+) 0 0 -\1 0 [\d.]+ cm\s+q\s+(?:[^\n]*\n)*?([\d.]+) 0 0 \2 0 0 cm/);
+    if (c) return Math.round(c[1] * c[2] * 1e4) / 1e4;
+  }
+  return null;
 }
 
 export async function toPdf(file, out = file.replace(/\.html?$/, '') + '.pdf') {
@@ -46,6 +58,7 @@ export async function toPdf(file, out = file.replace(/\.html?$/, '') + '.pdf') {
     const r = {...inspect(fs.readFileSync(out)), hud, running, out, W, H};
     if (r.pages !== slides) throw new Error(`gate: PDF has ${r.pages} pages for ${slides} slides`);
     if (!r.box || Math.abs(r.box[0] / r.box[1] - W / H) > 0.005) throw new Error(`gate: page box ${r.box} is not ${W}×${H}`);
+    if (Math.abs(r.scale - 0.75) > 0.005) throw new Error(`gate: slides printed at ${r.scale} pt per px, not 0.75, so each page shows a shrunken slide`);
     if (r.links < hrefs) throw new Error(`gate: ${r.links} link annotations for ${hrefs} linked rows`);
     return r;
   } finally { await b.close(); }

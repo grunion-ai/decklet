@@ -227,7 +227,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
   body{height:auto;overflow:visible;display:block;background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #print{display:block}
   #print *,#print *::before,#print *::after{animation:none!important;transition:none!important}
-  #print .pg{position:relative;width:var(--W);height:var(--H);zoom:var(--Z);background:var(--card);break-after:page;break-inside:avoid}
+  #print .pg{position:relative;width:var(--W);height:var(--H);zoom:var(--Z);background:var(--card);break-after:page;break-inside:avoid;overflow:clip}
   #print .pg:last-child{break-after:auto}
   #print .cv{position:absolute;left:0;top:0;width:var(--W);height:var(--H)}
 }

@@ -24,7 +24,7 @@ const deck = () => { const f = path.join(tmp, 'pdf.html'); fs.writeFileSync(f, c
 test('inspect counts pages, MediaBox and links from PDF bytes', () => {
   const pdf = '%PDF-1.4\n1 0 obj << /Type /Pages /Kids [2 0 R] >> endobj\n2 0 obj << /Type /Page /MediaBox [0 0 720 405] /Annots [3 0 R] >> endobj\n3 0 obj << /Type /Annot /Subtype /Link >> endobj\n';
   const r = inspect(Buffer.from(pdf, 'latin1'));
-  assert.deepEqual(r, {pages: 1, box: [720, 405], links: 1});
+  assert.deepEqual(r, {pages: 1, box: [720, 405], links: 1, scale: null});
 });
 
 live('bin/pdf.mjs: one vector page per slide at the slide ratio, HUD hidden, links annotated', async () => {
@@ -116,4 +116,15 @@ live('the PDF button rasterises every slide fully built, never part way through 
   assert.ok(reddish(pages[0], [70, 310, 450, 350], S) > 0.95, 'pop bar on slide 1 is not fully drawn');
   assert.ok(reddish(pages[1], [70, 210, 450, 250], S) > 0.95, 'self-animating svg bar on slide 2 is not fully drawn');
   assert.ok(reddish(pages[1], [60, 300, 300, 360], S) > 0.02, 'self-animating inline mark on slide 2 is missing');
+});
+
+const spill = () => ({w: 960, h: 540, title: 'spill', slides: [
+  {els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Full size'}]},
+  {els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'A row past the right edge'}, {x: 850, y: 300, w: 300, h: 4, bg: RED}]},
+]});
+
+live('bin/pdf.mjs prints every slide at full size when a row runs past the slide edge', async () => {
+  const f = path.join(tmp, 'spill.html'); fs.writeFileSync(f, create(spill()).html);
+  const r = await toPdf(f, path.join(tmp, 'spill.pdf'));
+  assert.ok(Math.abs(r.scale - 0.75) < 0.005, `slides printed at ${r.scale} pt per px, not 0.75`);
 });
