@@ -583,7 +583,8 @@ const PAGE=PAGES[deck.page]?deck.page:'letter',PW=PAGES[PAGE][0];
 document.documentElement.style.cssText=`--W:${W}px;--H:${H}px;--Z:${(PW/W).toFixed(4)};--AR:${(W/H).toFixed(4)}`;
 if(PAGE!=='letter'){const st=document.createElement('style');st.textContent=`@page{size:${PAGES[PAGE][1]};margin:0}`;document.head.appendChild(st)}
 // undo = snapshot stack; snap() BEFORE each mutation; persisted so ⌘Z survives refresh. no redo yet (hydrate() reads it)
-const hsave=()=>{store.set(HKEY,JSON.stringify(history));hudEd()};
+const HBUDGET=2e6,hkept=()=>{let t=0,k=history.length;while(k&&(t+=history[k-1].length+1)<=HBUDGET)k--;return history.slice(k)};
+const hsave=()=>{store.set(HKEY,JSON.stringify(hkept()));hudEd()};
 const snap=()=>{history.push(JSON.stringify(deck));if(history.length>50)history.shift();hsave()};
 function undo(){if(!history.length)return;deck=JSON.parse(history.pop());hsave();sel.clear();save();render()}
 
