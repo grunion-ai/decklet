@@ -226,6 +226,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
   ::highlight(spell){text-decoration:none;background-color:transparent} /* the build's flagged words never reach paper — neither mark */
   body{height:auto;overflow:visible;display:block;background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #print{display:block}
+  #print *,#print *::before,#print *::after{animation:none!important;transition:none!important}
   #print .pg{position:relative;width:var(--W);height:var(--H);zoom:var(--Z);background:var(--card);break-after:page;break-inside:avoid}
   #print .pg:last-child{break-after:auto}
   #print .cv{position:absolute;left:0;top:0;width:var(--W);height:var(--H)}
@@ -1407,9 +1408,10 @@ $('fs').onclick=fs;
 function printPdf(){commitEdit();const st=document.createElement('style');st.id='pdfpage';st.textContent=`@page{size:${W}px ${H}px;margin:0}#print .pg{zoom:1!important}`;document.head.appendChild(st);print()}
 addEventListener('afterprint',()=>{$('pdfpage')?.remove()});
 const deflate=async bytes=>{const cs=new CompressionStream('deflate');const w=cs.writable.getWriter();w.write(bytes);w.close();const out=new Uint8Array(await new Response(cs.readable).arrayBuffer());let s='';for(let i=0;i<out.length;i+=32768)s+=String.fromCharCode.apply(null,out.subarray(i,i+32768));return s};
+const SETTLED='*,*::before,*::after{animation:none!important;transition:none!important}';
 const pdfScale=n=>n>40?2:3; // L2.2: 3× to 40 slides; above that 2× — at slide size the third pixel buys nothing a reader sees, and the render is the whole wait
 async function exportPdf(){
-  commitEdit();await document.fonts.ready;const css=document.querySelector('style').textContent,S=pdfScale(deck.slides.length),pics=[],annots=[];
+  commitEdit();await document.fonts.ready;const css=document.querySelector('style').textContent+SETTLED,S=pdfScale(deck.slides.length),pics=[],annots=[];
   const load=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src});
   // ONE offscreen host holds every clone for its whole life. The clone is never repositioned into the page to be serialised
   // and the visible canvas is never repainted to read a colour — both used to flash an inverted slide at the viewer.
@@ -1440,7 +1442,7 @@ async function exportPdf(){
     for(const m of media){ // layer (b): media rows, DOM order == model z-order
       let pic;
       if(m.src){pic=new Image();pic.src=m.src;await pic.decode()}
-      else{const x=m.svg.cloneNode(true);x.setAttribute('xmlns','http://www.w3.org/2000/svg');x.setAttribute('width',m.w);x.setAttribute('height',m.h);x.style.color=m.color;if(!x.getAttribute('viewBox')&&x.getAttribute('width'))x.setAttribute('preserveAspectRatio','none');
+      else{const x=m.svg.cloneNode(true);x.setAttribute('xmlns','http://www.w3.org/2000/svg');const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=SETTLED;x.prepend(st);x.setAttribute('width',m.w);x.setAttribute('height',m.h);x.style.color=m.color;if(!x.getAttribute('viewBox')&&x.getAttribute('width'))x.setAttribute('preserveAspectRatio','none');
         pic=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(x)))}
       g.save();g.globalAlpha=m.op;g.beginPath();if(m.radius&&g.roundRect)g.roundRect(m.x*S,m.y*S,m.w*S,m.h*S,m.radius*S);else g.rect(m.x*S,m.y*S,m.w*S,m.h*S);g.clip();
       // object-fit: contain (default) and cover scale by the ratio and place by object-position (defaults 50% 50%); fill stretches

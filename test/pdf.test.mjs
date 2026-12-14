@@ -5,6 +5,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import os from 'node:os';
 import {pathToFileURL} from 'node:url';
@@ -58,4 +59,61 @@ live('the PDF button writes a slide-sized PDF itself and never opens the print d
   assert.equal(await p.evaluate(() => window.__printed), 0);    // the dialog decides paper size and background colour; it is not a route
   assert.match(dl.suggestedFilename(), /\.pdf$/);
   await b.close();
+});
+
+const RED = '#e5484d';
+const BAR = `<svg viewBox="0 0 400 60" xmlns="http://www.w3.org/2000/svg"><style>@keyframes grow{from{transform:scaleX(0)}}.g{animation:grow 9s linear backwards;transform-origin:0 0}</style><rect class="g" width="400" height="60" fill="${RED}"/></svg>`;
+const building = () => ({w: 960, h: 540, title: 'built', slides: [
+  {els: [{x: 60, y: 60, w: 800, role: 'H1', text: 'Entry motion', anim: 'rise'}, {x: 60, y: 200, w: 400, h: 60, bg: RED, anim: 'wipe'}, {x: 60, y: 300, w: 400, h: 60, bg: RED, anim: 'pop'}]},
+  {els: [{x: 60, y: 60, w: 800, role: 'H1', text: 'A row that builds itself'}, {x: 60, y: 200, w: 400, h: 60, svg: BAR},
+    {x: 60, y: 300, w: 400, role: 'H1', html: `<b style="animation:fade 9s linear backwards;color:${RED}">BUILD</b>`}]},
+]});
+const buildingDeck = () => { const f = path.join(tmp, 'building.html'); fs.writeFileSync(f, create(building()).html); return f; };
+
+function rasterPages(buf) {
+  const s = buf.toString('latin1'), pages = [];
+  for (const m of s.matchAll(/\/Width (\d+) \/Height (\d+) \/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/g)) {
+    const at = m.index + m[0].length, w = +m[1], h = +m[2];
+    pages.push({w, h, rgb: zlib.inflateSync(buf.subarray(at, at + +m[3]))});
+  }
+  return pages;
+}
+const reddish = ({w, h, rgb}, [x0, y0, x1, y1], S) => {
+  let n = 0;
+  for (let y = y0 * S; y < y1 * S; y++) for (let x = x0 * S; x < x1 * S; x++) {
+    const i = (y * w + x) * 3; if (rgb[i] > 200 && rgb[i + 1] < 110 && rgb[i + 2] < 110) n++;
+  }
+  return n / ((x1 - x0) * (y1 - y0) * S * S);
+};
+
+live('print draws every slide fully built: no animation runs in #print and self-animating rows show their end state', async () => {
+  const b = await pw.chromium.launch(); const p = await b.newPage();
+  await p.goto(pathToFileURL(buildingDeck()).href);
+  await p.emulateMedia({media: 'print'});
+  const r = await p.evaluate(() => {
+    dispatchEvent(new Event('beforeprint'));
+    const pr = document.getElementById('print'), pg = pr.querySelectorAll('.pg')[1], svg = pg.querySelector('svg'), rect = svg.querySelector('rect');
+    return {running: document.getAnimations().filter(a => pr.contains(a.effect && a.effect.target)).length,
+      bar: rect.getBoundingClientRect().width / svg.getBoundingClientRect().width,
+      mark: +getComputedStyle(pg.querySelector('b')).opacity};
+  });
+  await b.close();
+  assert.equal(r.running, 0, `${r.running} animations still running on the print pages`);
+  assert.ok(Math.abs(r.bar - 1) < 0.01, `svg bar printed at ${r.bar} of its width`);
+  assert.equal(r.mark, 1, `inline mark printed at opacity ${r.mark}`);
+  const out = await toPdf(buildingDeck(), path.join(tmp, 'building.pdf'));
+  assert.equal(out.running, 0);
+});
+
+live('the PDF button rasterises every slide fully built, never part way through a build', async () => {
+  const b = await pw.chromium.launch(); const p = await b.newPage({viewport: {width: 1280, height: 800}});
+  await p.goto(pathToFileURL(buildingDeck()).href);
+  const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 3e4}), p.click('#pdf')]);
+  const out = path.join(tmp, 'building-button.pdf'); await dl.saveAs(out); await b.close();
+  const pages = rasterPages(fs.readFileSync(out)), S = pages[0].w / 960;
+  assert.equal(pages.length, 2);
+  assert.ok(reddish(pages[0], [70, 210, 450, 250], S) > 0.95, 'wipe bar on slide 1 is not fully drawn');
+  assert.ok(reddish(pages[0], [70, 310, 450, 350], S) > 0.95, 'pop bar on slide 1 is not fully drawn');
+  assert.ok(reddish(pages[1], [70, 210, 450, 250], S) > 0.95, 'self-animating svg bar on slide 2 is not fully drawn');
+  assert.ok(reddish(pages[1], [60, 300, 300, 360], S) > 0.02, 'self-animating inline mark on slide 2 is missing');
 });

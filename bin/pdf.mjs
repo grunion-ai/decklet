@@ -37,11 +37,13 @@ export async function toPdf(file, out = file.replace(/\.html?$/, '') + '.pdf') {
     await p.evaluate(() => dispatchEvent(new Event('beforeprint')));
     const hud = await p.evaluate(() => getComputedStyle(document.getElementById('hud')).display);
     const built = await p.evaluate(() => document.querySelectorAll('#print .pg').length);
+    const running = await p.evaluate(() => { const pr = document.getElementById('print'); return document.getAnimations().filter(a => pr.contains(a.effect && a.effect.target)).length; });
     if (hud !== 'none') throw new Error(`gate: HUD is visible under print media (display ${hud})`);
     if (built !== slides) throw new Error(`gate: print built ${built} pages for ${slides} slides`);
+    if (running) throw new Error(`gate: ${running} animations still running on the print pages, so a slide would print part way through its build`);
     if (errors.length) throw new Error(`gate: page errors\n${errors.join('\n')}`);
     await p.pdf({path: out, width: `${W}px`, height: `${H}px`, printBackground: true, preferCSSPageSize: true});
-    const r = {...inspect(fs.readFileSync(out)), hud, out, W, H};
+    const r = {...inspect(fs.readFileSync(out)), hud, running, out, W, H};
     if (r.pages !== slides) throw new Error(`gate: PDF has ${r.pages} pages for ${slides} slides`);
     if (!r.box || Math.abs(r.box[0] / r.box[1] - W / H) > 0.005) throw new Error(`gate: page box ${r.box} is not ${W}×${H}`);
     if (r.links < hrefs) throw new Error(`gate: ${r.links} link annotations for ${hrefs} linked rows`);
