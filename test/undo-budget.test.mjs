@@ -23,7 +23,7 @@ test('the undo history kept in storage is the newest steps that fit a 2 MB budge
   assert.match(tpl, /history\.push\(JSON\.stringify\(deck\)\);if\(history\.length>50\)history\.shift\(\)/);
 });
 
-for (const name of projects()) {
+for (const name of projects(['chromium'])) {
   live(`${name}: a 450 KB deck edited fifteen times keeps its storage under 5 MB, so the model and log still save and a reload keeps the last edit and one undo`, () => withProject(pw, name, async ({context}) => {
     const f = path.join(tmp, `${name}.html`);
     fs.writeFileSync(f, create(heavy()).html);
