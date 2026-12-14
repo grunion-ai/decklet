@@ -35,7 +35,7 @@ const HUD = ['hud', 'prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'del
 test('viewer: the markup, the print rule and the detection live in the template itself', () => {
   for (const id of ['viewer', 'vview', 'vstrip', 'vdots', 'vtrack', 'vthumbs', 'vgrid', 'vdock', 'vpill', 'vslides', 'vexport', 'vmenu', 'vhtml', 'vpdf']) assert.match(tpl, new RegExp(`id="${id}"`), id);
   assert.match(tpl, /<div id="viewer" hidden>/);
-  assert.match(tpl, /@media print\{\s*#wrap,#viewer,#hud/);
+  assert.match(tpl, /@media print\{\n\s*#wrap,[^{]*\{display:none!important\}\n\s*#viewer\{display:none!important\}/);
   assert.match(tpl, /matchMedia\('\(pointer:coarse\)'\)/);
   assert.match(tpl, /#vstrip\{[^}]*scroll-snap-type:x mandatory[^}]*\}/);
   assert.doesNotMatch(tpl.slice(tpl.indexOf('id="viewer"'), tpl.indexOf('id="toast"')), /https?:\/\//);

@@ -259,7 +259,8 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
    `zoom`ed to the printable page width (816/W for Letter, 794/W for A4 — see deck.page). Each page paints ITS slide's bg; the dark body paints the letterbox. */
 @page{size:letter;margin:0} /* any other deck.page injects its overriding @page rule at load — see PAGES */
 @media print{
-  #wrap,#viewer,#hud,#tb,#sheet,.gl,.gg,#toast,#nosave{display:none!important}
+  #wrap,#hud,#tb,#sheet,.gl,.gg,#toast,#nosave{display:none!important}
+  #viewer{display:none!important}
   ::highlight(spell){text-decoration:none;background-color:transparent} /* the build's flagged words never reach paper — neither mark */
   body{height:auto;overflow:visible;display:block;background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #print{display:block}
@@ -956,6 +957,47 @@ function drawEls(s,root,animate){
 }
 let lastAnim=-1; // anim replays on slide ENTRY only — drag/select re-renders of the same slide must not restagger
 const present=()=>document.body.classList.contains('present');
+const VQ=matchMedia('(pointer:coarse)'),viewer=$('viewer'),vstrip=$('vstrip'),vtrack=$('vtrack'),vthumbs=$('vthumbs'),vgrid=$('vgrid'),vmenu=$('vmenu'),vslides=$('vslides'),vexport=$('vexport');
+let vpages=new WeakMap(),vgo=null,vfast=true,vT=0;
+const vdraw=(s,n)=>{const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);return cv};
+const vnear=()=>Math.round(vstrip.scrollLeft/(vstrip.clientWidth||1));
+const vmenuUi=on=>{vmenu.hidden=!on;vexport.setAttribute('aria-expanded',on)};
+function vlayout(){
+  const vw=document.documentElement.clientWidth,vh=viewer.clientHeight,k=(w,h)=>Math.min((w-12)/W,(h-32)/H);
+  viewer.classList.toggle('side',k(vw-62,vh)>k(vw,vh-74)*1.05);
+  const w=vstrip.clientWidth,h=vstrip.clientHeight,c=w>h?3:w<600?1:2,tw=Math.floor(Math.min((w-24-(c-1)*12)/c,c>1?Infinity:(h-48)/3*W/H-4));
+  for(const[p,v]of[['--vk',k(w,h)],['--vc',c],['--vw',tw+'px'],['--vt',(tw-4)/W]])viewer.style.setProperty(p,v);
+}
+function vdots(k){
+  const n=deck.slides.length,win=n>7,c=Math.max(2,Math.min(n-3,k));
+  if(vtrack.children.length!==n)vtrack.replaceChildren(...deck.slides.map((s,j)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Slide '+(j+1));b.onclick=()=>{i=j;render()};return b}));
+  $('vdots').style.width=(win?9:n)*14+'px';vtrack.style.transform=win?`translateX(${(4-c)*14}px)`:'';
+  [...vtrack.children].forEach((b,j)=>{const d=Math.abs(j-c);b.style.setProperty('--s',!win||d<3?1:d===3?.6:d===4?.35:0);b.classList.toggle('on',j===k)});
+  [...vgrid.children].forEach((b,j)=>b.classList.toggle('on',j===k));
+}
+function vsync(){
+  const on=VQ.matches;document.body.classList.toggle('viewer',on);viewer.hidden=!on;
+  if(!on||present())return;
+  vlayout();
+  const pages=deck.slides.map((s,n)=>{let p=vpages.get(s);if(!p){p=document.createElement('div');p.className='vpage';const f=document.createElement('div');f.className='vfit';f.append(vdraw(s,n));p.append(f);vpages.set(s,p)}return p});
+  if(pages.length!==vstrip.children.length||pages.some((p,n)=>vstrip.children[n]!==p)){vstrip.replaceChildren(...pages);vfast=true}
+  vdots(i);
+  if(vnear()!==i){const smooth=!vfast&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&Math.abs(vnear()-i)===1;vgo=i;vstrip.scrollTo({left:i*vstrip.clientWidth,behavior:smooth?'smooth':'auto'})}
+  vfast=false;
+}
+vstrip.addEventListener('scroll',()=>{vdots(vnear());clearTimeout(vT);vT=setTimeout(()=>{if(vgo!==null&&vnear()!==vgo)return;vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}},120)},{passive:true});
+vstrip.addEventListener('pointerdown',()=>{vfast=vgo!==null;vgo=null});
+vstrip.addEventListener('click',e=>{if(e.target.closest('a[href]'))return;const r=vstrip.getBoundingClientRect(),f=(e.clientX-r.left)/r.width,d=f<.2?-1:f<.8?0:1;if(d&&deck.slides[i+d])nav(d)});
+vslides.prepend($('grid-btn').firstElementChild.cloneNode(true));vexport.prepend($('pdf').firstElementChild.cloneNode(true));
+vslides.onclick=()=>{const on=vthumbs.hidden;vmenuUi(false);vthumbs.hidden=!on;vslides.setAttribute('aria-pressed',on);if(!on)return;
+  vgrid.replaceChildren(...deck.slides.map((s,n)=>{const b=document.createElement('button'),l=document.createElement('span');b.type='button';b.setAttribute('aria-label','Slide '+(n+1));l.className='n';l.textContent=n+1;b.append(vdraw(s,n),l);b.onclick=()=>{vslides.onclick();vfast=true;i=n;render()};return b}));
+  vdots(i);vgrid.children[i].scrollIntoView({block:'center'})};
+vexport.onclick=e=>{e.stopPropagation();vmenuUi(vmenu.hidden)};
+$('vhtml').onclick=()=>{vmenuUi(false);saveCopy()};
+$('vpdf').onclick=()=>{vmenuUi(false);$('pdf').onclick()};
+addEventListener('click',e=>{if(!vmenu.hidden&&!e.target.closest('#vmenu'))vmenuUi(false)});
+VQ.addEventListener('change',()=>{vpages=new WeakMap();vstrip.replaceChildren();vthumbs.hidden=true;vslides.setAttribute('aria-pressed',false);fit();render()});
+addEventListener('resize',()=>{if(!viewer.hidden&&!present()){vlayout();vstrip.scrollLeft=i*vstrip.clientWidth}});
 function render(){
   i=Math.max(0,Math.min(deck.slides.length-1,i));
   const s=slide(),animate=i!==lastAnim;lastAnim=i;
@@ -1804,47 +1846,6 @@ $('sadd').onclick=()=>{commitEdit();menu(false);snap();const s=slide(),ns={els:[
 // (or 2 s pass — a hung open is a missing tier) hydrate() applies it and the toggles, and the dot settles.
 const settle=()=>{autosave(store.set(KEY,JSON.stringify(deck))?(unsynced?'local':'ok'):'tab');if(route()==='tab'&&!tabX){const nb=$('nosave');nb.querySelector('span').textContent=TABMSG();nb.hidden=false}};
 $('nosave').querySelector('button').onclick=()=>{$('nosave').hidden=true;tabX=true;keepTab()}; // dismissed once = gone for this tab
-const VQ=matchMedia('(pointer:coarse)'),viewer=$('viewer'),vstrip=$('vstrip'),vtrack=$('vtrack'),vthumbs=$('vthumbs'),vgrid=$('vgrid'),vmenu=$('vmenu'),vslides=$('vslides'),vexport=$('vexport');
-let vpages=new WeakMap(),vgo=null,vfast=true,vT=0;
-const vdraw=(s,n)=>{const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);return cv};
-const vnear=()=>Math.round(vstrip.scrollLeft/(vstrip.clientWidth||1));
-const vmenuUi=on=>{vmenu.hidden=!on;vexport.setAttribute('aria-expanded',on)};
-function vlayout(){
-  const vw=document.documentElement.clientWidth,vh=viewer.clientHeight,k=(w,h)=>Math.min((w-12)/W,(h-32)/H);
-  viewer.classList.toggle('side',k(vw-62,vh)>k(vw,vh-74)*1.05);
-  const w=vstrip.clientWidth,h=vstrip.clientHeight,c=w>h?3:w<600?1:2,tw=Math.floor(Math.min((w-24-(c-1)*12)/c,c>1?Infinity:(h-48)/3*W/H-4));
-  for(const[p,v]of[['--vk',k(w,h)],['--vc',c],['--vw',tw+'px'],['--vt',(tw-4)/W]])viewer.style.setProperty(p,v);
-}
-function vdots(k){
-  const n=deck.slides.length,win=n>7,c=Math.max(2,Math.min(n-3,k));
-  if(vtrack.children.length!==n)vtrack.replaceChildren(...deck.slides.map((s,j)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Slide '+(j+1));b.onclick=()=>{i=j;render()};return b}));
-  $('vdots').style.width=(win?9:n)*14+'px';vtrack.style.transform=win?`translateX(${(4-c)*14}px)`:'';
-  [...vtrack.children].forEach((b,j)=>{const d=Math.abs(j-c);b.style.setProperty('--s',!win||d<3?1:d===3?.6:d===4?.35:0);b.classList.toggle('on',j===k)});
-  [...vgrid.children].forEach((b,j)=>b.classList.toggle('on',j===k));
-}
-function vsync(){
-  const on=VQ.matches;document.body.classList.toggle('viewer',on);viewer.hidden=!on;
-  if(!on||present())return;
-  vlayout();
-  const pages=deck.slides.map((s,n)=>{let p=vpages.get(s);if(!p){p=document.createElement('div');p.className='vpage';const f=document.createElement('div');f.className='vfit';f.append(vdraw(s,n));p.append(f);vpages.set(s,p)}return p});
-  if(pages.length!==vstrip.children.length||pages.some((p,n)=>vstrip.children[n]!==p)){vstrip.replaceChildren(...pages);vfast=true}
-  vdots(i);
-  if(vnear()!==i){const smooth=!vfast&&!RM.matches&&Math.abs(vnear()-i)===1;vgo=i;vstrip.scrollTo({left:i*vstrip.clientWidth,behavior:smooth?'smooth':'auto'})}
-  vfast=false;
-}
-vstrip.addEventListener('scroll',()=>{vdots(vnear());clearTimeout(vT);vT=setTimeout(()=>{if(vgo!==null&&vnear()!==vgo)return;vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}},120)},{passive:true});
-vstrip.addEventListener('pointerdown',()=>{vfast=vgo!==null;vgo=null});
-vstrip.addEventListener('click',e=>{if(e.target.closest('a[href]'))return;const r=vstrip.getBoundingClientRect(),f=(e.clientX-r.left)/r.width,d=f<.2?-1:f<.8?0:1;if(d&&deck.slides[i+d])nav(d)});
-vslides.prepend($('grid-btn').firstElementChild.cloneNode(true));vexport.prepend($('pdf').firstElementChild.cloneNode(true));
-vslides.onclick=()=>{const on=vthumbs.hidden;vmenuUi(false);vthumbs.hidden=!on;vslides.setAttribute('aria-pressed',on);if(!on)return;
-  vgrid.replaceChildren(...deck.slides.map((s,n)=>{const b=document.createElement('button'),l=document.createElement('span');b.type='button';b.setAttribute('aria-label','Slide '+(n+1));l.className='n';l.textContent=n+1;b.append(vdraw(s,n),l);b.onclick=()=>{vslides.onclick();vfast=true;i=n;render()};return b}));
-  vdots(i);vgrid.children[i].scrollIntoView({block:'center'})};
-vexport.onclick=e=>{e.stopPropagation();vmenuUi(vmenu.hidden)};
-$('vhtml').onclick=()=>{vmenuUi(false);saveCopy()};
-$('vpdf').onclick=()=>{vmenuUi(false);$('pdf').onclick()};
-addEventListener('click',e=>{if(!vmenu.hidden&&!e.target.closest('#vmenu'))vmenuUi(false)});
-VQ.addEventListener('change',()=>{vpages=new WeakMap();vstrip.replaceChildren();vthumbs.hidden=true;vslides.setAttribute('aria-pressed',false);fit();render()});
-addEventListener('resize',()=>{if(!viewer.hidden&&!present()){vlayout();vstrip.scrollLeft=i*vstrip.clientWidth}});
 fit();render();
 // an after-anchored row was placed against the widths measured at that paint: a face that lands later re-measures the chain
 if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{if(deck.slides.some(x=>(x.els||[]).some(e=>e&&(e.after!=null||isConn(e))))&&!canvas.querySelector('[contenteditable="true"]'))render()});
