@@ -1432,14 +1432,23 @@ async function exportPdf(){
     for(const a of cv.querySelectorAll('a[href]')){const u=href(a.getAttribute('href'));if(!u||u[0]==='#')continue; // in-deck targets get no /URI annotation
       for(const b of (a.className==='lk'?[a.getBoundingClientRect()]:a.getClientRects())) if(b.width>1&&b.height>1)
         annots.push({n,u,r:[b.left-cb.left,H-(b.bottom-cb.top),b.right-cb.left,H-(b.top-cb.top)]});} // PDF space: origin bottom-left
-    media.forEach(m=>(m.el.dataset.logo?m.pic:m.el).style.visibility='hidden'); // a logo row keeps its plate and name in layer (a) // placeholders: layout stays, pixels come from layer (b)
-    const pagebg=getComputedStyle(cv).backgroundColor; // the clone already carries this slide's background — the live canvas is left alone
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><style>${css}</style><foreignObject width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="--W:${W}px;--H:${H}px">${new XMLSerializer().serializeToString(cv)}</div></foreignObject></svg>`;
+    media.forEach(m=>(m.el.dataset.logo?m.pic:m.el).style.visibility='hidden');
+    const isMedia=new Set(media.map(m=>m.el)),placed=[],pass=new Map(),hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+    for(const d of cv.querySelectorAll(':scope>.el')){const r=d.getBoundingClientRect(),m=isMedia.has(d);let k=0;
+      for(const q of placed)if(hit(r,q.r))k=Math.max(k,q.m&&!m?q.k+1:q.k);
+      placed.push({r,m,k});pass.set(d,k)}
+    const K=Math.max(0,...pass.values()),extras=[...cv.children].filter(d=>!pass.has(d)),pagebg=getComputedStyle(cv).backgroundColor,frames=[];
+    for(let i=0;i<=K;i++){
+      for(const [d,k] of pass)if(!isMedia.has(d)||d.dataset.logo)d.style.visibility=k===i?'':'hidden';
+      for(const d of extras)d.style.visibility=i===K?'':'hidden';
+      if(i)cv.style.background='transparent';
+      frames.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><style>${css}</style><foreignObject width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="--W:${W}px;--H:${H}px">${new XMLSerializer().serializeToString(cv)}</div></foreignObject></svg>`)}
     cv.remove();
-    const im=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)); // data: URL, not blob: — a blob minted by a file:// page is cross-origin to itself and taints the canvas
     const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const g=c.getContext('2d');
-    g.fillStyle=pagebg;g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
-    for(const m of media){ // layer (b): media rows, DOM order == model z-order
+    g.fillStyle=pagebg;g.fillRect(0,0,c.width,c.height);
+    for(const [i,svg] of frames.entries()){
+    g.drawImage(await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)),0,0,c.width,c.height);
+    for(const m of media.filter(m=>(pass.get(m.el)??0)===i)){
       let pic;
       if(m.src){pic=new Image();pic.src=m.src;await pic.decode()}
       else{const x=m.svg.cloneNode(true);x.setAttribute('xmlns','http://www.w3.org/2000/svg');const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=SETTLED;x.prepend(st);x.setAttribute('width',m.w);x.setAttribute('height',m.h);x.style.color=m.color;if(!x.getAttribute('viewBox')&&x.getAttribute('width'))x.setAttribute('preserveAspectRatio','none');
@@ -1450,6 +1459,7 @@ async function exportPdf(){
       if(m.src&&fit!=='fill'){const k=fit==='cover'?Math.max(m.w/pic.naturalWidth,m.h/pic.naturalHeight):Math.min(m.w/pic.naturalWidth,m.h/pic.naturalHeight);dw=pic.naturalWidth*k;dh=pic.naturalHeight*k;
         const p=(m.pos||'50% 50%').split(/\s+/).map(v=>parseFloat(v)/100);dx=m.x+(m.w-dw)*(isNaN(p[0])?.5:p[0]);dy=m.y+(m.h-dh)*(isNaN(p[1])?.5:p[1])}
       g.drawImage(pic,dx*S,dy*S,dw*S,dh*S);g.restore();
+    }
     }
     let pic=null; // SecurityError below = tainted canvas → caller falls back to print()
     if('CompressionStream' in self){const px=g.getImageData(0,0,c.width,c.height).data,rgb=new Uint8Array(px.length/4*3);for(let i=0,j=0;i<px.length;i+=4){rgb[j++]=px[i];rgb[j++]=px[i+1];rgb[j++]=px[i+2]}

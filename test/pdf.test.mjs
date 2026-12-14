@@ -128,3 +128,19 @@ live('bin/pdf.mjs prints every slide at full size when a row runs past the slide
   const r = await toPdf(f, path.join(tmp, 'spill.pdf'));
   assert.ok(Math.abs(r.scale - 0.75) < 0.005, `slides printed at ${r.scale} pt per px, not 0.75`);
 });
+
+const BLUE = `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="200" fill="#2050ff"/></svg>`;
+const stacked = () => ({w: 960, h: 540, title: 'stacked', slides: [
+  {els: [{x: 60, y: 60, w: 400, h: 200, svg: BLUE}, {x: 100, y: 100, w: 200, h: 60, bg: RED}, {x: 500, y: 60, w: 300, h: 60, bg: RED}]},
+]});
+
+live('the PDF button keeps a row drawn above a picture on top of it', async () => {
+  const f = path.join(tmp, 'stacked.html'); fs.writeFileSync(f, create(stacked()).html);
+  const b = await pw.chromium.launch(); const p = await b.newPage({viewport: {width: 1280, height: 800}});
+  await p.goto(pathToFileURL(f).href);
+  const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 3e4}), p.click('#pdf')]);
+  const out = path.join(tmp, 'stacked.pdf'); await dl.saveAs(out); await b.close();
+  const [pg] = rasterPages(fs.readFileSync(out)), S = pg.w / 960;
+  assert.ok(reddish(pg, [110, 110, 290, 150], S) > 0.95, 'the red row above the picture was painted under it');
+  assert.ok(reddish(pg, [510, 70, 790, 110], S) > 0.95, 'the red row beside the picture is missing');
+});
