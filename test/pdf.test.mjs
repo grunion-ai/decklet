@@ -93,7 +93,7 @@ live('print draws every slide fully built: no animation runs in #print and self-
   const r = await p.evaluate(() => {
     dispatchEvent(new Event('beforeprint'));
     const pr = document.getElementById('print'), pg = pr.querySelectorAll('.pg')[1], svg = pg.querySelector('svg'), rect = svg.querySelector('rect');
-    return {running: document.getAnimations().filter(a => pr.contains(a.effect && a.effect.target)).length,
+    return {running: document.getAnimations().filter(a => pr.contains(a.effect && a.effect.target) && a.playState === 'running').length,
       bar: rect.getBoundingClientRect().width / svg.getBoundingClientRect().width,
       mark: +getComputedStyle(pg.querySelector('b')).opacity};
   });
@@ -116,6 +116,47 @@ live('the PDF button rasterises every slide fully built, never part way through 
   assert.ok(reddish(pages[0], [70, 310, 450, 350], S) > 0.95, 'pop bar on slide 1 is not fully drawn');
   assert.ok(reddish(pages[1], [70, 210, 450, 250], S) > 0.95, 'self-animating svg bar on slide 2 is not fully drawn');
   assert.ok(reddish(pages[1], [60, 300, 300, 360], S) > 0.02, 'self-animating inline mark on slide 2 is missing');
+});
+
+const DRAW = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><style>@keyframes draw{to{stroke-dashoffset:0}}.d{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 9s linear forwards}</style><path class="d" pathLength="1" d="M0 20H400" stroke="${RED}" stroke-width="40"/></svg>`;
+const GROW = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><style>@keyframes grow{to{transform:scaleX(1)}}.g{transform:scaleX(0);transform-origin:0 0;animation:grow 9s ease-out 2s forwards}</style><rect class="g" width="400" height="40" fill="${RED}"/></svg>`;
+const SHOW = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><style>@keyframes show{to{opacity:1}}.s{opacity:0;animation:show 9s both}</style><rect class="s" width="400" height="40" fill="${RED}"/></svg>`;
+const SPIN = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><style>@keyframes pulse{50%{opacity:.2}}.p{animation:pulse 1s infinite}</style><rect class="p" width="400" height="40" fill="${RED}"/></svg>`;
+const holding = () => ({w: 960, h: 540, title: 'holding', slides: [
+  {els: [{x: 60, y: 60, w: 800, role: 'H1', text: 'Rows that hold their last frame'},
+    {x: 60, y: 160, w: 400, h: 40, svg: DRAW}, {x: 60, y: 240, w: 400, h: 40, svg: GROW}, {x: 60, y: 320, w: 400, h: 40, svg: SHOW}, {x: 60, y: 400, w: 400, h: 40, svg: SPIN}]},
+]});
+const holdingDeck = () => { const f = path.join(tmp, 'holding.html'); fs.writeFileSync(f, create(holding()).html); return f; };
+const BANDS = [[70, 165, 450, 195], [70, 245, 450, 275], [70, 325, 450, 355], [70, 405, 450, 435]];
+
+live('print draws a row that holds its last frame (a stroke drawing itself, a bar growing, a fade from hidden) at that last frame', async () => {
+  const b = await pw.chromium.launch(); const p = await b.newPage();
+  await p.goto(pathToFileURL(holdingDeck()).href);
+  await p.emulateMedia({media: 'print'});
+  const r = await p.evaluate(() => {
+    dispatchEvent(new Event('beforeprint'));
+    const pr = document.getElementById('print'), q = s => pr.querySelector(s);
+    return {running: document.getAnimations().filter(a => pr.contains(a.effect && a.effect.target) && a.playState === 'running').length,
+      draw: parseFloat(getComputedStyle(q('.d')).strokeDashoffset), grow: q('.g').getBoundingClientRect().width / q('.g').ownerSVGElement.getBoundingClientRect().width,
+      show: +getComputedStyle(q('.s')).opacity, pulse: +getComputedStyle(q('.p')).opacity};
+  });
+  await b.close();
+  assert.equal(r.running, 0, `${r.running} animations still running on the print pages`);
+  assert.equal(r.draw, 0, `stroke printed with ${r.draw} of its length still hidden`);
+  assert.ok(Math.abs(r.grow - 1) < 0.01, `bar printed at ${r.grow} of its width`);
+  assert.equal(r.show, 1, `faded row printed at opacity ${r.show}`);
+  assert.equal(r.pulse, 1, `looping row printed at opacity ${r.pulse}`);
+  const out = await toPdf(holdingDeck(), path.join(tmp, 'holding.pdf'));
+  assert.equal(out.running, 0);
+});
+
+live('the PDF button rasterises a row that holds its last frame at that last frame', async () => {
+  const b = await pw.chromium.launch(); const p = await b.newPage({viewport: {width: 1280, height: 800}});
+  await p.goto(pathToFileURL(holdingDeck()).href);
+  const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 3e4}), p.click('#pdf')]);
+  const out = path.join(tmp, 'holding-button.pdf'); await dl.saveAs(out); await b.close();
+  const [page] = rasterPages(fs.readFileSync(out)), S = page.w / 960;
+  for (const [n, band] of ['drawn stroke', 'grown bar', 'faded-in bar', 'looping bar'].entries()) assert.ok(reddish(page, BANDS[n], S) > 0.95, `${band} is not fully drawn`);
 });
 
 const spill = () => ({w: 960, h: 540, title: 'spill', slides: [
