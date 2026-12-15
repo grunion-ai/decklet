@@ -98,7 +98,7 @@ const fsaMock = () => {
   const h = {kind: 'file', name: 'deck.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => { const f = window.__file; return {lastModified: f.lastModified, text: async () => f.text}; },
     createWritable: async () => { let buf = ''; return {write: async s => { buf += s; }, close: async () => { window.__writes.push(buf); window.__file = {text: buf, lastModified: window.__file.lastModified + 1}; }}; }};
-  window.showOpenFilePicker = async () => [h];
+  window.showSaveFilePicker = async () => h;
 };
 live('file route (chromium): the file changed on disk since the last write → no stale write; the page reads it, rebases, and writes both edits', async () => withBrowser(pw.chromium, async b => { const html = create(model()).html, f = write('fsa.html', html);
   const ctx = await b.newContext(); await ctx.addInitScript(fsaMock);

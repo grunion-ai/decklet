@@ -83,7 +83,7 @@ const fsaInit = () => { // File System Access, mocked: a granted handle whose wr
   window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'wb.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}),
     createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})};
-  window.showOpenFilePicker = async () => [h];
+  window.showSaveFilePicker = async () => h;
 };
 live('continuous write-back: the dot links the file once; a burst of edits is ONE write ~800 ms later, no ⌘S; a hidden tab writes at once', async () => {
   const b = await pw.chromium.launch(); const f = write('wb.html', create(model()).html);

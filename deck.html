@@ -615,7 +615,7 @@ const autosave=(st,msg)=>{const a=$('autosave');if(!a)return;if(LEASE&&!/^agent/
 // of this browser hear about it (sync below), and the linked file is rewritten on a trailing debounce — a burst of edits is one
 // write, ⌘S or a hidden tab flushes it now. `unsynced` = entries no file carries yet: the dot is amber until they are written.
 let asT,fileH=null,fileMod=null,writing=false,fileAt=null,wbT=null;const WB=800;
-const FSA=!!window.showOpenFilePicker;
+const FSA=!!window.showSaveFilePicker&&location.protocol==='file:';
 function save(){
   stampIds(deck);const now=JSON.stringify(deck),ents=diffDecks(JSON.parse(base),deck).map(e=>({t:new Date().toISOString(),...e}));
   if(LEASE&&ents.length){unlease();return} // checked out: whatever path changed the model, the change is undone here
@@ -1657,15 +1657,12 @@ function fileHtml(){
   const sc=q('script');sc.textContent=splice(sc.textContent,deck,log);q('#canvas').removeAttribute('style');
   return stillIn('<!DOCTYPE html>\n'+d.outerHTML,deck); // slide 1 as it now stands, for a reader with no script
 }
-// ⌘S (or the dot) = SAVE THE FILE, NOW. Chrome/Edge: the first press asks for the deck file once (File System Access) and from
-// then on every edit rewrites it by itself, on the debounce above; the handle is kept in IndexedDB (store 'h') so the next
-// session only re-confirms. Elsewhere (Safari, sandboxed contexts) the file cannot be written: ⌘S downloads a copy instead.
 const hget=()=>idbReq('h','readonly',o=>o.get(NS)).then(h=>h||null,()=>null);
 const hput=h=>idbReq('h','readwrite',o=>o.put(h,NS)).catch(()=>{});
 async function linkFile(){ // a user gesture is required: called from ⌘S / the dot
   let h=await hget();
   if(h&&(await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')h=null;
-  if(!h){[h]=await showOpenFilePicker({id:'decklet',types:[{description:'decklet deck',accept:{'text/html':['.html']}}]});if((await h.requestPermission({mode:'readwrite'}))!=='granted')return null;await hput(h)}
+  if(!h){h=await showSaveFilePicker({id:'decklet',suggestedName:fname(),types:[{description:'decklet deck',accept:{'text/html':['.html']}}]});if((await h.requestPermission({mode:'readwrite'}))!=='granted')return null;await hput(h)}
   fileMod=null;return fileH=h;
 }
 let wq=null; // one write in flight; a save during a write queues exactly one more
@@ -1677,7 +1674,7 @@ async function writeBack(){
   // Read it and rebase exactly as the host route does (its version, this page's unwritten edits on top), then write both.
   // fileMod null = never compared yet (just linked): the file's DECK rev against the one this page stands on decides.
   let fresh=[];
-  try{const cur=await fileH.getFile();if(cur.lastModified!==fileMod){const h=await cur.text();if(fileMod!=null||revIn(h)!==DECK.rev)await rebase(h)}
+  try{const cur=await fileH.getFile();if(cur.lastModified!==fileMod){const h=await cur.text();if(/\/\*DECK\*\//.test(h)&&(fileMod!=null||revIn(h)!==DECK.rev))await rebase(h)}
     fresh=log.filter(e=>!e.rev);for(const e of fresh)e.rev=deck.rev; // the file about to be written carries them
     const w=await fileH.createWritable();await w.write(fileHtml());await w.close();fileMod=(await fileH.getFile()).lastModified;unsynced=0;store.set(LKEY,JSON.stringify(log));fileAt=new Date();autosave('ok')}
   catch(err){console.warn('decklet: write failed',err);for(const e of fresh)delete e.rev;fileH=null;autosave('local')}
