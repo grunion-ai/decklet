@@ -147,7 +147,7 @@ live('write-back: an edit to slide 1 saved through the file handle carries the n
   const f = write('wb.html', create(model()).html);
   const ctx = await context(); await ctx.addInitScript(() => { window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'wb.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}),
-    createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})}; window.showOpenFilePicker = async () => [h]; });
+    createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})}; window.showSaveFilePicker = async () => h; });
   const p = await ctx.newPage(); await p.goto(pathToFileURL(f).href); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => document.getElementById('autosave').dataset.state !== 'busy');
   await p.click('#autosave'); await p.waitForFunction(() => window.__writes.length === 1);
