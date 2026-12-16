@@ -1659,10 +1659,12 @@ function fileHtml(){
 }
 const hget=()=>idbReq('h','readonly',o=>o.get(NS)).then(h=>h||null,()=>null);
 const hput=h=>idbReq('h','readwrite',o=>o.put(h,NS)).catch(()=>{});
+const homeFolder=p=>{const m=p.match(/^\/(?:[A-Za-z]:\/)?(?:Users|home)\/[^/]+\/(Downloads|Desktop|Documents)\/[^/]+$/);return m?m[1].toLowerCase():null};
+const saveOpts=(p=location.pathname)=>{let d=null;try{d=homeFolder(decodeURIComponent(p))}catch{}return {...(d?{startIn:d}:{id:'decklet'}),suggestedName:fname(),types:[{description:'decklet deck',accept:{'text/html':['.html']}}]}};
 async function linkFile(){ // a user gesture is required: called from ⌘S / the dot
   let h=await hget();
   if(h&&(await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')h=null;
-  if(!h){h=await showSaveFilePicker({id:'decklet',suggestedName:fname(),types:[{description:'decklet deck',accept:{'text/html':['.html']}}]});if((await h.requestPermission({mode:'readwrite'}))!=='granted')return null;await hput(h)}
+  if(!h){h=await showSaveFilePicker(saveOpts());if((await h.requestPermission({mode:'readwrite'}))!=='granted')return null;await hput(h)}
   fileMod=null;return fileH=h;
 }
 let wq=null; // one write in flight; a save during a write queues exactly one more
