@@ -31,9 +31,13 @@ const pickers = existing => {
 
 test('the first save asks where to save the deck under its own name and never opens an Open dialog', () => {
   assert.match(tpl, /const FSA=!!window\.showSaveFilePicker&&location\.protocol==='file:';/);
-  assert.match(tpl, /h=await showSaveFilePicker\(\{id:'decklet',suggestedName:fname\(\),/);
   assert.doesNotMatch(tpl, /showOpenFilePicker\(/);
   assert.doesNotMatch(tpl, /showDirectoryPicker\(/);
+});
+
+test('the Save dialog opens in the deck\'s own folder when that folder is Downloads, Desktop or Documents', () => {
+  assert.match(tpl, /const homeFolder=p=>/);
+  assert.match(tpl, /h=await showSaveFilePicker\(saveOpts\(\)\)/);
 });
 
 for (const name of projects(['chromium'])) {
@@ -52,6 +56,15 @@ for (const name of projects(['chromium'])) {
     await p.click('#autosave'); await p.waitForTimeout(300);
     assert.equal((await p.evaluate(() => window.__picks)).length, 1, 'the second save writes without asking again');
     assert.deepEqual(errs, []);
+  }));
+
+  live(`${name}: the Save dialog starts in Downloads, Desktop or Documents when the deck sits directly in it, and keeps the file name either way`, () => withProject(pw, name, async ({context}) => {
+    const f = path.join(tmp, 'gym-folder.html'); fs.writeFileSync(f, create(model()).html);
+    const c = await context(); const p = await c.newPage(); await p.goto(pathToFileURL(f).href);
+    const r = await p.evaluate(() => ['/Users/kyle/Downloads/gym.html', '/Users/kyle/Desktop/gym%20plan.html', '/Users/kyle/Documents/gym.html', '/home/kyle/Downloads/gym.html', '/C:/Users/kyle/Downloads/gym.html',
+      '/Users/kyle/Documents/decks/gym.html', '/tmp/Downloads/gym.html', '/Users/kyle/gym.html'].map(x => { const o = saveOpts(x); return [o.startIn || null, o.id || null, o.suggestedName]; }));
+    assert.deepEqual(r, [['downloads', null, 'gym-folder.html'], ['desktop', null, 'gym-folder.html'], ['documents', null, 'gym-folder.html'], ['downloads', null, 'gym-folder.html'], ['downloads', null, 'gym-folder.html'],
+      [null, 'decklet', 'gym-folder.html'], [null, 'decklet', 'gym-folder.html'], [null, 'decklet', 'gym-folder.html']]);
   }));
 
   live(`${name}: a deck served over http with no decklet host downloads a copy on save and opens no file dialog`, () => withProject(pw, name, async ({context}) => {
