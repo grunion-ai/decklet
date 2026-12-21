@@ -24,3 +24,11 @@ test('test.yml: the playwright install step has a timeout-minutes cap', () => {
   const window = lines.slice(Math.max(0, idx - 2), idx + 2).join('\n');
   assert.match(window, /timeout-minutes:\s*\d+/, 'playwright install step missing timeout-minutes');
 });
+
+test('test.yml: a new push to a pull request cancels the run it replaces, and main runs finish', () => {
+  assert.match(yml, /^concurrency:\n  group: test-\$\{\{ github\.ref \}\}\n  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m);
+});
+
+test('archify.yml: the weekly job has a timeout-minutes cap', () => {
+  assert.match(fs.readFileSync(path.join(root, '.github/workflows/archify.yml'), 'utf8'), /^    timeout-minutes: \d+$/m);
+});
