@@ -50,6 +50,38 @@ This manifest is a contract: the gate compares it against the template, so the H
 ```
 Stop the server when the session ends. The deck file stays one self-contained HTML file: open it from disk later and it saves the way it always did.
 
+## Hosting on a public address
+Set two tokens and the same server hosts one deck for people and agents who are not on your machine. It keeps the save route, the version check, the history folder and the live update described above.
+
+```sh
+DECKLET_EDIT_TOKEN=... DECKLET_VIEW_TOKEN=... DECKLET_DATA=/data DECKLET_HOSTS=decks.example.com \
+  node bin/serve.mjs deck.html --host 0.0.0.0
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `DECKLET_EDIT_TOKEN`, `DECKLET_VIEW_TOKEN` | Two different secrets, 32 or more URL-safe characters each. Setting them turns hosted mode on. The server refuses to start with one missing, short or shared. |
+| `DECKLET_DATA` | Folder on a persistent disk. The first start copies the deck there; every later start serves the copy, so a redeploy keeps the edits. `.decklet-history/` sits beside it and keeps the newest 200 files. |
+| `DECKLET_HOSTS` | Public host names the server answers for, comma-separated. `RAILWAY_PUBLIC_DOMAIN` is added when the platform sets it. Any other `Host` gets a 421. |
+| `--host`, `PORT` | Bind address (default `127.0.0.1`) and port. `--port` wins over `PORT`. |
+
+**Two unlisted links per deck.** `/e/<edit token>` opens the editor and saves into the hosted file. `/v/<view token>` opens the same deck in view mode: the slide fills the window, the editing controls are absent, an attempted change is undone, and the page redraws whenever the file changes. The bare origin answers 404, every response carries `X-Robots-Tag: noindex, nofollow`, each page carries a `robots` meta tag, and `/robots.txt` disallows everything. Anyone who has a link has that access, so send the edit link only to people who may change the deck.
+
+**The view lock is on the server.** A request that carries the view token may read (`GET /__decklet`, `GET /__decklet/file`, the event stream). Every other method answers 403 and the file stays as it was. Hiding the editor in the page is a courtesy; the refusal is the lock.
+
+**Agents read and write the hosted file.** Fetch it first, so the rebuild starts from the person's latest edits, then send the new file back on the version that was read:
+
+```sh
+curl -sS -D headers.txt -o deck.html -H "X-Decklet-Token: $DECKLET_EDIT_TOKEN" https://decks.example.com/__decklet/file
+node bin/create.mjs --model model.json --from deck.html --out next.html
+curl -sS -X PUT --data-binary @next.html -H "X-Decklet-Token: $DECKLET_EDIT_TOKEN" -H "Content-Type: text/html" \
+  -H "If-Match: $(grep -i '^etag:' headers.txt | tr -d '\r' | cut -d' ' -f2)" https://decks.example.com/__decklet/file
+```
+
+`GET /__decklet/file` returns the file exactly as it is on disk with an `ETag` (the SHA-256 of its bytes). `PUT /__decklet/file` with `Content-Type: text/html` replaces the file when `If-Match` equals that `ETag`. A file that changed in between answers 412 with the current `etag`: fetch again, rebuild, send again. A file whose `rev` equals the one already hosted answers 422, because open pages follow `rev` and would miss the change; build with `create --from`, which stamps a new one. Open edit pages take the new version with their unsaved edits on top, and view pages redraw. To hold the editor read-only during a long rebuild, `POST /__decklet/checkout` with `{"by": "<name>", "ttl": 900}` first and `POST /__decklet/checkin` after.
+
+**Health and deploy.** `GET /healthz` answers `{"ok": true}` for any `Host`, for a platform health check. `deploy/Dockerfile` and `deploy/railway.json` run the server on Railway with a volume mounted at `/data`. One server hosts one deck.
+
 ## Revising an edited deck
 
 **Revising a deck a human has touched — `--from` is mandatory.** The deck file carries the human's edits (`/*LOG*/`). Run, in this order:

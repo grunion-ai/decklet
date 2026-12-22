@@ -26,7 +26,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import {randomBytes, timingSafeEqual} from 'node:crypto';
+import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
 import {blockOf, splice} from '../lib/edits.mjs';
 import {isMain} from '../lib/is-main.mjs';
 import {Worker} from 'node:worker_threads';
@@ -45,18 +45,28 @@ parentPort.on('message', async ({id, lang, deck, had}) => { let flags = null; tr
   const c = await dicts.get(lang);
   if (c) { for (const w in had || {}) if (!c.memo.has(w) && Array.isArray(had[w])) c.memo.set(w, had[w]); flags = flagMap(deck, c); } // the file's suggestions: no suggest() for them
 } catch {} parentPort.postMessage({id, lang, flags}); });`;
-export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
+export function serve(file, {port = 0, host = '127.0.0.1', guard = 60000, spell = true, edit, view, hosts = [], keep = 0} = {}) {
   file = path.resolve(file);
-  const dir = path.dirname(file), name = path.basename(file), token = randomBytes(24).toString('base64url'), hf = hostFile(file);
-  const meta = `<meta name="decklet-host" content="${token}">`;
+  const dir = path.dirname(file), name = path.basename(file), token = edit || randomBytes(24).toString('base64url'), hf = hostFile(file), hist = path.join(dir, '.decklet-history');
   const read = () => fs.readFileSync(file, 'utf8');
   const revOf = html => { try { return blockOf(html, 'DECK').rev || ''; } catch { return ''; } };
-  const authed = t => typeof t === 'string' && t.length === token.length && timingSafeEqual(Buffer.from(t), Buffer.from(token));
-  const send = (res, code, body, type = 'application/json') => { res.writeHead(code, {'content-type': type, 'cache-control': 'no-store'}); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
+  const tagOf = html => '"' + createHash('sha256').update(html).digest('hex') + '"';
+  const same = (t, want) => typeof t === 'string' && t.length === want.length && timingSafeEqual(Buffer.from(t), Buffer.from(want));
+  const roleOf = t => same(t, token) ? 'edit' : view && same(t, view) ? 'view' : null;
+  const send = (res, code, body, type = 'application/json', more = {}) => { res.writeHead(code, {'content-type': type, 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', ...more}); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
+  const page = (t, more = '') => { const h = read(), m = `<meta name="decklet-host" content="${t}">` + more; return /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, x => x + m) : m + h; };
+  const noindex = '<meta name="robots" content="noindex,nofollow">';
+  const land = (cur, next) => {
+    const tmp = path.join(dir, `.${name}.${process.pid}.tmp`);
+    fs.mkdirSync(hist, {recursive: true}); fs.writeFileSync(path.join(hist, `${revOf(cur) || 'norev'}-${Date.now()}.html`), cur);
+    fs.writeFileSync(tmp, next); last = next; fs.renameSync(tmp, file);
+    if (keep > 0) for (const old of fs.readdirSync(hist).sort((a, b) => b.split('-').pop().localeCompare(a.split('-').pop())).slice(keep)) fs.unlinkSync(path.join(hist, old));
+  };
   const clients = new Set();
   const emit = (ev, data) => { const m = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const c of clients) c.write(m); };
-  const body = (req, done) => { const c = []; req.on('data', x => c.push(x)); req.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(c).toString('utf8')); } catch {} done(b && typeof b === 'object' ? b : null); }); };
-  let last = read(); // the file as last seen: our own PUT sets it, so the watcher stays quiet about that write
+  const text = (req, done) => { const c = []; req.on('data', x => c.push(x)); req.on('end', () => done(Buffer.concat(c).toString('utf8'))); };
+  const body = (req, done) => text(req, t => { let b; try { b = JSON.parse(t); } catch {} done(b && typeof b === 'object' ? b : null); });
+  let last = read();
   // the lease: who holds the deck and until when, plus the rev at checkout (a release announces a file that moved under it)
   let lease = null, leaseT = null;
   const pub = () => lease && {by: lease.by, since: lease.since, until: lease.until};
@@ -78,17 +88,24 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
   });
   const server = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x'), p = server.address().port;
-    if (req.headers.host !== `127.0.0.1:${p}` && req.headers.host !== `localhost:${p}`) return send(res, 421, {ok: false});
-    if (req.method === 'GET' && u.pathname === '/') { const h = read(); const at = h.search(/<head[^>]*>/i); return send(res, 200, at < 0 ? meta + h : h.replace(/<head[^>]*>/i, m => m + meta), 'text/html; charset=utf-8'); }
+    if (req.method === 'GET' && u.pathname === '/healthz') return send(res, 200, {ok: true});
+    if (![`127.0.0.1:${p}`, `localhost:${p}`, ...hosts].includes(req.headers.host)) return send(res, 421, {ok: false});
+    if (req.method === 'GET' && u.pathname === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /\n', 'text/plain');
+    if (req.method === 'GET' && u.pathname === '/' && !view) return send(res, 200, page(token), 'text/html; charset=utf-8');
+    const link = view && req.method === 'GET' && u.pathname.match(/^\/([ev])\/([^/]+)$/);
+    if (link && link[1] === 'e' && same(link[2], token)) return send(res, 200, page(token, noindex), 'text/html; charset=utf-8');
+    if (link && link[1] === 'v' && same(link[2], view)) return send(res, 200, page(view, '<meta name="decklet-view" content="1">' + noindex).replace(/(?<==)\/\*KEY\*\/'([^']*)'\/\*\/KEY\*\//, (m, k) => `/*KEY*/'${k}:view'/*/KEY*/`), 'text/html; charset=utf-8');
     if (req.method === 'GET' && u.pathname === '/__decklet/events') {
-      if (!authed(u.searchParams.get('t'))) return send(res, 403, {ok: false});
+      if (!roleOf(u.searchParams.get('t'))) return send(res, 403, {ok: false});
       res.writeHead(200, {'content-type': 'text/event-stream', 'cache-control': 'no-store'}); res.write(': decklet\n\n');
       if (lease) res.write(`event: lease\ndata: ${JSON.stringify(pub())}\n\n`);
       clients.add(res); req.on('close', () => clients.delete(res)); return;
     }
     if (!u.pathname.startsWith('/__decklet')) return send(res, 404, 'not found', 'text/plain');
-    if (!authed(req.headers['x-decklet-token'])) return send(res, 403, {ok: false});
+    const role = roleOf(req.headers['x-decklet-token']);
+    if (!role || role === 'view' && req.method !== 'GET') return send(res, 403, {ok: false});
     if (req.method === 'GET' && u.pathname === '/__decklet') return send(res, 200, {ok: true, rev: revOf(read()), name});
+    if (req.method === 'GET' && u.pathname === '/__decklet/file') { const h = read(); return send(res, 200, h, 'text/html; charset=utf-8', {etag: tagOf(h)}); }
     if (req.method === 'POST' && u.pathname === '/__decklet/heartbeat') return body(req, b => {
       if (!b || !Number.isInteger(b.pending) || b.pending < 0) return send(res, 400, {ok: false});
       human.pending = b.pending; if (b.pending) human.at = Date.now(); send(res, 200, {ok: true});
@@ -112,19 +129,26 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
     });
     if (req.method === 'POST' && u.pathname === '/__decklet/checkin') { release(); return send(res, 200, {ok: true, lease: null}); }
     if (req.method !== 'PUT' || u.pathname !== '/__decklet/file') return send(res, 404, {ok: false});
+    if (/^text\/html/.test(req.headers['content-type'] || '')) return text(req, next => {
+      const cur = read(), tag = tagOf(cur), rev = revOf(next);
+      if (req.headers['if-match'] !== tag) return send(res, 412, {ok: false, etag: tag, rev: revOf(cur)});
+      if (!rev) return send(res, 400, {ok: false});
+      if (rev === revOf(cur)) return send(res, 422, {ok: false, reason: 'rev unchanged'});
+      land(cur, next); emit('changed', {rev});
+      send(res, 200, {ok: true, rev, etag: tagOf(next)});
+    });
     body(req, async b => {
       const lang = b && b.model && typeof b.model === 'object' && (b.model.lang || 'en');
       let sp, had; // the file's own suggestions go along, so a word it already carries costs no suggest()
       if (lang && ready.has(lang)) { try { had = blockOf(read(), 'SPELL', {}); } catch {} sp = await spellOf(lang, b.model, Array.isArray(had) ? null : had) || undefined; }
-      const cur = read(), rev = revOf(cur); // nothing awaits from this read to the rename
+      const cur = read(), rev = revOf(cur);
       if (req.headers['if-match'] !== rev) return send(res, 412, {ok: false, rev});
       if (!b || typeof b.model !== 'object' || !Array.isArray(b.log)) return send(res, 400, {ok: false});
-      if (lease) return send(res, 423, {ok: false, lease: pub()}); // checked out: the page's journal keeps the edit for checkin
-      const next = splice(cur, b.model, b.log, sp), hist = path.join(dir, '.decklet-history'), tmp = path.join(dir, `.${name}.${process.pid}.tmp`);
-      fs.mkdirSync(hist, {recursive: true}); fs.writeFileSync(path.join(hist, `${rev || 'norev'}-${Date.now()}.html`), cur);
-      fs.writeFileSync(tmp, next); last = next; fs.renameSync(tmp, file);
-      human.pending = 0; human.at = Date.now(); // the PUT carries every entry the page had: acknowledged
-      send(res, 200, {ok: true, rev: revOf(next)});
+      if (lease) return send(res, 423, {ok: false, lease: pub()});
+      land(cur, splice(cur, b.model, b.log, sp));
+      human.pending = 0; human.at = Date.now();
+      if (view) emit('changed', {rev});
+      send(res, 200, {ok: true, rev: revOf(last)});
     });
   });
   // watch the directory, not the file: a rename over the deck (ours, an editor's, create's) ends a watch on the old inode
@@ -140,10 +164,10 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
   const beat = setInterval(() => { for (const c of clients) c.write(': \n\n'); }, 15000); // proxies and sleeping laptops drop a silent stream
   const unlink = () => { try { if (JSON.parse(fs.readFileSync(hf, 'utf8')).token === token) fs.unlinkSync(hf); } catch {} };
   const close = () => new Promise(r => { if (wk) wk.terminate(); clearInterval(beat); clearTimeout(t); clearTimeout(leaseT); watcher.close(); unlink(); for (const c of clients) c.end(); server.close(() => r()); server.closeAllConnections(); });
-  return new Promise((ok, no) => { server.once('error', no); server.listen(port, '127.0.0.1', () => {
+  return new Promise((ok, no) => { server.once('error', no); server.listen(port, host, () => {
     const p = server.address().port;
-    fs.writeFileSync(hf, JSON.stringify({port: p, token, pid: process.pid}), {mode: 0o600}); fs.chmodSync(hf, 0o600); // chmod: an old file keeps its mode through writeFileSync
-    ok({url: `http://127.0.0.1:${p}/`, port: p, token, close});
+    fs.writeFileSync(hf, JSON.stringify({port: p, token, pid: process.pid}), {mode: 0o600}); fs.chmodSync(hf, 0o600);
+    ok({url: `http://${host}:${p}/`, port: p, token, close});
   }); });
 }
 
@@ -164,13 +188,17 @@ export async function lease(file, mode, {by = 'agent', ttl = 900} = {}) {
 
 if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), val = k => { const n = a.indexOf(k); return n >= 0 ? a[n + 1] : undefined; };
-  const file = a.find((x, n) => !x.startsWith('--') && !['--port', '--by', '--ttl'].includes(a[n - 1]));
-  if (!file || !fs.existsSync(file)) { console.error('usage: node bin/serve.mjs deck.html [--port N] | --checkout [--by NAME] [--ttl SECONDS] | --checkin'); process.exit(2); }
+  let file = a.find((x, n) => !x.startsWith('--') && !['--port', '--host', '--by', '--ttl'].includes(a[n - 1]));
+  if (!file || !fs.existsSync(file)) { console.error('usage: node bin/serve.mjs deck.html [--port N] [--host ADDRESS] | --checkout [--by NAME] [--ttl SECONDS] | --checkin'); process.exit(2); }
+  const env = process.env, edit = env.DECKLET_EDIT_TOKEN, view = env.DECKLET_VIEW_TOKEN, strong = t => typeof t === 'string' && /^[\w-]{32,}$/.test(t);
+  if ((edit != null || view != null) && !(strong(edit) && strong(view) && edit !== view)) { console.error('DECKLET_EDIT_TOKEN and DECKLET_VIEW_TOKEN must both be set, differ, and be 32 or more URL-safe characters'); process.exit(2); }
+  if (env.DECKLET_DATA) { const kept = path.join(env.DECKLET_DATA, path.basename(file)); fs.mkdirSync(env.DECKLET_DATA, {recursive: true}); if (!fs.existsSync(kept)) fs.copyFileSync(file, kept); file = kept; }
   if (a.includes('--checkout') || a.includes('--checkin')) {
     const r = await lease(file, a.includes('--checkout') ? 'checkout' : 'checkin', {by: val('--by') || 'agent', ttl: val('--ttl') != null ? +val('--ttl') : 900});
     console.log(r.line); process.exit(r.code);
   }
-  const s = await serve(file, {port: val('--port') != null ? +val('--port') : 0});
+  const hosts = [env.DECKLET_HOSTS, env.RAILWAY_PUBLIC_DOMAIN].filter(Boolean).join(',').split(',').map(x => x.trim()).filter(Boolean);
+  const s = await serve(file, {port: +(val('--port') ?? env.PORT ?? 0), host: val('--host') || '127.0.0.1', ...(edit ? {edit, view, hosts, keep: 200} : {})});
   console.log(s.url);
   for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => s.close().then(() => process.exit(0)));
 }
