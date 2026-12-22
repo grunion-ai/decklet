@@ -132,6 +132,7 @@ body.present .el a.lk{pointer-events:auto}
 @keyframes ag-dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#autosave .dots i{animation:none;opacity:.8}}
 body.leased #canvas{cursor:not-allowed}
+body.view #tb,body.view #autosave,body.view #addwrap,body.view #dup,body.view #undobtn,body.view #delbtn,body.view #snap,body.view #spellwrap,body.view #grid-btn,body.view #helpwrap,body.view #bug,body.view #hud .sep{display:none!important}
 /* tab route: one banner at load (dismissed = gone for this tab) says what the pill's tooltip says */
 #nosave{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;background:var(--card);border:1px solid #d29922;border-radius:8px;padding:8px 8px 8px 12px;color:var(--fg);font:12px/16px ui-monospace,Menlo,monospace}#nosave[hidden]{display:none}#nosave span,#toast{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 #nosave button{flex:none;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}body.present #nosave{display:none}
@@ -544,7 +545,8 @@ const hashPos=()=>parseInt(location.hash.slice(1))-1;
 const NOHASH=/^(about|data):$/.test(location.protocol);
 // host: `node bin/serve.mjs deck.html` serves this file with <meta name="decklet-host" content="<token>"> after <head> (never in
 // the file). Taken here and dropped from the DOM, so no copy carries it; the probe at the foot turns the route on (HOST.on).
-const HOST=(()=>{const m=document.querySelector('meta[name="decklet-host"]');if(!m)return null;m.remove();return /^https?:$/.test(location.protocol)&&m.content?{t:m.content,rev:DECK.rev||'',on:false,name:'',stale:0}:null})(),hosted=()=>!!HOST&&fileH===HOST; // on the host route HOST is the file handle
+const HOST=(()=>{const m=document.querySelector('meta[name="decklet-host"]');if(!m)return null;m.remove();return /^https?:$/.test(location.protocol)&&m.content?{t:m.content,rev:DECK.rev||'',on:false,name:'',stale:0}:null})(),hosted=()=>!!HOST&&fileH===HOST;
+const VIEW=(()=>{const m=document.querySelector('meta[name="decklet-view"]');if(m)m.remove();return !!m})();
 const tab={get:k=>{try{return sessionStorage.getItem(NS+':'+k)}catch{return null}},set:(k,v)=>{try{sessionStorage.setItem(NS+':'+k,v)}catch{}}};
 // the browser's copy of the log: the file's own, plus what this browser added since (write-back puts them in the file)
 let log,deck,history,base,unsynced=0,i=0,sel=new Set();
@@ -618,7 +620,7 @@ let asT,fileH=null,fileMod=null,writing=false,fileAt=null,wbT=null;const WB=800;
 const FSA=!!window.showSaveFilePicker&&location.protocol==='file:';
 function save(){
   stampIds(deck);const now=JSON.stringify(deck),ents=diffDecks(JSON.parse(base),deck).map(e=>({t:new Date().toISOString(),...e}));
-  if(LEASE&&ents.length){unlease();return} // checked out: whatever path changed the model, the change is undone here
+  if((LEASE||VIEW)&&ents.length){unlease();return}
   base=now;
   if(ents.length){log.push(...ents);unsynced+=ents.length;store.set(LKEY,JSON.stringify(log));capture();beat()}
   autosave('busy');const ok=store.set(KEY,now);clearTimeout(asT);
@@ -1135,6 +1137,7 @@ function commitEdit(){
   t.contentEditable=false;save();render();
 }
 function edit(k){
+  if(VIEW)return;
   if(typeof k!=='number'){snap();k=fork(k.slice(2));sel.clear();sel.add(k);render()}else snap();
   const el=slide().els[k];if(el.svg||el.img||isLogo(el))return; // marks and images have no text to edit
   drag=null;const t=canvas.querySelector(`[data-n="${k}"]`);t.querySelectorAll('.h,.num').forEach(x=>x.remove());t.contentEditable=true;t.focus();t.oninput=()=>paintSpell(); // nib + counter are chrome, not content
@@ -1215,7 +1218,7 @@ document.addEventListener('selectionchange',()=>{if(!tb.hidden||canvas.querySele
 // ── contact sheet: the slide manager ──
 const sheet=$('sheet'),grid=$('grid');let gsel=new Set(),ganchor=0,clip=null,ins=null;
 function sheetUi(on){sheet.hidden=!on;document.body.classList.toggle('sheet',on);for(const k of ['prev','next','add-text','add-box'])$(k).disabled=on} // ⛶ stays live: full screen is how the deck shows, not which slide
-function sheetOpen(){commitEdit();sel.clear();gsel=new Set([i]);ganchor=i;sheetUi(true);cellOf=new WeakMap();sheetRender();tb.hidden=true}
+function sheetOpen(){commitEdit();if(VIEW)return;sel.clear();gsel=new Set([i]);ganchor=i;sheetUi(true);cellOf=new WeakMap();sheetRender();tb.hidden=true}
 function sheetClose(){sheetUi(false);render()}
 $('sheet-back').onclick=sheetClose; // ← Back: closes to the CURRENT slide (i untouched); Esc / dblclick-a-cell unchanged
 // #sheet (fixed, overflow:auto) is the scroller, not the window: emptying the grid collapses its scroll height and the browser
@@ -1371,10 +1374,10 @@ function nudgeSel(key,step){
 // fit() treats the viewport as the screen). Embedded webviews (Claude's browser pane, in-app browsers) reject requestFullscreen
 // or never answer it, and a button that does nothing reads as broken — so a rejection, or 400ms of silence, opens the second door.
 const inlineP=()=>document.body.classList.contains('present-inline');
-const setPresent=(on,inl)=>{document.body.classList.toggle('present',on);document.body.classList.toggle('present-inline',!!(on&&inl));document.body.classList.remove('peek');sel.clear();sheetUi(false);render();fit()};
+const setPresent=(on,inl)=>{if(VIEW){on=true;inl=!document.fullscreenElement}document.body.classList.toggle('present',on);document.body.classList.toggle('present-inline',!!(on&&inl));document.body.classList.remove('peek');sel.clear();sheetUi(false);render();fit()};
 const fs=()=>{commitEdit();if(!sheet.hidden&&gsel.size)i=Math.min(...gsel); // from the contact sheet: the picked slide
   if(document.fullscreenElement)return document.exitFullscreen();
-  if(inlineP())return setPresent(false);
+  if(inlineP()&&!VIEW)return setPresent(false);
   let done=false;const fb=()=>{if(!done&&!document.fullscreenElement){done=true;setPresent(true,true)}},t=setTimeout(fb,400);
   return Promise.resolve().then(()=>document.documentElement.requestFullscreen()).then(()=>{done=true;clearTimeout(t)},()=>{clearTimeout(t);fb()})};
 document.addEventListener('fullscreenchange',()=>setPresent(!!document.fullscreenElement));
@@ -1693,7 +1696,7 @@ async function writeBack(){
 async function hostWrite(){
   for(let n=0;n<3;n++){
     if(HOST.stale){HOST.stale=0;await rebase()}
-    const fresh=log.filter(e=>!e.rev);if(!fresh.length&&!HOST.force)return;HOST.force=0;
+    if(VIEW)return;const fresh=log.filter(e=>!e.rev);if(!fresh.length&&!HOST.force)return;HOST.force=0;
     const body=JSON.stringify({model:deck,log:log.map(e=>e.rev?e:{...e,rev:deck.rev})});
     const r=await fetch('/__decklet/file',{method:'PUT',headers:{'content-type':'application/json','X-Decklet-Token':HOST.t,'If-Match':HOST.rev},body,keepalive:body.length<60000});
     if(r.ok){for(const e of fresh)e.rev=deck.rev;HOST.rev=deck.rev||'';return}
@@ -1701,7 +1704,7 @@ async function hostWrite(){
   throw new Error('the file kept moving')}
 const revIn=h=>{const x=h.match(/=\/\*DECK\*\/([\s\S]*?)\/\*\/DECK\*\//);try{return x?JSON.parse(x[1]).rev||'':''}catch{return ''}};
 async function rebase(html){ // html: the file as it is now (the file route read it); the host route fetches it
-  autosave('rebase');if(html==null)html=await (await fetch('/',{cache:'no-store'})).text();
+  autosave('rebase');if(html==null){let r=await fetch('/__decklet/file',{headers:{'X-Decklet-Token':HOST.t},cache:'no-store'});if(!r.ok)r=await fetch('/',{cache:'no-store'});html=await r.text()}
   const blk=(m,f)=>{const x=html.match(new RegExp('=/\\*'+m+'\\*/([\\s\\S]*?)/\\*/'+m+'\\*/'));return x?JSON.parse(x[1]):f};
   commitEdit();const d=blk('DECK'),flog=blk('LOG',[]),mine=log.filter(e=>!e.rev),r=applyLog(d,mine,true);
   if(r.conflicts.length)console.warn('decklet: '+r.conflicts.length+' edit(s) conflict with the agent\'s new version; the agent\'s were kept',r.conflicts);
@@ -1721,7 +1724,7 @@ const leaseToast=()=>toast('Read-only while '+LEASE.by+' has this deck checked o
 const beat=()=>{if(HOST&&HOST.on)fetch('/__decklet/heartbeat',{method:'POST',headers:{'content-type':'application/json','X-Decklet-Token':HOST.t},body:JSON.stringify({pending:unsynced}),keepalive:true}).catch(()=>{})};
 function unlease(){ // an edit under the lease: back to the model as last saved, nothing logged
   deck=JSON.parse(base);if(history.at(-1)===base){history.pop();hsave()}drag=null;sel.clear();i=Math.min(i,deck.slides.length-1);
-  if(!sheet.hidden){cellOf=new WeakMap();gsel=new Set([i]);ganchor=i;sheetRender()}else render();leaseToast()}
+  if(!sheet.hidden){cellOf=new WeakMap();gsel=new Set([i]);ganchor=i;sheetRender()}else render();if(LEASE)leaseToast()}
 function setLease(l){
   if(l){if(!LEASE){commitEdit();drag=null;sel.clear();menu(false);if(sheet.hidden)render()}LEASE={...l,chg:LEASE?LEASE.chg:0};document.body.classList.add('leased');autosave('agent');return}
   if(!LEASE)return;LEASE=null;clearTimeout(agT);document.body.classList.remove('leased');
@@ -1765,7 +1768,7 @@ $('sadd').onclick=()=>{commitEdit();menu(false);snap();const s=slide(),ns={els:[
 // (or 2 s pass — a hung open is a missing tier) hydrate() applies it and the toggles, and the dot settles.
 const settle=()=>{autosave(store.set(KEY,JSON.stringify(deck))?(unsynced?'local':'ok'):'tab');if(route()==='tab'&&!tabX){const nb=$('nosave');nb.querySelector('span').textContent=TABMSG();nb.hidden=false}};
 $('nosave').querySelector('button').onclick=()=>{$('nosave').hidden=true;tabX=true;keepTab()}; // dismissed once = gone for this tab
-fit();render();
+fit();render();if(VIEW){document.body.classList.add('view');setPresent(true)}
 // an after-anchored row was placed against the widths measured at that paint: a face that lands later re-measures the chain
 if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{if(deck.slides.some(x=>(x.els||[]).some(e=>e&&(e.after!=null||isConn(e))))&&!canvas.querySelector('[contenteditable="true"]'))render()});
 async function idbLoad(){try{const range=IDBKeyRange.bound(NS+':',NS+';'); // every key under this deck's namespace
@@ -1776,9 +1779,9 @@ if(LS)settle();else{autosave('busy','Loading…');idbLoad().then(settle)}
 // hosted: probe, then listen. Edits journaled while the host was away (or a working copy the served file does not match) go now.
 if(HOST)fetch('/__decklet',{headers:{'X-Decklet-Token':HOST.t},cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;
   HOST.on=true;fileH=HOST;HOST.name=j.name||'';if((j.rev||'')!==HOST.rev)HOST.stale=1;else if(base!==JSON.stringify(DECK))HOST.force=1;
-  spellAsk([]).then(j=>{SPELLON=!!(j&&j.ok);paintSpell()},()=>{SPELLON=false;paintSpell()}); // the live-check probe: an old server 404s, one without a dictionary 503s
+  if(!VIEW)spellAsk([]).then(j=>{SPELLON=!!(j&&j.ok);paintSpell()},()=>{SPELLON=false;paintSpell()});
   const es=new EventSource('/__decklet/events?t='+encodeURIComponent(HOST.t));
-  es.addEventListener('changed',e=>{let v;try{v=JSON.parse(e.data).rev||''}catch{return}if(v===HOST.rev)return;HOST.stale=1;
+  es.addEventListener('changed',e=>{let v;try{v=JSON.parse(e.data).rev||''}catch{return}if(v===HOST.rev&&!VIEW)return;HOST.stale=1;
     if(!LEASE)return writeBack();LEASE.chg=Date.now();autosave('agent-edit');clearTimeout(agT);agT=setTimeout(()=>autosave('agent'),1e4)}); // leased: rebase at checkin, not per write
   es.addEventListener('lease',e=>{let l;try{l=JSON.parse(e.data)}catch{return}setLease(l)});setInterval(()=>{if(unsynced)beat()},2e4);
   if(unsynced||HOST.stale||HOST.force)writeBack();else{fileAt=new Date();autosave('ok')}},err=>console.warn('decklet: no host answered; saving as a plain file',err));
