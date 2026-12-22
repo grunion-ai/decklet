@@ -130,7 +130,7 @@ Hand off the HTML file only: make a PDF only when the human asks for one (the de
 ### Hosting the deck for editing
 Default: do not host. Chrome and Edge on `file://` write the file after one ⌘S ("Allow on every visit"). Host with `node bin/serve.mjs deck.html` when the person edits in Safari, Firefox or an embedded browser pane, when you will rebuild while it is open, or when edits must survive refresh and close. Give them the printed URL. To rebuild while their page is open, run `node bin/serve.mjs deck.html --checkout --by <your name>` first (their page goes read-only; exit 1 means edits are still saving, so retry), then Step 4's `--from`, then `--checkin`: the page takes your version with their edits on top. Stop the server when the session ends. Browser pane and details: [docs/editor.md](docs/editor.md#hosting).
 
-A deck on a public address (the person gave you an `/e/` or `/v/` link, or the project doc names a hosted deck) lives on that server, and the copy on your disk is stale the moment they edit. Before any rebuild, fetch the hosted file with `GET /__decklet/file` and build with `--from` that file; send the result back with `PUT /__decklet/file`, `Content-Type: text/html` and `If-Match` set to the `ETag` you fetched. A 412 means the deck changed while you built: fetch and rebuild. Never hand out the edit link when the person asked for a link to share; that is the view link. Commands and settings: [docs/editor.md](docs/editor.md#hosting-on-a-public-address).
+A deck on a public address: fetch the hosted file before any rebuild and send it back on its `ETag` ([docs/editor.md](docs/editor.md#hosting-on-a-public-address)). Share the view link.
 
 ---
 
