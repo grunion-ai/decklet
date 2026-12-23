@@ -334,10 +334,10 @@ for (const [eng, size, ctx] of SCREENS) live(`viewer dots (${eng}, ${size}): eac
 for (const [eng, size, ctx] of SCREENS) live(`viewer dots (${eng}, ${size}): right then left at once ends where it started`, async () => {
   const {b, p} = await open(eng, ctx, readOnly(), `back-${size}.html`);
   try {
-    for (const gap of [0, 0, 0, 15, 40, 80]) {
+    for (const gap of [0, 25, 130]) {
       await p.keyboard.press('ArrowRight'); if (gap) await p.waitForTimeout(gap); await p.keyboard.press('ArrowLeft');
       await p.waitForTimeout(900);
-      assert.deepEqual(await rest(p, 0), [0, 0], `${gap} ms apart`);
+      assert.deepEqual([...await rest(p, 0), await p.evaluate(() => Math.round(vstrip.scrollLeft))], [0, 0, 0], `${gap} ms apart`);
     }
     assert.deepEqual(p.errs, []);
   } finally { await b.close(); }
@@ -374,7 +374,7 @@ if (projects(['chromium']).length) live('viewer dots (chromium, phone): the mark
   } finally { await b.close(); }
 });
 
-const NOFULL = () => { for (const k of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen']) delete Element.prototype[k]; };
+const NOFULL = () => { for (const k of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen']) for (const c of [Element, HTMLElement]) Object.defineProperty(c.prototype, k, {value: undefined, configurable: true}); };
 const REFUSED = () => { Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('refused')); };
 const SILENT = () => { Element.prototype.requestFullscreen = () => new Promise(() => {}); };
 const big = p => p.evaluate(() => { const f = vstrip.children[i].firstChild.getBoundingClientRect(), r = v => Math.round(v), vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight; return {full: viewer.classList.contains('full'), present: document.body.classList.contains('present'), fills: Math.abs(f.width - vw) < 2 || Math.abs(f.height - vh) < 2, on: f.left >= -1 && f.top >= -1 && r(f.right) <= vw + 1 && r(f.bottom) <= vh + 1, name: vfs.getAttribute('aria-label')}; });

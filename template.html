@@ -975,7 +975,7 @@ let lastAnim=-1; // anim replays on slide ENTRY only — drag/select re-renders 
 const present=()=>document.body.classList.contains('present');
 const VQ=matchMedia(deck.viewOnly&&!self.deckletTool?'all':'(pointer:coarse)'),viewer=$('viewer'),vstrip=$('vstrip'),vtrack=$('vtrack'),vthumbs=$('vthumbs'),vgrid=$('vgrid'),vmenu=$('vmenu'),vslides=$('vslides'),vexport=$('vexport'),vfs=$('vfs'),vmark=$('vmark'),VRM=matchMedia('(prefers-reduced-motion:reduce)');
 const VIEWER0=viewer.outerHTML;
-let vpages=new WeakMap(),vgo=null,vfast=true,vT=0,von=null,vpos=null,vraf=0,vlast=0,vhand=false,vtouch=false,vidle=0,vseen='';const vstale=new Set();
+let vpages=new WeakMap(),vgo=null,vfast=true,vT=0,von=null,vpos=null,vraf=0,vlast=0,vhand=false,vtouch=false,vidle=0,vseen='',vtry=0;const vstale=new Set();
 const vdraw=(s,n,a=false)=>{const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,a);num(cv,n+1);return cv};
 const vland=()=>{if(von&&vnear()===i)von.classList.add('on')};
 const vrewind=()=>{for(const p of vstale){const n=[...vstrip.children].indexOf(p);if(p!==von&&n>=0)p.firstChild.replaceChildren(vdraw(deck.slides[n],n,true))}vstale.clear()};
@@ -1013,10 +1013,14 @@ function vsync(){
   if(pages.length!==vstrip.children.length||pages.some((p,n)=>vstrip.children[n]!==p)){vstrip.replaceChildren(...pages);vfast=true}
   vhand=false;vdots();
   if(pages[i]!==von){if(von)vstale.add(von);von=pages[i];vstale.delete(von);for(const p of pages)p.classList.toggle('on',p===von&&vnear()===i)}
-  if(vnear()!==i||vgo!==null&&vgo!==i){const smooth=!vfast&&!VRM.matches&&Math.abs(vnear()-i)<2&&Math.abs(vstrip.scrollLeft-i*vstrip.clientWidth)>1;vgo=i;vstrip.scrollTo({left:i*vstrip.clientWidth,behavior:smooth?'smooth':'auto'})}
+  if(vnear()!==i||vgo!==null&&vgo!==i){const smooth=!vfast&&!VRM.matches&&Math.abs(vnear()-i)===1;vgo=i;vstrip.scrollTo({left:i*vstrip.clientWidth,behavior:smooth?'smooth':'auto'})}
   vfast=false;
 }
-vstrip.addEventListener('scroll',()=>{if(vhand)vdots();clearTimeout(vT);vT=setTimeout(()=>{if(vgo!==null&&vnear()!==vgo)return vstrip.scrollTo({left:vgo*vstrip.clientWidth,behavior:VRM.matches?'auto':'smooth'});vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}vhand=vtouch;vdots();vland();vrewind()},120)},{passive:true});
+const vsettle=()=>{
+  const x=vgo===null||!vstrip.children[vgo]?null:vstrip.children[vgo].offsetLeft;
+  if(x!==null&&vtry<4&&Math.abs(vstrip.scrollLeft-x)>2){vstrip.scrollTo({left:x,behavior:VRM.matches||vtry?'auto':'smooth'});vtry++;vT=setTimeout(vsettle,120);return}
+  vtry=0;vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}vhand=vtouch;vdots();vland();vrewind()};
+vstrip.addEventListener('scroll',()=>{if(vhand)vdots();clearTimeout(vT);vT=setTimeout(vsettle,120)},{passive:true});
 vstrip.addEventListener('scrollend',vland);
 vstrip.addEventListener('pointerdown',()=>{vfast=vgo!==null;vgo=null});
 vstrip.addEventListener('pointercancel',()=>{vhand=true});
@@ -1030,7 +1034,7 @@ const vfull=on=>{viewer.classList.toggle('full',on);vfs.setAttribute('aria-label
 vfs.onclick=()=>fs();
 viewer.addEventListener('click',e=>{if(e.detail)document.activeElement?.blur()});
 viewer.addEventListener('focusin',vwake);
-viewer.addEventListener('pointermove',e=>{const at=e.screenX+','+e.screenY;if(e.pointerType==='touch'||at===vseen)return;vseen=at;vwake()});
+viewer.addEventListener('pointermove',e=>{const at=e.clientX+','+e.clientY;if(e.pointerType==='touch'||at===vseen)return;vseen=at;vwake()});
 vslides.onclick=()=>{const on=vthumbs.hidden;vmenuUi(false);vthumbs.hidden=!on;vslides.setAttribute('aria-pressed',on);if(!on)return;
   vgrid.replaceChildren(...deck.slides.map((s,n)=>{const b=document.createElement('button'),l=document.createElement('span');b.type='button';b.setAttribute('aria-label','Slide '+(n+1));l.className='n';l.textContent=n+1;b.append(vdraw(s,n),l);b.onclick=()=>{vslides.onclick();vfast=true;i=n;render()};return b}));
   vdots();vgrid.children[i].scrollIntoView({block:'center'})};
