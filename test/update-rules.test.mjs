@@ -105,7 +105,10 @@ test('update run: a lost connection shows Offline only while an update waits, an
   r.api.lost(); assert.equal(r.label(), 'Offline'); assert.ok(!r.io.view.press);
   r.io.down = true; r.api.back(); await settle(); assert.equal(r.label(), 'Offline');
   r.io.down = false; r.api.back(); await settle(); assert.equal(r.label(), 'Update');
-  r.io.fail = new TypeError('fetch failed'); r.io.press(); await settle(); assert.equal(r.label(), 'Offline');
+  for (const lost of [new TypeError('fetch failed'), Object.assign(new Error('Could not reach the server'), {code: 'offline'})]) {
+    r.io.fail = lost; r.io.press(); await settle(); assert.equal(r.label(), 'Offline');
+    r.api.back(); await settle(); assert.equal(r.label(), 'Update');
+  }
 });
 
 test('update run: after the reload it says Updated for 4 seconds, or Retry when the old version came back', async t => {

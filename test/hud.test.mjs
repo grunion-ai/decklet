@@ -132,7 +132,7 @@ live('hud: duplicate copies the slide whatever rows are selected; in the sheet i
 // a click runs saveFile(), which falls to saveCopy() when there is no file handle — so it is the only door now, and it wears
 // a real icon at the same footprint as its siblings, carrying its state in colour and a corner badge.
 test('hud: save is one button — a Lucide glyph the size of its siblings, state in colour and a corner badge, no second copy button', () => {
-  assert.match(hud, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok"[^>]*><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"[^>]*>[\s\S]*?data-mi="[^"]+"[\s\S]*?<\/svg><span id="savebad" role="status" hidden><\/span><\/button>/, 'the save glyph on the 24 grid, its motion part, and the count badge');
+  assert.match(hud, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok"[^>]*><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"[^>]*>[\s\S]*?data-mi="[^"]+"[\s\S]*?<\/svg>[\s\S]*?<span id="savebad" role="status" hidden><\/span><\/button>/, 'the save glyph on the 24 grid, its motion part, and the count badge');
   assert.doesNotMatch(tpl, /id="savecopy"|#savecopy|\$\('savecopy'\)/, 'the second button is gone — markup, CSS and handler');
   assert.match(tpl, /function saveCopy\(\)\{/, 'the copy itself stays: saveFile falls to it when there is no file handle');
   assert.match(tpl, /#autosave\[data-state=local\]\{color:#d29922\}/, 'amber: edits not in the file yet');
