@@ -112,7 +112,7 @@ for (const [eng, dev] of PHONES) live(`viewer on ${dev} (${eng}): Export opens D
     const m = await p.evaluate(() => { const r = vmenu.getBoundingClientRect(); return {open: !vmenu.hidden, rows: [...vmenu.querySelectorAll('button')].map(x => x.textContent), on: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, exp: vexport.getAttribute('aria-expanded')}; });
     assert.deepEqual(m, {open: true, rows: ['Download HTML', 'Download PDF'], on: true, exp: 'true'});
     let [dl] = await Promise.all([p.waitForEvent('download', {timeout: 20000}), tapOn(p, '#vhtml')]);
-    assert.match(dl.suggestedFilename(), /\.html$/);
+    assert.match(dl.suggestedFilename(), /\.html$/); assert.doesNotMatch(dl.suggestedFilename(), /\d\d-\d\d-\d\d/, 'a reader\'s copy keeps the deck\'s own name');
     const html = fs.readFileSync(await dl.path(), 'utf8');
     assert.ok(html.includes('id="viewer"') && html.includes('Four'), 'the copy is the whole deck, viewer included');
     assert.equal(await p.evaluate(() => vmenu.hidden), true, 'the menu closes after a pick');

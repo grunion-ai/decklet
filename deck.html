@@ -661,13 +661,13 @@ const hms=d=>d?d.toTimeString().slice(0,8):'';
 const fname=()=>{let n='';if(/^(https?|file):$/.test(location.protocol))try{n=decodeURIComponent(location.pathname.split('/').pop()||'')}catch{}return n&&n.length<=120?n:'deck.html'};
 const TABMSG=()=>'This browser cannot save here. Edits survive reload in this tab only. Host it: node bin/serve.mjs '+fname();
 // store route at rest: the edits are in this browser, not the file; say so, and name the way to the file
-const STOREMSG=()=>'Saved in this browser only · '+hms(lastSavedAt)+(FSA?' · ⌘S links the file':' · host it: node bin/serve.mjs '+fname());
+const STOREMSG=()=>'Saved in this browser only · '+hms(lastSavedAt)+(FSA?' · ⌘S links the file':' · ⌘S downloads a copy · host it: node bin/serve.mjs '+fname());
 // LEASE (hosted): an agent's checkout {by, since, until, chg}; while it is held every state reads as agent (agent-edit for 10 s after a `changed`)
 let LEASE=null,agT=null;const hm=d=>new Date(d).toTimeString().slice(0,5);
 const autosave=(st,msg)=>{const a=$('autosave');if(!a)return;if(LEASE&&!/^agent/.test(st)){st=Date.now()-LEASE.chg<1e4?'agent-edit':'agent';msg=null}a.dataset.state=st;
   const L=LEASE||{by:'',since:0,until:0},held='Checked out by '+L.by+' since '+hm(L.since)+' · until '+hm(L.until),writes=L.by+' is writing a new version · since '+hm(L.since)+' · until '+hm(L.until),w=a.querySelector('.who');if(w)w.textContent=L.by;
   const rt=route(),green=st==='ok'&&(rt==='host'||rt==='file')&&!unsynced&&!LEASE;if(green)a.dataset.saved='file';else delete a.dataset.saved; // the green dot: a file route with nothing pending
-  const to='Saved to '+(fileH&&fileH.name||'file')+' · ',okt=rt==='store'?STOREMSG():fileAt?to+hms(fileAt):'Autosaved · '+hms(lastSavedAt);const txt=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' edit'+(unsynced===1?'':'s')+' not in the file yet'+(fileH?' — writing':' — ⌘S writes them'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.dataset.full=txt;a.dataset.tip=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' not in the file'+(fileH?'':' · ⌘S'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.setAttribute('aria-label',txt);
+  const to='Saved to '+(fileH&&fileH.name||'file')+' · ',okt=rt==='store'?STOREMSG():fileAt?to+hms(fileAt):'Autosaved · '+hms(lastSavedAt);const txt=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' edit'+(unsynced===1?'':'s')+' not in the file yet'+(fileH?' — writing':FSA?' — ⌘S writes them':' — ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.dataset.full=txt;a.dataset.tip=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' not in the file'+(fileH?'':FSA?' · ⌘S':' · ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.setAttribute('aria-label',txt);
   const bd=$('savebad');if(bd){const k=st==='local'&&unsynced?String(unsynced):'';bd.hidden=!k;bd.textContent=k;bd.setAttribute('aria-label',k+' edit'+(k==='1'?'':'s')+' not in the file yet')}};
 // save: every mutation lands here. base = the deck as last saved; the diff since then is appended to the log (stamped with
 // the file rev it was made on — an entry with no rev has not reached a file yet), then model + log persist, the other windows
@@ -1777,7 +1777,7 @@ async function linkFile(){ // a user gesture is required: called from ⌘S / the
 let wq=null; // one write in flight; a save during a write queues exactly one more
 async function writeBack(){
   clearTimeout(wbT);wbT=null;if(!fileH||LEASE)return;if(writing){wq=1;return}writing=true;autosave('busy'); // leased: the journal keeps the edits; checkin writes them
-  if(hosted()){try{await hostWrite();store.set(LKEY,JSON.stringify(log));fileAt=new Date()}catch(err){console.warn('decklet: host write failed; the edits wait in this browser and go on the next save or open',err)}
+  if(hosted()){try{await hostWrite();HOST.down=0;store.set(LKEY,JSON.stringify(log));fileAt=new Date()}catch(err){HOST.down=1;console.warn('decklet: host write failed; the edits wait in this browser and go on the next save or open',err)}
     finally{writing=false;unsynced=log.filter(e=>!e.rev).length;autosave(unsynced?'local':'ok');if(wq){wq=null;writeBack()}}return}
   // changed on disk since this page last read or wrote it (an agent's create --from, another editor): never write over it.
   // Read it and rebase exactly as the host route does (its version, this page's unwritten edits on top), then write both.
@@ -2045,15 +2045,16 @@ addEventListener('keydown',e=>{if(!LEASE||e.target.closest&&e.target.closest('di
   if(['backspace','delete','enter'].includes(k)||(e.metaKey||e.ctrlKey)&&['z','v','x','d','b','i','u','k'].includes(k)){e.preventDefault();e.stopImmediatePropagation();leaseToast()}},true);
 async function saveFile(){
   commitEdit();
-  if(!FSA){saveCopy();return}
+  if(!FSA&&!hosted()){saveCopy();return}
   try{if(!fileH&&!(await linkFile()))return}catch(err){if(err&&err.name==='AbortError')return;console.warn(err);saveCopy();return}
   await writeBack();
+  if(hosted()&&HOST.down)saveCopy();
 }
 $('autosave').onclick=saveFile; // the dot is the ⌘S door where there is no ⌘ (a phone, a tablet)
 hget().then(async h=>{if(h&&(await h.queryPermission({mode:'readwrite'}))==='granted'){fileH=h;if(unsynced)writeBack()}}); // a handle this browser still trusts: silent write-back from the first edit
 function saveCopy(){
-  const html=fileHtml();
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'.html';a.click();
+  const html=fileHtml(),at=new Date(),when=VQ.matches?'':' '+new Date(at-at.getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=(document.title+when).replace(/[\/:*?"<>|]+/g,'-')+'.html';a.click();
   autosave('busy');clearTimeout(asT);asT=setTimeout(()=>autosave('ok','Saved copy · '+hms(new Date())),250);
 }
 // add text + box: new text is born Body — or binds to a free slot of the slide's layout (inheriting its role + geometry)
