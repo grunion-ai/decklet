@@ -15,6 +15,7 @@ PDF: the ⤓ button writes a true slide-sized PDF inside the file (foreignObject
 ## Files
 - SKILL.md: the agent authoring skill — a START HERE routing block, then inputs, process, model + style contracts, layouts, templates, density, graphics, verification thresholds, anti-patterns (~7,000 words, the authoring path only)
 - docs/design.md: fifteen design rules for any topic (frame, pictures, words, rounds of notes), the 40px frame as a model, and the look lines verify prints; read before the slide plan
+- docs/writing.md: the words before the layout: copy.md with a title, a proof and a source per slide, the prose check, and handing the step to a host's copy agent
 - docs/building.md: the recommended build loop — a coverage manifest written before the model, then a mandatory second pass over the verify PNGs (tick the manifest, then shape / facts / chrome); the shape rules, the number-tracing rule and the polish rules a parity study found
 - docs/editor.md: what the deck file does once a human opens it — the HUD manifest and every control, the contact sheet, presenting, both PDF routes, persistence (File System Access, Safari, the amber dot), versions, revising an edited deck, motion, the bug door
 - docs/status.md: the fourteen status templates — lamp states, status tokens, lists that shrink, footer overrides, and the project, program and system readings

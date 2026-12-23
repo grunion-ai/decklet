@@ -26,6 +26,9 @@ before you touch it — `MANIFEST.md`, the table below with an empty row per sli
 `style.json`. Every line of copy in the model starts `Replace`, and the footer says `PLACEHOLDER` on every slide, so a
 deck that was never written cannot be mistaken for one that was. The slide count is the ladder's: 3 to 12.
 
+Write the words first ([docs/writing.md](writing.md)): `copy.md` holds a title, a proof, the sentences and a source per
+slide, and it passes the prose check before a layout is chosen.
+
 Now fill `MANIFEST.md`, before any JSON.
 
 - Copy the brief's **must-include** list verbatim, one line each, then add every numbered content bullet the brief

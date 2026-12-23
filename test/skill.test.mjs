@@ -21,11 +21,20 @@ test('skill: SKILL.md stays inside the authoring budget', () => {
 
 test('skill: every docs/ reference exists and is linked from SKILL.md', () => {
   const doc = read('SKILL.md');
-  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md', 'design.md']) {
+  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md', 'design.md', 'writing.md']) {
     assert.ok(fs.existsSync(path.join(root, 'docs', f)), 'docs/' + f + ' exists');
     assert.ok(doc.includes(`(docs/${f})`), 'SKILL.md links docs/' + f);
     assert.ok(words('docs/' + f) > 80, 'docs/' + f + ' carries the text, not a stub');
   }
+});
+
+test('skill: the words come before the plan, with a prose check and a door for a host with a copy agent (#152)', () => {
+  const doc = read('SKILL.md'), step = doc.slice(doc.indexOf('### Step 0'), doc.indexOf('### Step 1'));
+  assert.ok(doc.indexOf('## INPUTS') < doc.indexOf('### Step 0') && step.length > 0, 'the writing step sits between the research and the plan');
+  for (const re of [/copy\.md/, /prose check/, /\(docs\/writing\.md\)/, /copy agent/]) assert.match(step, re);
+  const guide = read('docs/writing.md');
+  for (const re of [/## 2\. The prose check/, /Titles are one kind across the deck/, /One claim per slide/, /unit, a period and a source/, /cut words or split the slide/]) assert.match(guide, re);
+  assert.match(read('docs/building.md'), /writing\.md/, 'the build loop starts from the words');
 });
 
 test('skill: the moved rules are still written down somewhere', () => {
