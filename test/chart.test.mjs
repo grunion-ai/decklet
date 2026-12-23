@@ -158,19 +158,25 @@ test('chart: an hbar datum logo as deck.assets "#id" validates clean end to end,
   assert.ok(deck.slides[0].els.some(e => e.img === '#xometry'), 'the datum logo survives expansion as an ordinary #id img row');
 });
 
-test('chart: a wordmark stands in for its hbar label, and when every datum has one the bars start 10px after the lead (#166)', () => {
-  const draw = data => { const row = {...BOX, chart: {...funding, lead: 110, data}}, names = data.map(d => d.label), rows = chartRows(row, roles);
-    return {g: hbarGeometry(row, roles), printed: rows.filter(r => names.includes(r.text)).map(r => r.text), alts: rows.filter(r => r.img && r.alt).map(r => r.alt).sort()}; };
-  const wide = funding.data.map(d => ({...d, logo: XOM, aspect: 4})), names = funding.data.map(d => d.label);
+test('chart: a wordmark that spells its hbar label stands in for it, and when every one does the bars start 10px after the lead (#166)', async () => {
+  const draw = (data, lead = 110) => { const row = {...BOX, chart: {...funding, lead, data}}, names = data.map(d => d.label), rows = chartRows(row, roles);
+    return {g: hbarGeometry(row, roles), printed: rows.filter(r => names.includes(r.text)).map(r => r.text).sort(), alts: rows.filter(r => r.img && r.alt).map(r => r.alt).sort()}; };
+  const wide = funding.data.map(d => ({...d, logo: '#' + d.label.toLowerCase().replace(/ /g, '-'), aspect: 4})), names = funding.data.map(d => d.label).sort();
   const all = draw(wide);
   assert.deepEqual(all.printed, [], 'no name is printed beside its own wordmark');
-  assert.deepEqual(all.alts, [...names].sort(), 'the name stays as the alt text of the picture');
+  assert.deepEqual(all.alts, names, 'the name stays as the alt text of the picture');
   for (const d of all.g) { assert.equal(d.bar.x - (d.lead.x + d.lead.w), 10, 'no empty track between the logo and its bar'); assert.ok(d.label.w >= 0); }
   const mixed = draw(wide.map((d, k) => k ? d : {...d, aspect: 1}));
-  assert.deepEqual(mixed.printed, [names[0]], 'a square logo keeps its printed name');
+  assert.deepEqual(mixed.printed, [wide[0].label], 'a square logo keeps its printed name');
   assert.equal(new Set(mixed.g.map(d => d.bar.x)).size, 1, 'every bar still starts on one zero line');
   assert.ok(mixed.g[0].bar.x > all.g[0].bar.x, 'the label column stays while one datum needs it');
-  assert.deepEqual(draw(wide.map(({aspect, ...d}) => d)).printed.sort(), [...names].sort(), 'an unknown aspect keeps the name');
+  assert.deepEqual(draw(wide.map(({aspect, ...d}) => d)).printed, names, 'an unknown aspect keeps the name');
+  assert.deepEqual(draw(wide.map(d => ({...d, logo: '#acme'}))).printed, names, 'one company mark on several products keeps the product names');
+  assert.deepEqual(draw(wide, 40).printed, names, 'a mark under 14px tall keeps the name');
+  assert.deepEqual(draw(wide.map(d => ({...d, logo: XOM}))).printed, names, 'an inline picture that says nothing about its name keeps the label');
+  assert.deepEqual(draw(wide.map(d => ({...d, logo: XOM, alt: d.label}))).printed, [], 'alt names an inline picture');
+  const {checkChart} = await import('../lib/chart.mjs');
+  assert.match(checkChart({...funding, lead: 110, data: wide.map((d, k) => k ? d : {...d, alt: 5})}).join(' '), /alt must be a string/);
 });
 
 test('chart: a bar datum with a logo draws it under the bar, in the band reserved by lead, sized like a logo row', () => {
