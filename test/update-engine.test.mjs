@@ -109,3 +109,54 @@ test('update route: a server whose own files were replaced under it keeps servin
     assert.deepEqual([fs.readFileSync(f, 'utf8'), (await ask('__decklet')).status], [old, 200]);
   } finally { child.kill(); }
 });
+
+test('update engine: a deck whose text names the markers of its own file comes back whole, or is refused', () => {
+  const said = text => { const html = create(model(), {style}).html, deck = blockOf(html, 'DECK'); deck.slides[0].els[0].text = text; return aged(putBlock(html, 'DECK', deck)); };
+  for (const text of ['Edits live in the /*LOG*/ block', '/*SPELL*/ and /*LOG*/', '/*TOKENS*/ first', '/*KEY*/ here', '/*KEY*/x/*/KEY*/', "NS=/*KEY*/'x'/*/KEY*/"]) {
+    const old = said(text), next = renew(old);
+    assert.deepEqual([blockOf(next, 'DECK'), next.match(/NS=\/\*KEY\*\/('decklet:[^']*')/)?.[1]], [blockOf(old, 'DECK'), old.match(/NS=\/\*KEY\*\/('decklet:[^']*')/)?.[1]], text);
+    assert.match(next, /--accent:#ff8800/, text);
+  }
+  const both = said('/*LOG*/[1]/*/LOG*/'); let next = null; try { next = renew(both); } catch {}
+  if (next) assert.deepEqual(blockOf(next, 'DECK'), blockOf(both, 'DECK'));
+});
+
+const installed = name => { const home = path.join(tmp, name); for (const d of ['bin', 'lib', 'template.html', 'package.json']) fs.cpSync(path.join(root, d), path.join(home, d), {recursive: true}); return home; };
+async function started(home, f) {
+  const child = spawn(process.execPath, [path.join(home, 'bin', 'serve.mjs'), f], {stdio: ['ignore', 'pipe', 'ignore']});
+  const url = await new Promise(ok => { let out = ''; child.stdout.on('data', c => { out += c; if (out.includes('\n')) ok(out.trim()); }); });
+  const {token} = JSON.parse(fs.readFileSync(path.join(path.dirname(f), '.decklet-host.json'), 'utf8')), rev = blockOf(fs.readFileSync(f, 'utf8'), 'DECK').rev;
+  return {stop: () => child.kill(), ask: (p, o = {}) => fetch(url + p, {...o, headers: {'x-decklet-token': token, 'if-match': rev, ...o.headers}})};
+}
+
+test('update route: a server that was running before an install renews the deck with the installed code', async () => {
+  const home = installed('replaced'), f = onDisk(aged(edited())), s = await started(home, f);
+  try {
+    const at = path.join(home, 'lib', 'update', 'engine.mjs'), src = fs.readFileSync(at, 'utf8');
+    fs.writeFileSync(at, src.replace(/stillIn\(html, deck\)/, "stillIn(html, deck).replace('<body', '<body data-step=\"new\"')"));
+    assert.equal((await s.ask('__decklet/update', {method: 'POST'})).status, 200);
+    assert.match(fs.readFileSync(f, 'utf8'), /<body data-step="new"/);
+  } finally { s.stop(); }
+});
+
+test('update route: a refusal says why, in words the button can show', async () => {
+  const home = installed('gone'), old = aged(edited()), f = onDisk(old), s = await started(home, f);
+  try {
+    fs.rmSync(home, {recursive: true});
+    const r = await s.ask('__decklet/update', {method: 'POST'});
+    assert.deepEqual([r.status, (await r.json()).reason], [500, 'decklet’s files moved. Restart the deck server.']);
+    assert.equal(fs.readFileSync(f, 'utf8'), old);
+  } finally { s.stop(); }
+});
+
+test('serve: a missing deck, a malformed key and a save it cannot write answer an error, and the server lives', async () => {
+  const f = onDisk(edited()), s = await started(root, f), away = f + '.away', rev = blockOf(edited(), 'DECK');
+  const save = () => s.ask('__decklet/file', {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify({model: rev, log: []})});
+  try {
+    fs.renameSync(f, away); assert.equal((await s.ask('__decklet')).status, 500); assert.equal((await save()).status, 500); fs.renameSync(away, f);
+    assert.equal((await s.ask('__decklet', {headers: {'x-decklet-token': '\u00e9'.repeat(32)}})).status, 403);
+    fs.writeFileSync(path.join(path.dirname(f), '.decklet-history'), 'in the way');
+    assert.equal((await save()).status, 500); assert.equal(fs.readFileSync(f, 'utf8'), edited());
+    assert.equal((await s.ask('__decklet')).status, 200);
+  } finally { s.stop(); }
+});

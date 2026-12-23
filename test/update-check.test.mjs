@@ -77,3 +77,13 @@ test('update: the shared check asks once per interval, whether it worked or not,
   const forced = make('0.4.1', 'v0.4.9'); await forced.refresh(true); assert.equal(forced.status().latest, '0.4.9', 'a person asking now is not held to the interval');
   assert.equal(createCheck({version: '0.4.1', enabled: false, read: async () => '9.9.9'}).status(), null);
 });
+
+test('update: a build that could not ask does not hide a newer version from the next build', async () => {
+  const cacheFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-update-check-')), 'update.json'), DAY = 864e5, day = 1e12;
+  const at = (now, fetchText) => updateCheck({installed: '0.14.0', cacheFile, env: {}, now, fetchText}), says = version => async () => JSON.stringify({version});
+  assert.equal((await at(day, says('0.14.0'))).source, 'network');
+  assert.equal((await at(day + DAY + 1, async () => { throw new Error('offline'); })).source, 'unavailable');
+  const later = await at(day + DAY + 36e5, says('0.15.0'));
+  assert.deepEqual([later.source, later.available, later.noticeRequired], ['network', '0.15.0', true]);
+  assert.equal((await at(day + DAY + 72e5, async () => { throw new Error('asked twice in a day'); })).source, 'cache');
+});
