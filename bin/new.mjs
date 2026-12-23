@@ -95,20 +95,9 @@ const RUNGS = [
       {slot: 'd' + i}, {slot: 't' + i, text: `Q${i}`}, {slot: 'e' + i, text: `Replace · milestone ${i}`}]),
     ...(d === 'speaker' ? [] : [{slot: 'note', text: 'Replace with what has to be true by the last date.'}]),
   ]})},
-  {rank: 9, build: d => ({name: 'cards', layout: 'three-up-cards', textOnly: true, els: [
-    {slot: 'supertitle', text: 'CARDS'},
-    {slot: 'title', text: 'Replace with what the three cards have in common.'},
-    // the tile is a paint slot: bind it as well as its text, and before it, or the words sit on an empty canvas
-    ...[1, 2, 3].flatMap(i => [
-      {slot: `card${i}`},
-      {slot: `card${i}-number`, text: String(i).padStart(2, '0')},
-      {slot: `card${i}-head`, text: `Replace · card ${i}`},
-      ...(d === 'speaker' ? [] : [
-        {slot: `card${i}-rule`},
-        {slot: `card${i}-body`, text: `Replace · what card ${i} gives the reader, two lines at most.`}]),
-    ]),
-    ...(d === 'speaker' ? [] : [{slot: 'source', text: `${MARK} · name the source`}]),
-  ]})},
+  {rank: 9, build: () => ({name: 'change', template: 'delta-pair', fill: {
+    t1: 'CHANGE', t2: 'Replace with what changed.', was: 30, now: 20,
+    t3: '30', t4: 'Replace · before', t5: '−33%', t6: '20', t7: 'Replace · after'}})},
   {rank: 10, build: () => ({name: 'claim', layout: 'statement', els: [
     {slot: 'title', text: 'Replace with the one\nclaim of the deck.'},
     {slot: 'caption', text: `${MARK} · one claim, display type, nothing else on the slide`},

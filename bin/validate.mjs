@@ -88,6 +88,7 @@ const TEXT_KINDS = new Set(['cover', 'agenda', 'section', 'cover-agenda-rail', '
   'cover-front-page', 'cover-contents-page', 'cover-decision', 'cover-title-block', 'cover-presenter-panel', 'cover-margin-notes', 'cover-purpose-ask-footer', 'cover-description-column',
   'cover-description-headline', 'cover-fact-ledger', 'cover-description-card', 'cover-ask-sticker', 'cover-three-bands', 'cover-section-rows', 'cover-two-anchors', 'cover-framed', 'memo', 'letter', 'brief-sheet', 'quote', 'cta', 'end',
   'cover-hero', 'cover-split', 'section-numeral', 'agenda-ruled', 'quote-pull', 'closing-cta', 'logo-cover-lockup']);
+const PICTURE_KINDS = new Set(Object.entries(LIBRARY).filter(([, l]) => ['visuals', 'modern'].includes(l.group) || l.slots.chart || l.slots.figure).map(([name]) => name));
 export const AGAP = 10;   // `after` air when a row states no gap — the connector's own default air (template AGAP)
 // end-to-end span of a connector row; below ~40px a line is an icon stroke (a tick, a cross), not a run between boxes
 const connLen = r => { const x0 = r.x ?? 0, y0 = r.y ?? 0, e = r.line ? r.line : r.curve ? [r.curve[4], r.curve[5]] : null;
@@ -112,6 +113,7 @@ export const FIXES = {
   'air/gap': () => ['move the rows styles.gap apart', 'over: 1 for a deliberate overlay'],
   'air/arrow-end': () => BOX_END,
   'air/touches-box': () => BOX_END,
+  'coverage/text-only-picture': () => ['add one graphic: a chart, figure, image or logo group', 'a layout made of words: content, bullets or two-cols'],
   'coverage/text-only': () => ['add one graphic: a chart, figure, image or logo group', 'textOnly: true for a words slide'],
   'density/budget': () => ['split the slide', 'cut words'],
   'contract/row-type-override': () => ['use the role that carries that size', 'drop the font/size/lh/ls prop'],
@@ -699,8 +701,10 @@ export function validate(deck) {
     const texts = els.filter(r => isText(r) && plain(r).trim());
     const rt = texts.map(r => rectOf({...r, over: 0}, s)).filter(Boolean);
     const roleName = r => r.role || ((r.slot && ((deck.slots || {})[r.slot] || (layouts[s.layout] || {})[r.slot])) || {}).role || '';
-    if (!s.textOnly && ![kinds[si], s.layout, TEMPLATE[s.name] && s.name].some(k => TEXT_KINDS.has(k)) && texts.length >= 3) {   // name: create() keeps the template id there
-      if (coverage(s, els, rt) < COVER) Wn('coverage/text-only', `slides[${si}]: text only — words and no graphic over ${COVER * 100}% of the content box (icons, chips and a lone bar are decoration); add an img or logo group, a chart, a diagram or a proportional figure (or set textOnly: true if the slide is words by design)`);
+    const ids = [kinds[si], s.layout, TEMPLATE[s.name] && s.name], picture = ids.find(k => PICTURE_KINDS.has(k));
+    if ((!s.textOnly || picture) && !ids.some(k => TEXT_KINDS.has(k)) && texts.length >= 3 && coverage(s, els, rt) < COVER) {
+      if (s.textOnly) Wn('coverage/text-only-picture', `slides[${si}]: textOnly on ${picture}, a layout made for pictures, where the mark does not count; add an img or logo group, a chart, a diagram or a proportional figure, or move the words to a layout made of words (content, bullets, two-cols)`);
+      else Wn('coverage/text-only', `slides[${si}]: text only — words and no graphic over ${COVER * 100}% of the content box (icons, chips and a lone bar are decoration); add an img or logo group, a chart, a diagram or a proportional figure (or set textOnly: true if the slide is words by design)`);
     }
     if (!entRe.length) continue;
     const logos = els.filter(isLogo).map(r => rectOf({...r, over: 0}, s) || (isNum(r.x) && isNum(r.y) ? {x: r.x, y: r.y, w: isNum(r.w) ? r.w : (r.h ?? 24) * 2, h: r.h ?? 24} : null)).filter(Boolean);

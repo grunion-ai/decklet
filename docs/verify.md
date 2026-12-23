@@ -46,7 +46,7 @@ Every `validate` finding also lands in `diagnostics`, one per line of `errors` a
 | `template/` | template names and fill keys | `template/fill` |
 | `format/` | 16:9 cuts on another canvas | `format/stretched-layout` |
 | `density/` | density, word budgets, the foot band | `density/budget` |
-| `coverage/` | a slide with words and no graphic | `coverage/text-only` |
+| `coverage/` | a slide with words and no graphic, or `textOnly` on a layout made for pictures | `coverage/text-only`, `coverage/text-only-picture` |
 | `view/` | the view-only option | `view/only` |
 | `fit/` | text wider than its box, rows off the canvas | `fit/nowrap-width` (evidence `{need, have}`) |
 | `air/` | the gap gate: rows, arrow ends and the foot line | `air/gap` |

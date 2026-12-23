@@ -84,6 +84,19 @@ test('coverage (K6): a template or layout slide is judged too — no exemption f
   assert.ok(validate(deck([{...bullets, textOnly: 1}])).errors.some(e => /textOnly/.test(e)), 'textOnly is a boolean');
 });
 
+test('coverage: textOnly does not count on a layout made for pictures, whether the slide names the layout or the template (#164)', () => {
+  const said = s => validate(deck([s])).warnings.filter(w => /textOnly on/.test(w));
+  const cards = {layout: 'three-up-cards', textOnly: true, els: [{slot: 'title', text: 'What it means'}, ...[1, 2, 3].flatMap(k => [
+    {slot: `card${k}`}, {slot: `card${k}-head`, text: `Point ${k}`}, {slot: `card${k}-body`, text: 'Words about what this means.'}])]};
+  assert.equal(said(cards).length, 1, 'three cards of words are not a words slide');
+  assert.match(said(cards)[0], /^slides\[0\]: textOnly on three-up-cards/, 'the message names the slide and the layout');
+  assert.equal(said({template: 'three-up-cards', textOnly: true}).length, 1, 'the template is the same slide');
+  assert.equal(textOnly(validate(deck([{...cards, textOnly: undefined}]))).length, 1, 'without the mark it warns as before');
+  assert.deepEqual(said({...cards, els: [...cards.els, {x: 60, y: 420, w: 600, h: 60, img: PNG}]}), [], 'a picture settles it');
+  for (const layout of ['bullets', 'comparison', 'process-steps']) assert.deepEqual(said({...cards, layout, els: three}), [], `the mark still counts on ${layout}`);
+  for (const template of ['bullet-page', 'swot', 'statement']) assert.deepEqual(said({template}), [], `${template} is made of words`);
+});
+
 // K19 guard: Kyle rejected the exec-summary slide twice as words with nothing to look at (v1, v3 slide 2). The template
 // draws a graphic now and carries no textOnly mark, so a slide expanded from it that loses the graphic warns.
 test('coverage (K19): exec-summary draws a graphic, and a slide from it with no graphic warns', () => {

@@ -86,8 +86,13 @@ export const fill = (name, k = 0) => {
   });
   return {name: `${name}-${k}`, layout: name, els, ...(name === 'image-hero-overlay' || WORDY.includes(name) ? {hide: ['foot']} : {})};
 };
+const PICTURED = {'three-up-cards': {drop: /^card3/, x: 636, y: 168, w: 264, h: 240}, 'proof-strip': {drop: /^logo[345]/, x: 404, y: 200, w: 492, h: 64}};
+const words = (s, w, h) => {
+  const p = PICTURED[s.layout]; if (!p) return {...s, textOnly: true};
+  return {...s, els: [...s.els.filter(r => !p.drop.test(r.slot)), {x: p.x * w / 960, y: p.y * h / 540, w: p.w * w / 960, h: p.h * h / 540, img: IMG, fit: 'cover'}]};
+};
 export const everyLayout = (w = 960, h = 540) => ({w, h, title: 'library', styles: {margin: 60}, master: [{id: 'foot', footer: 1, x: 60, y: 500, w: 300, role: 'Label', text: 'library'}],
-  slides: NAMES.map((n, k) => ({...fill(n, k), textOnly: true}))});   // the catalogue shows each layout's words; coverage is judged in coverage.test
+  slides: NAMES.map((n, k) => words(fill(n, k), w, h))});
 
 test('library: diagram — title chrome, one 840×320 figure frame, a caption that states the claim', () => {
   const d = LIBRARY.diagram;
