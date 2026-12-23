@@ -6,6 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {create} from '../bin/create.mjs';
 import {engineVersion, renew} from '../lib/update/engine.mjs';
+import {spawn} from 'node:child_process';
 import {serve} from '../bin/serve.mjs';
 import {blockOf, putBlock} from '../lib/edits.mjs';
 import {engineOf} from '../lib/bug.mjs';
@@ -92,4 +93,19 @@ test('update route: a file it cannot renew stays as it was', async () => {
     const r = await fetch(s.url + '__decklet/update', {method: 'POST', headers: {'x-decklet-token': s.token, 'if-match': ''}});
     assert.equal(r.status, 500); assert.equal(fs.readFileSync(f, 'utf8'), broken); assert.deepEqual(saved(f), []);
   } finally { await s.close(); }
+});
+
+test('update route: a server whose own files were replaced under it keeps serving, and the deck stays as it was', async () => {
+  const home = path.join(tmp, 'installed'), old = aged(edited()), f = onDisk(old), rev = blockOf(old, 'DECK').rev;
+  for (const d of ['bin', 'lib', 'template.html', 'package.json']) fs.cpSync(path.join(root, d), path.join(home, d), {recursive: true});
+  const child = spawn(process.execPath, [path.join(home, 'bin', 'serve.mjs'), f], {stdio: ['ignore', 'pipe', 'ignore']});
+  try {
+    const url = await new Promise(ok => { let out = ''; child.stdout.on('data', c => { out += c; if (out.includes('\n')) ok(out.trim()); }); });
+    const {token} = JSON.parse(fs.readFileSync(path.join(path.dirname(f), '.decklet-host.json'), 'utf8'));
+    const ask = (p, o = {}) => fetch(url + p, {...o, headers: {'x-decklet-token': token, 'if-match': rev}});
+    fs.rmSync(home, {recursive: true});
+    assert.equal((await (await ask('__decklet')).json()).engine, engineVersion(), 'the version it started with');
+    assert.equal((await ask('__decklet/update', {method: 'POST'})).status, 500);
+    assert.deepEqual([fs.readFileSync(f, 'utf8'), (await ask('__decklet')).status], [old, 200]);
+  } finally { child.kill(); }
 });

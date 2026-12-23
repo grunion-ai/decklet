@@ -56,6 +56,7 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
   const revOf = html => { try { return blockOf(html, 'DECK').rev || ''; } catch { return ''; } };
   const authed = t => typeof t === 'string' && t.length === token.length && timingSafeEqual(Buffer.from(t), Buffer.from(token));
   const send = (res, code, body, type = 'application/json') => { res.writeHead(code, {'content-type': type, 'cache-control': 'no-store'}); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
+  const started = engineVersion(), engine = () => { try { return engineVersion(); } catch { return started; } };
   const land = (next, cur, rev) => {
     const hist = path.join(dir, '.decklet-history'), tmp = path.join(dir, `.${name}.${process.pid}.tmp`);
     fs.mkdirSync(hist, {recursive: true}); fs.writeFileSync(path.join(hist, `${rev || 'norev'}-${Date.now()}.html`), cur);
@@ -96,7 +97,7 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
     }
     if (!u.pathname.startsWith('/__decklet')) return send(res, 404, 'not found', 'text/plain');
     if (!authed(req.headers['x-decklet-token'])) return send(res, 403, {ok: false});
-    if (req.method === 'GET' && u.pathname === '/__decklet') return send(res, 200, {ok: true, rev: revOf(read()), name, engine: engineVersion()});
+    if (req.method === 'GET' && u.pathname === '/__decklet') return send(res, 200, {ok: true, rev: revOf(read()), name, engine: engine()});
     if (req.method === 'POST' && u.pathname === '/__decklet/heartbeat') return body(req, b => {
       if (!b || !Number.isInteger(b.pending) || b.pending < 0) return send(res, 400, {ok: false});
       human.pending = b.pending; if (b.pending) human.at = Date.now(); send(res, 200, {ok: true});
@@ -120,11 +121,11 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
     });
     if (req.method === 'POST' && u.pathname === '/__decklet/checkin') { release(); return send(res, 200, {ok: true, lease: null}); }
     if (req.method === 'POST' && u.pathname === '/__decklet/update') {
-      const cur = read(), rev = revOf(cur), engine = engineVersion();
+      const cur = read(), rev = revOf(cur);
       if (lease) return send(res, 423, {ok: false, lease: pub()});
       if (req.headers['if-match'] !== rev) return send(res, 412, {ok: false, rev});
-      try { if (newer(engineOf(cur) ?? '0.0.0', engine)) land(renew(cur), cur, rev); } catch (err) { console.error(`update failed: ${err.message}`); return send(res, 500, {ok: false}); }
-      return send(res, 200, {ok: true, rev, engine});
+      try { if (newer(engineOf(cur) ?? '0.0.0', engine())) land(renew(cur), cur, rev); } catch (err) { console.error(`update failed: ${err.message}`); return send(res, 500, {ok: false}); }
+      return send(res, 200, {ok: true, rev, engine: engine()});
     }
     if (req.method !== 'PUT' || u.pathname !== '/__decklet/file') return send(res, 404, {ok: false});
     body(req, async b => {
