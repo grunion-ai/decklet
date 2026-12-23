@@ -75,8 +75,7 @@ body.present .el a.lk{pointer-events:auto}
 /* marquee = selection chrome too: the drag window render() paints while a band is being pulled; never in present/print */
 .band{position:absolute;z-index:9;pointer-events:none;border:1px solid var(--sel);background:color-mix(in srgb,var(--sel) 14%,transparent)}
 .el[contenteditable="true"]{cursor:text;outline:2px dashed var(--sel);outline-offset:2px}
-/* resize nib = selection chrome only: drawn by render() for one selected painting row; never in present/print */
-.el .h{position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;background:var(--accent);border:2px solid var(--bg);border-radius:4px;cursor:nwse-resize}
+#canvas .h.rz{position:absolute;width:calc(13px/var(--S,1));height:calc(13px/var(--S,1));background:var(--accent);border:calc(2px/var(--S,1)) solid var(--bg);border-radius:calc(4px/var(--S,1));transform:translate(-50%,-50%);z-index:3;cursor:nwse-resize}#canvas [data-rz=ne],#canvas [data-rz=sw]{cursor:nesw-resize}#canvas [data-rz=n],#canvas [data-rz=s]{cursor:ns-resize}#canvas [data-rz=e],#canvas [data-rz=w]{cursor:ew-resize}
 /* connector point nibs: canvas children in model space, centred on the point; a control point is hollow */
 #canvas .h.pt{position:absolute;width:13px;height:13px;background:var(--accent);border:2px solid var(--bg);transform:translate(-50%,-50%);border-radius:50%;cursor:move;z-index:3}#canvas .h.ctl{background:var(--card);border-color:var(--accent)}
 /* a straight connector is a 3px shaft: give the press a 6px halo so it can be grabbed */
@@ -167,7 +166,7 @@ body.present #update{display:none}
 /* coarse pointer (ROADMAP M1.3): the nibs live inside the scaled canvas, so a 13px nib is ~5px on a phone. fit() publishes the
    live scale as --S; dividing by it puts 28px on screen whatever the slide's scale (WCAG 2.2 AA floors at 24, Apple says 44 for
    buttons). The desktop editor keeps its 13px nibs: a fine pointer never enters this block. */
-@media (pointer: coarse){.el .h{width:calc(28px/var(--S,1));height:calc(28px/var(--S,1));right:calc(-14px/var(--S,1));bottom:calc(-14px/var(--S,1));border-width:calc(2px/var(--S,1));border-radius:calc(6px/var(--S,1))}#canvas .h.pt{width:calc(28px/var(--S,1));height:calc(28px/var(--S,1));border-width:calc(2px/var(--S,1))}#hud button{min-height:44px}#tb button{min-height:44px}#tb button.sw{width:44px;height:44px;padding:10px;border:0;background-clip:content-box;box-shadow:inset 0 0 0 10px var(--card),inset 0 0 0 12px var(--line)}#tb button.sw.on{background-clip:content-box;box-shadow:inset 0 0 0 10px var(--card),inset 0 0 0 13px var(--fg)}}
+@media (pointer: coarse){#canvas .h.rz{width:calc(28px/var(--S,1));height:calc(28px/var(--S,1));border-radius:calc(6px/var(--S,1))}#canvas .h.pt{width:calc(28px/var(--S,1));height:calc(28px/var(--S,1));border-width:calc(2px/var(--S,1))}#hud button{min-height:44px}#tb button{min-height:44px}#tb button.sw{width:44px;height:44px;padding:10px;border:0;background-clip:content-box;box-shadow:inset 0 0 0 10px var(--card),inset 0 0 0 12px var(--line)}#tb button.sw.on{background-clip:content-box;box-shadow:inset 0 0 0 10px var(--card),inset 0 0 0 13px var(--fg)}}
 .mi-chevron-left path { transition: all 0.2s ease-in; } .mi-chevron-left .chevron { transform: translateX(-3px); }.mi-chevron-right path { transition: all 0.2s ease-in; } .mi-chevron-right .chevron { transform: translateX(3px); }.mi-plus .plus { overflow: visible; } .mi-plus .horizontal, .mi-plus .vertical { stroke-dasharray: 14; stroke-dashoffset: 0; transition: stroke-dashoffset 0.15s ease-out; } .mi-plus .plus.animate .horizontal { opacity: 0; animation: mi-plus-lineAnimation 0.3s ease-out forwards; } .mi-plus .plus.animate .vertical { opacity: 0; animation: mi-plus-lineAnimation 0.3s ease-out 0.25s forwards; /* Start shortly before horizontal ends */ } @keyframes mi-plus-lineAnimation { 0% { opacity: 0; stroke-dashoffset: 14; } 15% { opacity: 1; stroke-dashoffset: 14; } 100% { opacity: 1; stroke-dashoffset: 0; } }.mi-layout-grid .layout-grid-icon { overflow: visible; } .mi-layout-grid .layout-grid-icon.animate .top-right-panel { opacity: 0; animation: mi-layout-grid-fadeInTop 0.35s ease-out forwards; } .mi-layout-grid .layout-grid-icon.animate .bottom-right-panel { opacity: 0; animation: mi-layout-grid-fadeInRight 0.35s ease-out 0.1s forwards; } .mi-layout-grid .layout-grid-icon.animate .bottom-left-panel { opacity: 0; animation: mi-layout-grid-fadeInBottom 0.35s ease-out 0.2s forwards; } .mi-layout-grid .layout-grid-icon.animate .top-left-panel { opacity: 0; animation: mi-layout-grid-fadeInLeft 0.35s ease-out 0.3s forwards; } @keyframes mi-layout-grid-fadeInLeft { 0%, 50% { opacity: 0; transform: translateX(-10px); } 80% { opacity: 0.8; transform: translateX(2px); } 100% { opacity: 1; transform: translateX(0); } } @keyframes mi-layout-grid-fadeInRight { 0%, 50% { opacity: 0; transform: translateX(10px); } 80% { opacity: 0.8; transform: translateX(-2px); } 100% { opacity: 1; transform: translateX(0); } } @keyframes mi-layout-grid-fadeInTop { 0%, 50% { opacity: 0; transform: translateY(-10px); } 80% { opacity: 0.8; transform: translateY(2px); } 100% { opacity: 1; transform: translateY(0); } } @keyframes mi-layout-grid-fadeInBottom { 0%, 50% { opacity: 0; transform: translateY(10px); } 80% { opacity: 0.8; transform: translateY(-2px); } 100% { opacity: 1; transform: translateY(0); } }.mi-copy .copy-rect, .mi-copy .copy-path { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); } .mi-copy .copy-rect.animate { transform: translate(-3px, -3px); } .mi-copy .copy-path.animate { transform: translate(3px, 3px); } .mi-copy svg { overflow: visible; }.mi-file-down g.animate path { transform: translateY(2px); transition: transform 0.3s cubic-bezier(0.68, -0.6, 0.32, 1.6); } .mi-file-down g path { transform: translateY(0); transition: transform 0.3s cubic-bezier(0.68, -0.6, 0.32, 1.6); }.mi-maximize path { transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); } .mi-maximize .bottom-right { transform: translate(2px, 2px); } .mi-maximize .bottom-left { transform: translate(-2px, 2px); } .mi-maximize .top-right { transform: translate(2px, -2px); } .mi-maximize .top-left { transform: translate(-2px, -2px); } .mi-maximize svg { overflow: visible; }.mi-info .animate-icon { transition: transform 0.5s ease-in-out; } .mi-info .animate-path { transition: transform 0.5s ease-in-out; transform-origin: center; animation: mi-info-rotateAnimation 0.5s ease-in-out; } @keyframes mi-info-rotateAnimation { 0% { transform: rotate(0deg); } 20% { transform: rotate(-10deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-10deg); } 100% { transform: rotate(0deg); } }.mi-grip circle { transform-origin: center; transform-box: fill-box; } .mi-grip .dots.animate circle { animation: mi-grip-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; } .mi-grip .dots.animate circle:nth-child(2), .mi-grip .dots.animate circle:nth-child(4) { animation-delay: 0.05s; } .mi-grip .dots.animate circle:nth-child(3), .mi-grip .dots.animate circle:nth-child(5), .mi-grip .dots.animate circle:nth-child(7) { animation-delay: 0.1s; } .mi-grip .dots.animate circle:nth-child(6), .mi-grip .dots.animate circle:nth-child(8) { animation-delay: 0.15s; } .mi-grip .dots.animate circle:nth-child(9) { animation-delay: 0.2s; } @keyframes mi-grip-pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }.mi-save .lid { transition: transform 0.3s cubic-bezier(0.68, -0.6, 0.32, 1.6); } .mi-save .lid.animate { transform: translateY(2px); } .mi-save svg { overflow: visible; }.mi-spell-check .tick { stroke-dasharray: 10; stroke-dashoffset: 0; } .mi-spell-check .tick.animate { animation: mi-spell-check-draw 0.4s ease-out forwards; } @keyframes mi-spell-check-draw { 0% { stroke-dashoffset: 10; opacity: 0; } 20% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
 #hud .mi-bug svg{transform-origin:50% 60%}#hud .mi-bug svg.animate{animation:mi-bug-wiggle .6s ease-in-out}@keyframes mi-bug-wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 #hud .mi-undo-2 svg.animate{animation:mi-undo-2-back .5s ease-in-out}@keyframes mi-undo-2-back{50%{transform:rotate(-30deg)}}#hud .mi-trash-2 .lid{transition:transform .2s ease-out}#hud .mi-trash-2 .lid.animate{transform:translateY(-2px)}
@@ -361,7 +360,8 @@ is the editor.</div><div class="el" style="left:calc(var(--u)*60);top:calc(var(-
       </div>
       <div class="col"><div class="ph">Rows</div>
         <div><kbd>click</kbd> select · <kbd>⇧</kbd> add</div>
-        <div><kbd>drag</kbd> move · corner resizes</div>
+        <div><kbd>drag</kbd> move · handles resize</div>
+        <div><kbd>⌥ click</kbd> the row underneath</div>
         <div><kbd>↑ ↓ ← →</kbd> nudge 1px · <kbd>⇧</kbd> 10px</div>
         <div><kbd>double-click</kbd> edit text</div>
         <div><kbd>⌘B · ⌘I · ⌘U</kbd> bold · italic · underline</div>
@@ -1075,13 +1075,12 @@ function render(){
   const node=k=>canvas.querySelector(typeof k==='number'?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`);
   sel.forEach(k=>{const d=node(k);d&&d.classList.add('selected')});
   if(drag&&drag.mode==='band'&&drag.box){const bd=document.createElement('div');bd.className='band';const[x1,y1,x2,y2]=drag.box;bd.style.cssText=`left:${x1}px;top:${y1}px;width:${x2-x1}px;height:${y2-y1}px`;canvas.appendChild(bd)}
-  // nib: one selected row that paints and has size; never in present mode (print never calls render)
   // a connector gets one point nib per endpoint (and per control point on a curve), drawn on the canvas in model space — the
   // corner nib would sit on a 3px shaft where every press hit it and a drag stretched the stroke instead of moving it.
   if(sel.size===1&&!present()){const k=[...sel][0],d=node(k);const r=d&&res(typeof k==='number'?s.els[k]:deck.master.find(m=>m.id===k.slice(2)),s);
     if(d&&(r.line||r.curve)){const pts=r.line?[['s',r.x||0,r.y||0],['e',...r.line]]:[['s',r.x||0,r.y||0],['c1',r.curve[0],r.curve[1]],['c2',r.curve[2],r.curve[3]],['e',r.curve[4],r.curve[5]]];
-      for(const[pt,x,y]of pts){const h=document.createElement('i');h.className='h pt'+(pt[0]==='c'?' ctl':'');h.dataset.pt=pt;h.style.cssText=`left:${x}px;top:${y}px`;canvas.appendChild(h)}}
-    else if(d&&paints(r)&&r.w!==0&&r.h!==0){const h=document.createElement('i');h.className='h';d.appendChild(h)}}
+      for(const[pt,x,y]of pts){const h=document.createElement('i');h.className='h pt'+(pt[0]==='c'?' ctl':'');h.dataset.pt=pt;h.style.cssText=`left:${x}px;top:${y}px`;canvas.appendChild(h)}}}
+  if(sel.size&&!present()&&!(drag&&drag.mode==='band'))sizers();
   num(canvas,i+1);
   document.body.style.background=present()?(s.bg||'var(--card)'):''; // present backdrop = CURRENT slide's bg
   if(!$('sheet').hidden)sheetRender();
@@ -1175,10 +1174,37 @@ function snapTo(box,dx,dy,held){if(!SNAP)return{dx,dy,hit:null};const g=guides(s
 // is measured. border-box, so a stated w IS the painted width. A connector contributes every point it has.
 const selBox=items=>{const sc=canvas.getBoundingClientRect().width/W;let l=1e9,t=1e9,r=-1e9,b=-1e9;
   for(const{k,o}of items){const d=canvas.querySelector(typeof k==='number'?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`),q=d?d.getBoundingClientRect():{width:0,height:0};
-    const pts=[[o.x||0,o.y||0]];if(o.line)pts.push(o.line);if(o.curve)pts.push(o.curve.slice(0,2),o.curve.slice(2,4),o.curve.slice(4));
-    if(pts.length===1)pts.push([pts[0][0]+(typeof o.w==='number'?o.w:Math.round(q.width/sc)),pts[0][1]+(typeof o.h==='number'?o.h:Math.round(q.height/sc))]);
+    const wd=typeof o.w==='number'?o.w:Math.round(q.width/sc),pts=[[o.right!=null?W-o.right-wd:o.x||0,o.y||0]];if(o.line)pts.push(o.line);if(o.curve)pts.push(o.curve.slice(0,2),o.curve.slice(2,4),o.curve.slice(4));
+    if(pts.length===1)pts.push([pts[0][0]+wd,pts[0][1]+(typeof o.h==='number'?o.h:Math.round(q.height/sc))]);
     for(const[x,y]of pts){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y)}}
-  return l>r?[0,0,0,0]:[l,t,r-l,b-t]};$('wrap').addEventListener('mousedown',e=>{
+  return l>r?[0,0,0,0]:[l,t,r-l,b-t]};
+const keyOf=d=>d.dataset.n!=null?+d.dataset.n:'m:'+d.dataset.m,copy=v=>JSON.parse(JSON.stringify(v));
+const held=()=>{const s=slide();return[...sel].map(k=>{const el=typeof k==='number'?s.els[k]:deck.master.find(m=>m.id===k.slice(2));return el&&{k,el,o:at(k,res(el,s))}}).filter(it=>it&&!isConn(it.o)&&paints(it.o)&&it.o.w!==0&&it.o.h!==0)};
+const fitsText=o=>o.h==null&&(o.text!=null||o.html!=null)&&o.donut==null&&!isLogo(o);
+function sizers(){
+  const its=held();if(!its.length||its.length===1&&(its[0].o.line||its[0].o.curve))return;
+  const S=canvas.getBoundingClientRect().width/W||1,n=(matchMedia('(pointer:coarse)').matches?28:13)/S,pad=n/2+1,[l,t,w,h]=selBox(its);
+  const frame=(a,len,m)=>{const g=Math.max(3,(3*n-len)/2),p=a-g,q=a+len+g,d=Math.max(pad-p,0)||Math.min(m-pad-q,0);return g>3?[p+d,q+d]:[Math.max(pad,p),Math.min(m-pad,q)]};
+  const[x0,x1]=frame(l,w,W),[y0,y1]=frame(t,h,H);
+  for(const p of['nw','n','ne','e','se','s','sw','w']){const a=document.createElement('i');a.className='h rz';a.dataset.rz=p;
+    a.style.left=(p.includes('w')?x0:p.includes('e')?x1:(x0+x1)/2)+'px';a.style.top=(p.includes('n')?y0:p.includes('s')?y1:(y0+y1)/2)+'px';canvas.appendChild(a)}
+}
+function reshape(it,[l,t,w,h],[nl,nt,nw,nh],hz,vt){
+  const{el,o,b,own}=it,X=v=>Math.round(nl+(v-l)*(w?nw/w:1)),Y=v=>Math.round(nt+(v-t)*(h?nh/h:1));
+  for(const g of['x','y','w','h','right','line','curve','col','after','gap'])if(own[g]===undefined)delete el[g];else el[g]=copy(own[g]);
+  if(o.line||o.curve){el.x=X(o.x||0);el.y=Y(o.y||0);if(o.line)el.line=[X(o.line[0]),Y(o.line[1])];if(o.curve)el.curve=o.curve.map((v,j)=>j%2?Y(v):X(v));return}
+  let x=X(b[0]),y=Y(b[1]),rw=X(b[0]+b[2])-x,rh=Y(b[1]+b[3])-y;
+  if(o.donut!=null){const z=hz&&vt?Math.max(rw,rh):hz?rw:rh;if(nl!==l)x+=rw-z;if(nt!==t)y+=rh-z;el.w=z}
+  else if(isLogo(o)){if(vt){el.h=rh;if(typeof o.col==='number')el.col=Math.round(o.col*rh/b[3])}if(hz&&!o.name)el.col=rw;if(hz&&(typeof o.w==='number'||o.name&&!vt))el.w=rw}
+  else{if(hz&&rw!==b[2])el.w=rw;if(vt&&rh!==b[3]&&!(fitsText(o)&&drag.its.length>1))el.h=rh}
+  if(o.after!=null&&(x!==b[0]||y!==b[1])){delete el.after;if(!isLogo(o))delete el.gap;el.x=x;el.y=y}
+  else if(o.right!=null){if(W-x-rw!==o.right)el.right=W-x-rw}else if(x!==b[0])el.x=x;
+  if(y!==b[1])el.y=y;
+}
+let deep=null,spot=null,dig=null;
+const stackAt=e=>[...new Set(document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest&&n.closest('#canvas .el')).filter(Boolean))].map(keyOf);
+$('wrap').addEventListener('mousedown',e=>{
+  clearTimeout(dig);
   if(!e.target.closest('[contenteditable="true"]'))commitEdit(); // flush a live text edit BEFORE any deselect/re-render destroys its node
   const scale=canvas.getBoundingClientRect().width/W;
   if(e.target.dataset.pt){ // connector point nib: drag moves THAT point only; an engine-clipped end (to:/from:) becomes the human's
@@ -1189,10 +1215,9 @@ const selBox=items=>{const sc=canvas.getBoundingClientRect().width/W;let l=1e9,t
     drag={mode:'pt',el,pt:e.target.dataset.pt,o:JSON.parse(JSON.stringify({x:el.x,y:el.y,line:el.line,curve:el.curve})),sx:e.clientX/scale,sy:e.clientY/scale,moved:true};
     e.preventDefault();return;
   }
-  if(e.target.className==='h'){ // SE handle: drag changes w (and h when the element has one)
-    let k=[...sel][0];snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
-    const el=slide().els[k],r=res(el,slide());
-    drag={mode:'size',el,x0:r.x||0,y0:r.y||0,ow:r.w==='auto'?100:(r.w||100),oh:r.h,sx:e.clientX/scale,sy:e.clientY/scale,moved:true};
+  if(e.target.dataset.rz){
+    const its=held().map(it=>({...it,b:selBox([it]),own:copy(it.el)}));
+    drag={mode:'size',p:e.target.dataset.rz,its,box:selBox(its),sx:e.clientX/scale,sy:e.clientY/scale,moved:false};
     e.preventDefault();return;
   }
   const t=e.target.closest('.el');
@@ -1209,14 +1234,18 @@ const selBox=items=>{const sc=canvas.getBoundingClientRect().width/W;let l=1e9,t
     if(!present()){const cr=canvas.getBoundingClientRect();drag={mode:'band',bx:(e.clientX-cr.left)/scale,by:(e.clientY-cr.top)/scale,base:new Set(sel),box:null};e.preventDefault()}
     render();return}
   if(t.isContentEditable)return;
-  const k=t.dataset.n!=null?+t.dataset.n:'m:'+t.dataset.m;
-  if(e.metaKey||e.ctrlKey){sel.has(k)?sel.delete(k):sel.add(k)}
+  let k=keyOf(t),next=null;const add=e.metaKey||e.ctrlKey||e.shiftKey,cur=sel.size===1?[...sel][0]:null,ks=stackAt(e),under=c=>ks[(ks.indexOf(c)+1)%ks.length];
+  if(e.altKey&&!add){deep=under(ks.includes(cur)?cur:k);sel.clear();sel.add(deep);spot=null;e.preventDefault();render();return}
+  if(!add&&e.detail<2){const same=spot&&Math.hypot(e.clientX-spot[0],e.clientY-spot[1])<4;spot=[e.clientX,e.clientY];
+    if(deep!=null&&cur===deep&&ks.includes(deep)){next=same?under(deep):k;k=deep}else{deep=null;if(same&&cur===k)next=under(k)}
+    if(next===k)next=null}
+  if(add){sel.has(k)?sel.delete(k):sel.add(k)}
   else if(!sel.has(k)){sel.clear();sel.add(k)}
   // double-click handled via e.detail — the selection re-render on click 1 destroys the
   // node, so a real dblclick event never fires on it (this was the "can't edit" bug)
   if(e.detail>=2){edit(k);return}
   drag={mode:'move',items:[...sel].map(m=>{const el=typeof m==='number'?slide().els[m]:deck.master.find(x=>x.id===m.slice(2));return {k:m,el,o:at(m,res(el,slide()))}}),
-        sx:e.clientX/scale,sy:e.clientY/scale,moved:false};
+        sx:e.clientX/scale,sy:e.clientY/scale,moved:false,next,top:ks[0]};
   e.preventDefault(); // the press is a grab, not a text selection: without this the browser starts selecting the text under the moving pointer
   render();drag.sb=selBox(drag.items); // after the render, so an auto-width row has a node to measure
   if(drag.items.every(i=>isDot(i.o)))drag.sb=[drag.sb[0]+drag.sb[2]/2,drag.sb[1]+drag.sb[3]/2,0,0]; // a circle snaps by its centre: its edges mean nothing on a grid
@@ -1245,10 +1274,12 @@ addEventListener('mousemove',e=>{
     else{const n=drag.pt==='c1'?0:2;el.curve=[...o.curve];el.curve[n]=o.curve[n]+X;el.curve[n+1]=o.curve[n+1]+Y}
     render();return;
   }
-  if(drag.mode==='size'){ // the far edges snap: the box is anchored at its origin, so only w/h move
-    const sn=snapTo([drag.x0+drag.ow,drag.y0+(drag.oh||0),0,0],Math.round(dx),drag.oh!=null?Math.round(dy):0,drag.hit);drag.hit=sn.hit;
-    drag.el.w=Math.max(20,drag.ow+sn.dx);
-    if(drag.oh!=null)drag.el.h=Math.max(10,drag.oh+sn.dy);
+  if(drag.mode==='size'){
+    if(!drag.moved){snap();drag.moved=true;for(const it of drag.its)if(typeof it.k!=='number'){const n=fork(it.k.slice(2));sel.delete(it.k);sel.add(n);it.el=slide().els[n];it.own=copy(it.el)}}
+    const p=drag.p,on=c=>p.includes(c),[l,t,w,h]=drag.box,one=drag.its.length===1&&drag.its[0].o,words=!!one&&fitsText(one),hz=on('w')||on('e'),vt=(on('n')||on('s'))&&!(words&&hz);
+    const sn=snapTo([on('w')?l:l+w,on('n')?t:t+h,0,0],hz?Math.round(dx):0,vt?Math.round(dy):0,drag.hit),hit=sn.hit&&{x:hz?sn.hit.x:null,y:vt?sn.hit.y:null};drag.hit=hit;
+    const nw=hz?Math.max(Math.min(20,w),w+sn.dx*(on('w')?-1:1)):w,nh=vt?Math.max(words?h:Math.min(10,h),h+sn.dy*(on('n')?-1:1)):h;
+    for(const it of drag.its)reshape(it,drag.box,[on('w')?l+w-nw:l,on('n')&&vt?t+h-nh:t,nw,nh],hz,vt);
     render();return;
   }
   if(!drag.moved){snap();drag.moved=true;drag.items.forEach(it=>{if(typeof it.k!=='number'){const n=fork(it.k.slice(2));sel.delete(it.k);sel.add(n);it.el=slide().els[n]}})}
@@ -1263,7 +1294,8 @@ addEventListener('mousemove',e=>{
   drag.items.forEach(it=>moveBy(it.el,it.o,sn.dx,sn.dy));
   render();
 });
-addEventListener('mouseup',()=>{if(drag){const b=drag.mode==='band';drag=null;b?render():save()}}); // a band moved nothing: clear it, never save
+addEventListener('mouseup',()=>{if(!drag)return;const b=drag.mode==='band',{next,top}=drag.mode==='move'&&!drag.moved?drag:{};drag=null;b?render():save();
+  if(next!=null){const id=slide().id,was=[...sel].join();dig=setTimeout(()=>{if(drag||slide().id!==id||[...sel].join()!==was)return;sel.clear();sel.add(next);deep=next===top?null:next;render()},260)}}); // a band moved nothing: clear it, never save
 // commitEdit: the ONE place a live text edit lands in the model. Called first on every path that re-renders or
 // destroys nodes (click-off, nav, slide add/delete, add element, fullscreen, print) — a blur handler alone is too late:
 // render() wipes the contenteditable node before blur fires, and the typed text died with it. edit() snaps first, so ⌘Z restores.
@@ -1280,7 +1312,7 @@ function commitEdit(){
 function edit(k){
   if(typeof k!=='number'){snap();k=fork(k.slice(2));sel.clear();sel.add(k);render()}else snap();
   const el=slide().els[k];if(el.svg||el.img||isLogo(el))return; // marks and images have no text to edit
-  drag=null;const t=canvas.querySelector(`[data-n="${k}"]`);t.querySelectorAll('.h,.num').forEach(x=>x.remove());t.contentEditable=true;t.focus();t.oninput=()=>paintSpell(); // nib + counter are chrome, not content
+  drag=null;const t=canvas.querySelector(`[data-n="${k}"]`);canvas.querySelectorAll('.h').forEach(x=>x.remove());t.querySelectorAll('.num').forEach(x=>x.remove());t.contentEditable=true;t.focus();t.oninput=()=>paintSpell();
   getSelection().selectAllChildren(t);
   t.onblur=commitEdit;placeTb();
 }
@@ -1318,9 +1350,9 @@ function placeTb(){
   $('tb-colors').innerHTML=deckColors().map(c=>`<button class="sw${c===(cur||'').trim()?' on':''}" data-color="${c}" style="background-color:${c}" title="${c}" aria-label="${c}"></button>`).join('');
   $('tb-master').hidden=!(el&&el.override);
   // above the row, unless that covers another text row or leaves the viewport: then below it (a Body edit left the Title visible)
-  const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),up=rect.top-h-8;
+  const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),hs=editing?[]:[...canvas.querySelectorAll('.h.rz')].map(a=>a.getBoundingClientRect()),up=Math.min(rect.top-4,...hs.map(a=>a.top))-h-4;
   const covers=y=>[...canvas.querySelectorAll('.el')].some(e=>{if(e===node||!e.textContent.trim())return false;const b=e.getBoundingClientRect();return b.right>x&&b.left<x+w&&b.bottom>y&&b.top<y+h});
-  tb.style.left=x+'px';tb.style.top=(up<4||covers(up)?rect.bottom+8:up)+'px';
+  tb.style.left=x+'px';tb.style.top=(up<4||covers(up)?Math.max(rect.bottom+4,...hs.map(a=>a.bottom))+4:up)+'px';
 }
 tb.addEventListener('mousedown',e=>e.preventDefault()); // keep the text selection + focus alive
 tb.addEventListener('click',e=>{
