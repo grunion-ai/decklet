@@ -11,6 +11,7 @@ import os from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {create} from '../bin/create.mjs';
 import {toPdf, inspect} from '../bin/pdf.mjs';
+import {withBrowser} from './helpers/browser.mjs';
 let pw = null; try { pw = await import('playwright'); } catch {}
 const live = pw ? test : test.skip;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-pdf-'));
@@ -184,4 +185,56 @@ live('the PDF button keeps a row drawn above a picture on top of it', async () =
   const [pg] = rasterPages(fs.readFileSync(out)), S = pg.w / 960;
   assert.ok(reddish(pg, [110, 110, 290, 150], S) > 0.95, 'the red row above the picture was painted under it');
   assert.ok(reddish(pg, [510, 70, 790, 110], S) > 0.95, 'the red row beside the picture is missing');
+});
+
+const TOKEN_FILL = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="40" style="fill:var(--accent)"/></svg>`;
+const TOKEN_STROKE = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><path d="M0 20H400" fill="none" style="stroke:var(--accent)" stroke-width="40"/></svg>`;
+const TOKEN_MIX = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="40" style="fill:color-mix(in srgb, var(--accent) 100%, var(--card))"/></svg>`;
+const TOKEN_INK = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="40" fill="currentColor"/></svg>`;
+const tokened = () => ({w: 960, h: 540, title: 'tokened', slides: [
+  {els: [{x: 60, y: 60, w: 800, role: 'H1', text: 'Pictures painted with the deck colours'},
+    {x: 60, y: 160, w: 400, h: 40, svg: TOKEN_FILL}, {x: 60, y: 240, w: 400, h: 40, svg: TOKEN_STROKE}, {x: 60, y: 320, w: 400, h: 40, svg: TOKEN_MIX}, {x: 60, y: 400, w: 400, h: 40, svg: TOKEN_INK, color: 'var(--accent)'}]},
+]});
+
+for (const engine of ['chromium', 'webkit']) live(`the PDF button paints an svg row in the deck's token colours (${engine})`, async () => {
+  const out = path.join(tmp, `tokened-${engine}.pdf`), f = path.join(tmp, 'tokened.html'); fs.writeFileSync(f, create(tokened(), {style: {tokens: {accent: RED, card: '#101418'}}}).html);
+  await withBrowser(pw[engine], async b => {
+  const p = await b.newPage({viewport: {width: 1280, height: 800}});
+  await p.goto(pathToFileURL(f).href);
+  const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 3e4}), p.click('#pdf')]);
+  await dl.saveAs(out);
+  }, {timeout: 6e4});
+  const [page] = rasterPages(fs.readFileSync(out)), S = page.w / 960;
+  for (const [n, band] of ['token fill', 'token stroke', 'token colour mix', 'row colour'].entries()) assert.ok(reddish(page, BANDS[n], S) > 0.95, `${band} is not painted in the accent colour`);
+});
+
+const DARK = `<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="200" fill="#101010"/></svg>`;
+const MARK = 'data:image/svg+xml;base64,' + Buffer.from(`<svg viewBox="0 0 80 40" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="40" fill="${RED}"/></svg>`).toString('base64');
+const plated = () => ({w: 960, h: 540, title: 'plated', slides: [
+  {els: [{x: 60, y: 60, w: 400, h: 200, svg: DARK}, {x: 100, y: 100, h: 40, logo: MARK, plate: 'light'}]},
+]});
+const darkish = ({w, rgb}, [x0, y0, x1, y1], S) => {
+  let n = 0, all = 0;
+  for (let y = Math.ceil(y0 * S); y < y1 * S; y++) for (let x = Math.ceil(x0 * S); x < x1 * S; x++) {
+    const i = (y * w + x) * 3; all++; if (rgb[i] < 60 && rgb[i + 1] < 60 && rgb[i + 2] < 60) n++;
+  }
+  return n / all;
+};
+
+for (const engine of ['chromium', 'webkit']) live(`the PDF button keeps a logo's plate on top of a picture under it (${engine})`, async () => {
+  let box; const out = path.join(tmp, `plated-${engine}.pdf`), f = path.join(tmp, 'plated.html'); fs.writeFileSync(f, create(plated()).html);
+  await withBrowser(pw[engine], async b => {
+  const p = await b.newPage({viewport: {width: 1280, height: 800}});
+  await p.goto(pathToFileURL(f).href);
+  box = await p.evaluate(() => {
+    const c = document.getElementById('canvas').getBoundingClientRect(), r = document.querySelector('#canvas .lplate').getBoundingClientRect(), k = 960 / c.width;
+    return [(r.left - c.left) * k + 4, (r.top - c.top) * k + 4, (r.right - c.left) * k - 4, (r.bottom - c.top) * k - 4];
+  });
+  const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 3e4}), p.click('#pdf')]);
+  await dl.saveAs(out);
+  }, {timeout: 6e4});
+  const [pg] = rasterPages(fs.readFileSync(out)), S = pg.w / 960;
+  assert.ok(box[2] - box[0] > 20 && box[3] - box[1] > 10, `plate box ${box} is too small to measure`);
+  assert.ok(darkish(pg, box, S) < 0.05, `the picture covers ${Math.round(darkish(pg, box, S) * 100)}% of the logo's plate`);
+  assert.ok(darkish(pg, [70, 200, 440, 250], S) > 0.95, 'the picture under the logo is missing');
 });

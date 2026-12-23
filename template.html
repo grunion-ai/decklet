@@ -69,6 +69,7 @@ body.present .el a.lk{pointer-events:auto}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:scale(.92)}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}}
+#vstrip .vpage:not(.on) .el{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.el.rise,.el.fade,.el.pop,.el.wipe{animation:none}}
 .el.selected{outline:2px solid var(--sel);outline-offset:2px}
 /* marquee = selection chrome too: the drag window render() paints while a band is being pulled; never in present/print */
@@ -203,6 +204,43 @@ body.sheet #hud{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var
 .cell .cv{position:absolute;left:0;top:0;width:var(--W);height:var(--H);transform-origin:0 0;pointer-events:none}
 .cell .cv .el{cursor:default}
 .cell .n{position:absolute;left:8px;top:6px;z-index:1;font:12px ui-monospace,Menlo,monospace;color:var(--fg);background:rgba(0,0,0,.55);padding:1px 6px;border-radius:4px}
+body.viewer:not(.present) #wrap{position:fixed;left:-30000px;top:0;width:var(--W);height:var(--H);visibility:hidden;pointer-events:none}
+body.viewer:not(.present) #hud,body.viewer #nosave{display:none!important}
+#viewer{flex:1;min-height:0;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#viewer[hidden],body.present #viewer{display:none}
+#viewer.side{flex-direction:row}
+#vview{flex:1;min-width:0;min-height:0;position:relative}
+#vstrip{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pinch-zoom}
+#vstrip::-webkit-scrollbar{display:none}
+.vpage{flex:0 0 100%;padding-bottom:24px;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center}
+.vfit{position:relative;flex:none;width:calc(var(--W)*var(--vk,1));height:calc(var(--H)*var(--vk,1));overflow:hidden;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+#viewer .cv{position:absolute;left:0;top:0;width:var(--W);height:var(--H);transform-origin:0 0;transform:scale(var(--vk,1))}
+#viewer .el{cursor:auto}
+#vstrip .el a.lk{pointer-events:auto}
+#vdots{position:absolute;left:50%;top:calc(50% - 10px + var(--H)*var(--vk,1)/2);transform:translateX(-50%);height:22px;overflow:hidden}
+#vtrack{display:flex;height:100%;transition:transform .2s}
+#vtrack button{flex:0 0 14px;height:100%;padding:0;border:0;background:none;position:relative;cursor:pointer}
+#vtrack button::before{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:color-mix(in srgb,var(--fg) 26%,transparent);transform:scale(var(--s,1));transition:transform .2s,background .2s}
+#vtrack button.on::before{background:var(--accent)}
+#vthumbs{position:absolute;inset:0;z-index:2;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;scroll-padding:12px}
+#vthumbs[hidden],#vmenu[hidden]{display:none}
+#vgrid{display:grid;grid-template-columns:repeat(var(--vc,1),var(--vw,100%));gap:12px;padding:12px;justify-content:center}
+#vgrid button{position:relative;aspect-ratio:var(--AR);padding:0;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);cursor:pointer;scroll-snap-align:start}
+#vgrid button.on{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+#vgrid .cv{transform:scale(var(--vt,1));pointer-events:none}
+#vgrid .n{position:absolute;left:8px;top:6px;z-index:1;font:12px ui-monospace,Menlo,monospace;color:var(--fg);background:rgba(0,0,0,.55);padding:1px 6px;border-radius:4px}
+#vdock{flex:none;display:flex;align-items:center;justify-content:center;padding:6px 12px calc(12px + env(safe-area-inset-bottom))}
+#viewer.side #vdock{padding:12px calc(12px + env(safe-area-inset-right)) 12px 6px}
+#vpill{position:relative;display:flex;gap:5px;padding:6px 10px;background:var(--card);border:1px solid var(--line);border-radius:999px;font:12px ui-monospace,Menlo,monospace}
+#viewer.side #vpill{flex-direction:column;padding:10px 6px}
+#vpill button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:4px 10px;border:1px solid transparent;border-radius:999px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+#vpill button[aria-pressed=true],#vpill button[aria-expanded=true]{background:var(--accent);color:var(--card)}
+#vpill svg{width:18px;height:18px;flex:none}
+#viewer.side #vpill>button span{display:none}
+#vmenu{position:absolute;right:0;bottom:calc(100% + 6px);display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;white-space:nowrap;z-index:3}
+#vmenu button{justify-content:flex-start;border-color:var(--line);border-radius:6px}
+#viewer.side #vmenu{right:calc(100% + 6px);bottom:0}
+@media (prefers-reduced-motion:reduce){#vtrack,#vtrack button::before{transition:none}}
 #print{display:none}
 /* fullscreen = presentation mode: chrome hidden; body backdrop is set by render() to the CURRENT slide's bg.
    The text toolbar is NOT chrome here: editing is allowed in present mode (it floats on a selection exactly as windowed) */
@@ -223,6 +261,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
 @page{size:letter;margin:0} /* any other deck.page injects its overriding @page rule at load — see PAGES */
 @media print{
   #wrap,#hud,#tb,#sheet,.gl,.gg,#toast,#nosave{display:none!important}
+  #viewer{display:none!important}
   ::highlight(spell){text-decoration:none;background-color:transparent} /* the build's flagged words never reach paper — neither mark */
   body{height:auto;overflow:visible;display:block;background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #print{display:block}
@@ -235,6 +274,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
 </head>
 <body>
 <div id="wrap"><div id="canvas"></div></div>
+<div id="viewer" hidden><div id="vview"><div id="vstrip"></div><div id="vdots"><div id="vtrack"></div></div><div id="vthumbs" hidden><div id="vgrid"></div></div></div><div id="vdock"><div id="vpill" role="toolbar" aria-label="Deck"><button id="vslides" type="button" aria-pressed="false"><span>Slides</span></button><button id="vexport" type="button" aria-haspopup="true" aria-expanded="false"><span>Export</span></button><div id="vmenu" role="menu" hidden><button id="vhtml" type="button" role="menuitem">Download HTML</button><button id="vpdf" type="button" role="menuitem">Download PDF</button></div></div></div></div>
 <div id="tb" hidden>
   <span class="seg" id="tb-roles"></span>
   <span class="seg" id="tb-inline">
@@ -918,6 +958,51 @@ function drawEls(s,root,animate){
 }
 let lastAnim=-1; // anim replays on slide ENTRY only — drag/select re-renders of the same slide must not restagger
 const present=()=>document.body.classList.contains('present');
+const VQ=matchMedia(deck.viewOnly&&!self.deckletTool?'all':'(pointer:coarse)'),viewer=$('viewer'),vstrip=$('vstrip'),vtrack=$('vtrack'),vthumbs=$('vthumbs'),vgrid=$('vgrid'),vmenu=$('vmenu'),vslides=$('vslides'),vexport=$('vexport');
+let vpages=new WeakMap(),vgo=null,vfast=true,vT=0,von=null;const vstale=new Set();
+const vdraw=(s,n,a=false)=>{const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,a);num(cv,n+1);return cv};
+const vland=()=>{if(von&&vnear()===i)von.classList.add('on')};
+const vrewind=()=>{for(const p of vstale){const n=[...vstrip.children].indexOf(p);if(p!==von&&n>=0)p.firstChild.replaceChildren(vdraw(deck.slides[n],n,true))}vstale.clear()};
+const vnear=()=>Math.round(vstrip.scrollLeft/(vstrip.clientWidth||1));
+const vmenuUi=on=>{vmenu.hidden=!on;vexport.setAttribute('aria-expanded',on)};
+function vlayout(){
+  const vw=document.documentElement.clientWidth,vh=viewer.clientHeight,k=(w,h)=>Math.min((w-12)/W,(h-32)/H);
+  viewer.classList.toggle('side',k(vw-62,vh)>k(vw,vh-74)*1.05);
+  const w=vstrip.clientWidth,h=vstrip.clientHeight,c=w>h?3:w<600?1:2,tw=Math.floor(Math.min((w-24-(c-1)*12)/c,c>1?Infinity:(h-48)/3*W/H-4));
+  for(const[p,v]of[['--vk',k(w,h)],['--vc',c],['--vw',tw+'px'],['--vt',(tw-4)/W]])viewer.style.setProperty(p,v);
+}
+function vdots(k){
+  const n=deck.slides.length,win=n>7,c=Math.max(2,Math.min(n-3,k));
+  if(vtrack.children.length!==n)vtrack.replaceChildren(...deck.slides.map((s,j)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Slide '+(j+1));b.onclick=()=>{i=j;render()};return b}));
+  $('vdots').style.width=(win?9:n)*14+'px';vtrack.style.transform=win?`translateX(${(4-c)*14}px)`:'';
+  [...vtrack.children].forEach((b,j)=>{const d=Math.abs(j-c);b.style.setProperty('--s',!win||d<3?1:d===3?.6:d===4?.35:0);b.classList.toggle('on',j===k)});
+  [...vgrid.children].forEach((b,j)=>b.classList.toggle('on',j===k));
+}
+function vsync(){
+  const on=VQ.matches;document.body.classList.toggle('viewer',on);viewer.hidden=!on;
+  if(!on||present())return;
+  vlayout();
+  const pages=deck.slides.map((s,n)=>{let p=vpages.get(s);if(!p){p=document.createElement('div');p.className='vpage';const f=document.createElement('div');f.className='vfit';f.append(vdraw(s,n,true));p.append(f);vpages.set(s,p)}return p});
+  if(pages.length!==vstrip.children.length||pages.some((p,n)=>vstrip.children[n]!==p)){vstrip.replaceChildren(...pages);vfast=true}
+  vdots(i);
+  if(pages[i]!==von){if(von)vstale.add(von);von=pages[i];vstale.delete(von);for(const p of pages)p.classList.toggle('on',p===von&&vnear()===i)}
+  if(vnear()!==i){const smooth=!vfast&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&Math.abs(vnear()-i)===1;vgo=i;vstrip.scrollTo({left:i*vstrip.clientWidth,behavior:smooth?'smooth':'auto'})}
+  vfast=false;
+}
+vstrip.addEventListener('scroll',()=>{vdots(vnear());clearTimeout(vT);vT=setTimeout(()=>{if(vgo!==null&&vnear()!==vgo)return;vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}vland();vrewind()},120)},{passive:true});
+vstrip.addEventListener('scrollend',vland);
+vstrip.addEventListener('pointerdown',()=>{vfast=vgo!==null;vgo=null});
+vstrip.addEventListener('click',e=>{if(e.target.closest('a[href]'))return;const r=vstrip.getBoundingClientRect(),f=(e.clientX-r.left)/r.width,d=f<.2?-1:f<.8?0:1;if(d&&deck.slides[i+d])nav(d)});
+vslides.prepend($('grid-btn').firstElementChild.cloneNode(true));vexport.prepend($('pdf').firstElementChild.cloneNode(true));
+vslides.onclick=()=>{const on=vthumbs.hidden;vmenuUi(false);vthumbs.hidden=!on;vslides.setAttribute('aria-pressed',on);if(!on)return;
+  vgrid.replaceChildren(...deck.slides.map((s,n)=>{const b=document.createElement('button'),l=document.createElement('span');b.type='button';b.setAttribute('aria-label','Slide '+(n+1));l.className='n';l.textContent=n+1;b.append(vdraw(s,n),l);b.onclick=()=>{vslides.onclick();vfast=true;i=n;render()};return b}));
+  vdots(i);vgrid.children[i].scrollIntoView({block:'center'})};
+vexport.onclick=e=>{e.stopPropagation();vmenuUi(vmenu.hidden)};
+$('vhtml').onclick=()=>{vmenuUi(false);saveCopy()};
+$('vpdf').onclick=()=>{vmenuUi(false);$('pdf').onclick()};
+addEventListener('click',e=>{if(!vmenu.hidden&&!e.target.closest('#vmenu'))vmenuUi(false)});
+VQ.addEventListener('change',()=>{vpages=new WeakMap();von=null;vstale.clear();vstrip.replaceChildren();vthumbs.hidden=true;vslides.setAttribute('aria-pressed',false);fit();render()});
+addEventListener('resize',()=>{if(!viewer.hidden&&!present()){vlayout();vstrip.scrollLeft=i*vstrip.clientWidth}});
 function render(){
   i=Math.max(0,Math.min(deck.slides.length-1,i));
   const s=slide(),animate=i!==lastAnim;lastAnim=i;
@@ -941,7 +1026,7 @@ function render(){
   num(canvas,i+1);
   document.body.style.background=present()?(s.bg||'var(--card)'):''; // present backdrop = CURRENT slide's bg
   if(!$('sheet').hidden)sheetRender();
-  placeTb();hudEd();
+  placeTb();hudEd();vsync();
 }
 // counter: the corner is the counter's — its right edge sits on the margin on EVERY slide. A right-anchored footer master carries it
 // inline (inherits its font/baseline/padding); a left-anchored footer keeps its text at the left and the counter detaches to the corner
@@ -1318,6 +1403,7 @@ function sheetKey(e){
 }
 addEventListener('keydown',e=>{
   if($('bugdlg').open)return; // the dialog owns the keyboard: arrows type, Esc closes it (never the sheet)
+  if(VQ.matches&&!present()){if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ')nav(1);else if(e.key==='ArrowLeft'||e.key==='ArrowUp')nav(-1);return}
   if(e.key==='Escape'&&!smenu.hidden){e.preventDefault();spellClose(true);return} // the flagged-word panel closes first, and hands focus back to its door
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveFile();return} // ⌘S never reaches the browser's Save Page As
   if((e.metaKey||e.ctrlKey)&&['b','i','u'].includes(e.key.toLowerCase())&&(e.target.isContentEditable||selEl())){ // ⌘B ⌘I ⌘U = the toolbar marks; on a selected row they take the whole row
@@ -1427,7 +1513,7 @@ async function exportPdf(){
     // correctly (token colours resolve there); redrawn alone it lost var(--accent) and its rotation — so connectors stay in layer (a).
     const cb=cv.getBoundingClientRect(),media=[...cv.querySelectorAll('.el')].filter(d=>d.querySelector('img,svg')&&!d.dataset.seg&&!d.dataset.cur).map(d=>{
       const e=d.querySelector('img,svg'),b=e.getBoundingClientRect(),cs=getComputedStyle(d);
-      return{el:d,pic:e,x:b.left-cb.left,y:b.top-cb.top,w:b.width,h:b.height,op:+cs.opacity,radius:parseFloat(cs.borderRadius)||0,color:cs.color,src:e.tagName==='IMG'?e.getAttribute('src'):null,svg:e.tagName==='IMG'?null:e,fit:e.tagName==='IMG'?e.style.objectFit:null,pos:e.tagName==='IMG'?e.style.objectPosition:null};
+      return{el:d,pic:e,x:b.left-cb.left,y:b.top-cb.top,w:b.width,h:b.height,op:+cs.opacity,radius:parseFloat(cs.borderRadius)||0,color:cs.color,src:e.tagName==='IMG'?e.getAttribute('src'):null,svg:e.tagName==='IMG'?null:e,fit:e.tagName==='IMG'?e.style.objectFit:null,pos:e.tagName==='IMG'?e.style.objectPosition:null,vars:e.tagName==='IMG'?[]:[...new Set([...e.outerHTML.matchAll(/var\(\s*(--[\w-]+)/g)].map(a=>a[1]))].map(v=>[v,cs.getPropertyValue(v)])};
     });
     // links, in page order: a row overlay (a.lk) is one rect; an inline mark can wrap across lines, so take each of its client rects
     for(const a of cv.querySelectorAll('a[href]')){const u=href(a.getAttribute('href'));if(!u||u[0]==='#')continue; // in-deck targets get no /URI annotation
@@ -1436,7 +1522,7 @@ async function exportPdf(){
     media.forEach(m=>(m.el.dataset.logo?m.pic:m.el).style.visibility='hidden');
     const isMedia=new Set(media.map(m=>m.el)),placed=[],pass=new Map(),hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
     for(const d of cv.querySelectorAll(':scope>.el')){const r=d.getBoundingClientRect(),m=isMedia.has(d);let k=0;
-      for(const q of placed)if(hit(r,q.r))k=Math.max(k,q.m&&!m?q.k+1:q.k);
+      for(const q of placed)if(hit(r,q.r))k=Math.max(k,q.m&&(!m||d.dataset.logo)?q.k+1:q.k);
       placed.push({r,m,k});pass.set(d,k)}
     const K=Math.max(0,...pass.values()),extras=[...cv.children].filter(d=>!pass.has(d)),pagebg=getComputedStyle(cv).backgroundColor,frames=[];
     for(let i=0;i<=K;i++){
@@ -1452,7 +1538,7 @@ async function exportPdf(){
     for(const m of media.filter(m=>(pass.get(m.el)??0)===i)){
       let pic;
       if(m.src){pic=new Image();pic.src=m.src;await pic.decode()}
-      else{const x=m.svg.cloneNode(true);x.setAttribute('xmlns','http://www.w3.org/2000/svg');const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=SETTLED;x.prepend(st);x.setAttribute('width',m.w);x.setAttribute('height',m.h);x.style.color=m.color;if(!x.getAttribute('viewBox')&&x.getAttribute('width'))x.setAttribute('preserveAspectRatio','none');
+      else{const x=m.svg.cloneNode(true);x.setAttribute('xmlns','http://www.w3.org/2000/svg');const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=SETTLED;x.prepend(st);x.setAttribute('width',m.w);x.setAttribute('height',m.h);x.style.color=m.color;for(const [k,v] of m.vars)x.style.setProperty(k,v);if(!x.getAttribute('viewBox')&&x.getAttribute('width'))x.setAttribute('preserveAspectRatio','none');
         pic=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(x)))}
       g.save();g.globalAlpha=m.op;g.beginPath();if(m.radius&&g.roundRect)g.roundRect(m.x*S,m.y*S,m.w*S,m.h*S,m.radius*S);else g.rect(m.x*S,m.y*S,m.w*S,m.h*S);g.clip();
       // object-fit: contain (default) and cover scale by the ratio and place by object-position (defaults 50% 50%); fill stretches
