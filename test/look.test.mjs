@@ -67,6 +67,9 @@ test('look: a stripe on one side is struck; a hairline and an arrow are not stri
   assert.deepEqual(rules(slide(paint({kind: 'arrow', painted: false, ...at(30, 195, 2, 76)}), row())), []);
   const leg = paint({kind: 'line', painted: false, ...at(30, 195, 2, 76)});
   assert.deepEqual(rules(slide(paint({kind: 'line', painted: false, ...at(10, 194, 21, 2)}), leg, row())), [], 'a leg of an elbow connector is not a stripe');
+  const mark = paint({kind: 'line', painted: false, ...at(30, 195, 2, 76)});
+  assert.deepEqual(rules(slide(paint(at(20, 270, 400, 20)), mark, row())), [], 'a marker that stands on its bar is not a stripe');
+  assert.deepEqual(rules(slide(paint(at(20, 180, 400, 120)), mark, row())), ['struck'], 'a line beside a text on a panel is one');
 });
 
 test('look: still text on something that animates is a finding, whatever lies over or beside it is not', () => {
