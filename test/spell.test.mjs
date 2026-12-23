@@ -34,6 +34,7 @@ test('spell: a company in deck.entities is a known word: its name, its aliases a
   assert.deepEqual(flags({slides}, correct), ["fynnex's", 'qwibblet', 'renewls', 'zyntora'], 'a name the deck does not list flags');
   assert.deepEqual(flags({slides, entities}, correct), ['renewls'], 'a listed name is known, the typo is not');
   assert.deepEqual(flags({slides, entities, spell: {ignore: ['renewls']}}, correct), [], 'spell.ignore adds to the names');
+  assert.deepEqual(flags({entities: ["L'Oréal"], slides: [{els: [{x: 60, y: 80, w: 800, role: 'Body', text: 'L’Oréal and the plan'}]}]}, correct), [], 'a curly apostrophe on the slide is the same name');
   const {html} = create({w: 960, h: 540, title: 'names', slides, entities}, {spell: correct});
   assert.deepEqual(Object.keys(JSON.parse(html.match(/\/\*SPELL\*\/([\s\S]*?)\/\*\/SPELL\*\//)[1])), ['renewls'], 'the deck carries only the typo');
 });
