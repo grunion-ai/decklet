@@ -15,6 +15,7 @@ import {fileURLToPath} from 'node:url';
 import {create} from '../bin/create.mjs';
 import {blockOf, splice, applyLog} from '../lib/edits.mjs';
 import {serve} from '../bin/serve.mjs';
+import {engineVersion} from '../lib/update/engine.mjs';
 import {edits} from '../bin/edits.mjs';
 import {flagMap, loadChecker} from '../lib/spell.mjs';
 
@@ -89,7 +90,7 @@ test('the probe and the stream need the token; a PUT with a missing or wrong tok
   try {
     assert.equal((await get(s, '/__decklet')).status, 403);
     const pr = await get(s, '/__decklet', {headers: {'x-decklet-token': s.token}});
-    assert.equal(pr.status, 200); assert.deepEqual(JSON.parse(pr.body), {ok: true, rev, name: 'deck.html'});
+    assert.equal(pr.status, 200); assert.deepEqual(JSON.parse(pr.body), {ok: true, rev, name: 'deck.html', engine: engineVersion()});
     assert.equal((await get(s, '/__decklet/events?t=nope')).status, 403);
     const e = edited(f);
     assert.equal((await put(s, {model: e.model, log: e.log}, {token: null, rev})).status, 403);

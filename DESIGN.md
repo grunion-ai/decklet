@@ -36,6 +36,7 @@ The mark is "stack": three 16:9 slides stacked back to front, a deck drawn small
 - Loader: each card advances one slot. The front card drops behind the deck while a new card fades in at the back, so one step leaves the picture as it started and a single 0.9 s step loops without a jump. The under-card cuts carry the same keyframes as the cards that cut them. SMIL only, so it animates inline, in `<img>` and as a CSS background.
 - HUD: the control set is the manifest in `docs/editor.md`, and the gate compares it against the template, so a control is never added or dropped without that line changing. Each control is a Lucide shape carrying movingicons.dev motion: it plays once on load, a beat apart, and once per hover, never loops, and reduced motion stills it. Every control's `aria-label` carries the same words as its tooltip, shortcut included (CHANGELOG.md).
 - Save button: one Lucide save glyph. Calm when saved, amber with a count when edits are not in the file yet, an amber "Not saving" pill on the tab-only route, a pulse while writing, and a green dot (`#3fb950`) when the file holds every edit (README.md, CHANGELOG.md).
+- Update button: `lib/update/`, shared with weave. It opens in the empty middle of the HUD, so no other control moves, at the HUD's own 26 px, 6 px corners and mono type. Accent fill when an update waits, the HUD's plain button in every other state, with the icon carrying the state and a word beside it (`docs/editor.md`, Updating an open deck).
 - Touch: under `(pointer: coarse)` HUD and toolbar buttons are 44 px tall and a colour swatch is a 44 px target around a round 20 px dot (`docs/editor.md`).
 
 ## Regenerate
@@ -49,4 +50,4 @@ The mark is "stack": three 16:9 slides stacked back to front, a deck drawn small
 
 - No webfonts, in the lockup or anywhere in a deck.
 - No background-coloured gap paint: cuts in the mark are masks.
-- No looping HUD motion.
+- No looping HUD motion. The one exception is the update button's spinner while it checks, saves or updates.

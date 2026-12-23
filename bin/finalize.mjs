@@ -6,20 +6,39 @@
 // Stages, stopping at the first that does not pass: validate --strict (with the style) → create (with the same style) → verify --strict.
 // Writes <deck stem>.finalize.json whatever happened. Exit 0 only when every stage passed; a verify that could not render is skipped, not passed.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
 import {validateModel, validate} from './validate.mjs';
 import {create, writeDeck} from './create.mjs';
 import {verify} from './verify.mjs';
 import {loadChecker} from '../lib/spell.mjs';
-import {updateCheck} from '../lib/release.mjs';
+import {createCheck} from '../lib/update/check.mjs';
+import {engineVersion} from '../lib/update/engine.mjs';
 import {isMain} from '../lib/is-main.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const engine = () => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 const sha = buf => createHash('sha256').update(buf).digest('hex');
 const ident = file => ({path: path.resolve(file), sha256: sha(fs.readFileSync(file))});
+export const PACKAGE_URL = 'https://raw.githubusercontent.com/grunion-ai/decklet/main/package.json';
+const curl = async url => (await promisify(execFile)('curl', ['-fsSL', '--max-time', '4', url], {timeout: 5000})).stdout;
+const defaultCache = () => path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'decklet', 'update.json');
+
+export async function updateCheck({installed, fetchText = curl, cacheFile = defaultCache(), env = process.env, now = Date.now()} = {}) {
+  if (env.DECKLET_NO_UPDATE_CHECK === '1') return null;
+  let source = 'cache';
+  const check = createCheck({version: installed, cacheFile, now: () => now, read: async () => {
+    source = 'unavailable';
+    const {version} = JSON.parse(await fetchText(PACKAGE_URL));
+    source = 'network';
+    return version;
+  }});
+  await check.refresh();
+  const s = source === 'unavailable' ? null : check.status();
+  return {installed, available: s?.latest ?? null, noticeRequired: !!s?.behind, source: s ? source : 'unavailable', checkedAt: new Date(s?.checkedAt ?? now).toISOString()};
+}
+
 export const receiptPath = out => out.replace(/\.html?$/i, '') + '.finalize.json';
 
 export function checkReceipt(deckFile) {
@@ -35,8 +54,8 @@ export function checkReceipt(deckFile) {
 export async function finalize(modelFile, {style = null, out, format, space, title, from = null, verifyOut = null, webkit = 'auto', verifyFn = verify, update = null, log = console.log} = {}) {
   const model = JSON.parse(fs.readFileSync(modelFile, 'utf8'));
   const styleObj = style ? JSON.parse(fs.readFileSync(style, 'utf8')) : null;
-  const checking = update ? updateCheck({installed: engine(), ...update}) : null;
-  const receipt = {engine: engine(), model: ident(modelFile), style: style ? ident(style) : null, deck: null, stages: [], ok: false};
+  const checking = update ? updateCheck({installed: engineVersion(), ...update}) : null;
+  const receipt = {engine: engineVersion(), model: ident(modelFile), style: style ? ident(style) : null, deck: null, stages: [], ok: false};
   const stage = (name, run) => async () => {
     const t = Date.now(), r = await run();
     receipt.stages.push({stage: name, status: r.status, errors: r.errors || [], warnings: r.warnings || [], ...(r.diagnostics ? {diagnostics: r.diagnostics} : {}), ...(r.skipped?.length ? {skipped: r.skipped} : {}), ms: Date.now() - t});
