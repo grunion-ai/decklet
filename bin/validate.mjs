@@ -88,7 +88,8 @@ const TEXT_KINDS = new Set(['cover', 'agenda', 'section', 'cover-agenda-rail', '
   'cover-front-page', 'cover-contents-page', 'cover-decision', 'cover-title-block', 'cover-presenter-panel', 'cover-margin-notes', 'cover-purpose-ask-footer', 'cover-description-column',
   'cover-description-headline', 'cover-fact-ledger', 'cover-description-card', 'cover-ask-sticker', 'cover-three-bands', 'cover-section-rows', 'cover-two-anchors', 'cover-framed', 'memo', 'letter', 'brief-sheet', 'quote', 'cta', 'end',
   'cover-hero', 'cover-split', 'section-numeral', 'agenda-ruled', 'quote-pull', 'closing-cta', 'logo-cover-lockup']);
-const PICTURE_KINDS = new Set(Object.entries(LIBRARY).filter(([, l]) => ['visuals', 'modern'].includes(l.group) || l.slots.chart || l.slots.figure).map(([name]) => name));
+const PICTURE_SEAT = {'image-left': 'image', 'image-right': 'image', 'image-hero-overlay': 'image', 'image-split': 'image', 'annotated-shot': 'shot', 'three-up-cards': 'card1',
+  'dashboard-composite': 'chart', 'proof-strip': 'logo1', 'team-grid': 'photo1', chart: 'chart', diagram: 'figure'};
 export const AGAP = 10;   // `after` air when a row states no gap — the connector's own default air (template AGAP)
 // end-to-end span of a connector row; below ~40px a line is an icon stroke (a tick, a cross), not a run between boxes
 const connLen = r => { const x0 = r.x ?? 0, y0 = r.y ?? 0, e = r.line ? r.line : r.curve ? [r.curve[4], r.curve[5]] : null;
@@ -701,7 +702,8 @@ export function validate(deck) {
     const texts = els.filter(r => isText(r) && plain(r).trim());
     const rt = texts.map(r => rectOf({...r, over: 0}, s)).filter(Boolean);
     const roleName = r => r.role || ((r.slot && ((deck.slots || {})[r.slot] || (layouts[s.layout] || {})[r.slot])) || {}).role || '';
-    const ids = [kinds[si], s.layout, TEMPLATE[s.name] && s.name], picture = ids.find(k => PICTURE_KINDS.has(k));
+    const ids = [kinds[si], s.layout, TEMPLATE[s.name] && s.name], seat = PICTURE_SEAT[kinds[si]];
+    const picture = seat && (s.layout !== kinds[si] || seat in (layouts[s.layout] || {})) && kinds[si];
     if ((!s.textOnly || picture) && !ids.some(k => TEXT_KINDS.has(k)) && texts.length >= 3 && coverage(s, els, rt) < COVER) {
       if (s.textOnly) Wn('coverage/text-only-picture', `slides[${si}]: textOnly on ${picture}, a layout made for pictures, where the mark does not count; add an img or logo group, a chart, a diagram or a proportional figure, or move the words to a layout made of words (content, bullets, two-cols)`);
       else Wn('coverage/text-only', `slides[${si}]: text only — words and no graphic over ${COVER * 100}% of the content box (icons, chips and a lone bar are decoration); add an img or logo group, a chart, a diagram or a proportional figure (or set textOnly: true if the slide is words by design)`);

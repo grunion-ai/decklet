@@ -2,7 +2,7 @@
 // when a row names a listed company with no logo beside it. Pure Node, no browser.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validate} from '../bin/validate.mjs';
+import {validate, validateModel} from '../bin/validate.mjs';
 import {create} from '../bin/create.mjs';
 import * as templates from '../lib/templates.mjs';
 import fs from 'node:fs';
@@ -90,10 +90,14 @@ test('coverage: textOnly does not count on a layout made for pictures, whether t
     {slot: `card${k}`}, {slot: `card${k}-head`, text: `Point ${k}`}, {slot: `card${k}-body`, text: 'Words about what this means.'}])]};
   assert.equal(said(cards).length, 1, 'three cards of words are not a words slide');
   assert.match(said(cards)[0], /^slides\[0\]: textOnly on three-up-cards/, 'the message names the slide and the layout');
-  assert.equal(said({template: 'three-up-cards', textOnly: true}).length, 1, 'the template is the same slide');
+  assert.equal(validateModel({format: 'slides', slides: [{template: 'three-up-cards', textOnly: true}]}).warnings.filter(w => /textOnly on three-up-cards/.test(w)).length, 1, 'the template is the same slide');
   assert.equal(textOnly(validate(deck([{...cards, textOnly: undefined}]))).length, 1, 'without the mark it warns as before');
   assert.deepEqual(said({...cards, els: [...cards.els, {x: 60, y: 420, w: 600, h: 60, img: PNG}]}), [], 'a picture settles it');
-  for (const layout of ['bullets', 'comparison', 'process-steps']) assert.deepEqual(said({...cards, layout, els: three}), [], `the mark still counts on ${layout}`);
+  for (const layout of ['bullets', 'comparison', 'process-steps', 'table-insight']) assert.deepEqual(said({...cards, layout, els: three}), [], `the mark still counts on ${layout}`);
+  assert.deepEqual(said({name: 'three-up-cards', layout: 'bullets', textOnly: true, els: three}), [], 'moving the slide to a words layout clears it, whatever its name');
+  const own = {diagram: {title: {x: 60, y: 76, w: 840, role: 'H1'}, left: {x: 60, y: 160, w: 400, role: 'Body'}, right: {x: 500, y: 160, w: 400, role: 'Body'}}};
+  const text = {layout: 'diagram', textOnly: true, els: [{slot: 'title', text: 'Two columns'}, {slot: 'left', text: 'One side of the text.'}, {slot: 'right', text: 'The other side of the text.'}]};
+  assert.deepEqual(validate(deck([text], {layouts: own})).warnings.filter(w => /textOnly on/.test(w)), [], 'a text layout the deck defines under a library name is judged by its own slots');
   for (const template of ['bullet-page', 'swot', 'statement']) assert.deepEqual(said({template}), [], `${template} is made of words`);
 });
 
