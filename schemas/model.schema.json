@@ -74,6 +74,10 @@
     "draft": {
       "type": "boolean"
     },
+    "viewOnly": {
+      "type": "boolean",
+      "description": "true opens the deck as a viewer on every device, with no editing"
+    },
     "styles": {
       "type": "object",
       "properties": {

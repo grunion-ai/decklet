@@ -150,6 +150,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | contact sheet (select, reorder, dup, delete) | supported | 3-across live thumbnails; pointer-drag reorder, also in present mode |
 | fullscreen presentation | supported | F / ⛶, hover-peek HUD (pinned while a menu or the sheet is open) |
 | phone and tablet viewer | supported | a touch screen opens the deck as a viewer: swipe strip, tap zones, progress bubbles, slide thumbnails, Export to HTML or PDF; editing needs a mouse or a trackpad |
+| view-only deck | supported | `"viewOnly": true` or `create --view-only` opens the viewer on every device, with no editing |
 | PDF | supported | ⤓ → slide-sized PDF drawn in the file in every browser: each slide fully built, rows in their stacking order, every link kept, text as pixels; `bin/pdf.mjs deck.html` writes the vector PDF headless (text stays text, fonts embed); ⌘P → paper, Letter/A4 named sizes |
 | HTML pages → model | supported | `bin/import-html.mjs` (Playwright) |
 | spellcheck · suggestions | supported | the build's dictionary flags the words (optional peer); the editor washes and underlines them on every slide in every engine, the badge opens a panel of them with the build's suggestions, a pick rewrites the row, `spell.ignore` silences a name |
