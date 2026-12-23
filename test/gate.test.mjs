@@ -84,7 +84,7 @@ test('roles are the type system: eight complete roles in the template, locked ke
   const m = modelOf(tpl);
   assert.deepEqual(Object.keys(m.styles.roles), ROLES);
   for (const r of Object.values(m.styles.roles)) for (const p of ['font', 'size', 'weight', 'lh', 'color']) assert.ok(r[p] != null, p); // the template's own roles carry lh
-  assert.match(tpl, /data-cmd="bold"[\s\S]*data-cmd="italic"[\s\S]*data-cmd="underline"[\s\S]*data-cmd="strikeThrough"/); assert.doesNotMatch(tpl, /data-cmd="(subscript|superscript)"/, 'no sub/sup buttons'); assert.doesNotMatch(tpl, /tb-fill|dataset\.fill|data-fill|deckBgs/, 'no box-fill feature'); assert.match(tpl, /#tb \.seg\{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;/, 'segments are one centred line box with symmetric top/bottom padding'); assert.match(tpl, /#tb \.sw\{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;/, 'swatches symmetric'); assert.match(tpl, /<kbd>double-click<\/kbd> edit text · select text → roles · B I U S̶ · link · color<\/div>/, 'popover toolbar line'); assert.doesNotMatch(tpl.match(/<div id="helpmenu"[\s\S]*?<\/div>\s*<\/div>/)[0], /fill/i, 'no "fill" in the popover');
+  assert.match(tpl, /data-cmd="bold"[\s\S]*data-cmd="italic"[\s\S]*data-cmd="underline"[\s\S]*data-cmd="strikeThrough"/); assert.doesNotMatch(tpl, /data-cmd="(subscript|superscript)"/, 'no sub/sup buttons'); assert.doesNotMatch(tpl, /tb-fill|dataset\.fill|data-fill|deckBgs/, 'no box-fill feature'); assert.match(tpl, /#tb \.seg\{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;/, 'segments are one centred line box with symmetric top/bottom padding'); assert.match(tpl, /#tb \.sw\{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;/, 'swatches symmetric'); assert.match(tpl, /<kbd>double-click<\/kbd> edit text<\/div>/, 'popover toolbar line'); assert.doesNotMatch(tpl.match(/<div id="helpmenu"[\s\S]*?<\/div>\s*<\/div>/)[0], /fill/i, 'no "fill" in the popover');
   assert.match(tpl, /\.el sub,\.el sup\{font-size:inherit;line-height:0/, 'sub/sup never change size');
   assert.match(tpl, /const LOCK=\['font','size','lh','ls'\]/); assert.match(tpl, /if\(r\[k\]==null\|\|LOCK\.includes\(k\)\)r\[k\]=t\[k\]/, 'role always wins the locked keys');
   assert.doesNotMatch(tpl, /<select|type="color"|font-picker|fontFamily|id="font|id="size|id="color/);
@@ -95,8 +95,8 @@ test('HUD contract is a set: prev · next · autosave · + (Text/Box/Slide) · c
   assert.match(tpl, /<button id="prev" [^>]*aria-label="Previous slide · ←"><svg [^>]*><path [^>]*\/><\/svg><\/button>/, 'prev is icon-only'); assert.match(tpl, /<button id="next" [^>]*aria-label="Next slide · →"><svg [^>]*><path [^>]*\/><\/svg><\/button>/, 'next is icon-only');
   const ids = [...tpl.matchAll(/<div id="hud">[\s\S]*?<\/div>\n<div id="sheet"/g)][0][0].match(/id="([^"]+)"/g).map(s => s.slice(4, -1)).filter(s => s !== 'hud' && s !== 'sheet').sort();
   assert.deepEqual(ids, ['add-box', 'add-text', 'addbtn', 'addmenu', 'addwrap', 'ask-update', 'autosave', 'bug', 'delbtn', 'dup', 'fs', 'grid-btn', 'help', 'helpmenu', 'helpwrap', 'next', 'pdf', 'prev', 'sadd', 'savebad', 'snap', 'spell', 'spellbad', 'spellwrap', 'undobtn', 'update', 'versionrow']);
-  assert.deepEqual([...tpl.match(/<div id="hud">[\s\S]*?\n<\/div>/)[0].matchAll(/id="(prev|next|autosave|addbtn|dup|grid-btn|pdf|fs|help)"/g)].map(m => m[1]), ['prev', 'next', 'autosave', 'addbtn', 'dup', 'pdf', 'grid-btn', 'fs', 'help'], 'save state (the dot) leads the cluster, then edit, file, view; ⓘ rightmost');
-  assert.match(tpl, /<button id="help" class="mi mi-circle-question-mark"[^>]*aria-label="Shortcuts"[^>]*><svg /, 'the shortcuts control is the question-mark icon'); assert.match(tpl, /<kbd>← →<\/kbd> previous · next/, 'popover nav line'); assert.match(tpl, /<button id="sheet-back" title="Back to slide \(Esc\)" aria-label="Back to slide \(Esc\)">← Back<\/button>/, 'contact sheet ← Back');
+  assert.deepEqual([...tpl.match(/<div id="hud">[\s\S]*?\n<\/div>/)[0].matchAll(/id="(prev|next|autosave|addbtn|dup|grid-btn|pdf|fs|bug|help)"/g)].map(m => m[1]), ['prev', 'next', 'autosave', 'addbtn', 'dup', 'pdf', 'grid-btn', 'fs', 'bug', 'help'], 'save state (the dot) leads the cluster, then edit, file, view; ⓘ rightmost');
+  assert.match(tpl, /<button id="help" class="mi mi-info"[^>]*aria-label="Shortcuts"[^>]*><svg /, 'the shortcuts control is the i icon'); assert.match(tpl, /<kbd>← →<\/kbd> previous · next/, 'popover nav line'); assert.match(tpl, /<button id="sheet-back" title="Back to slide \(Esc\)" aria-label="Back to slide \(Esc\)">← Back<\/button>/, 'contact sheet ← Back');
   assert.match(tpl, /if\(\(e\.metaKey\|\|e\.ctrlKey\)&&e\.key\.toLowerCase\(\)==='s'\)\{e\.preventDefault\(\);saveFile\(\);return\}/, '⌘S saves THE FILE (write-back), keyboard only'); assert.doesNotMatch(tpl, /id="save"/);
   assert.match(tpl, /if\(!FSA\)\{saveCopy\(\);return\}/, 'no File System Access → ⌘S downloads a copy'); assert.match(tpl, /showSaveFilePicker\(saveOpts\(\)\)/, 'the first ⌘S asks where to save the deck, once'); assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'the dot is the other door');
   assert.match(tpl, /if\(e\.key==='ArrowRight'\|\|e\.key==='ArrowDown'\|\|e\.key===' '\)nav\(1\)/, '↓ = next'); assert.match(tpl, /if\(e\.key==='ArrowLeft'\|\|e\.key==='ArrowUp'\)nav\(-1\)/, '↑ = prev');
@@ -127,7 +127,7 @@ test('links: one href model — a whole-row link and an inline link mark, http/h
   assert.match(tpl, /data-cmd="strikeThrough"[^\n]*\n\s*<button data-link="1"/, 'B I U S̶ → link, in that order');
   assert.match(tpl, /document\.execCommand\('createLink',false,href\(u\)\)/); assert.match(tpl, /document\.execCommand\('unlink'\)/, 'clearing the field removes the link');
   assert.match(tpl, /function linkSel\(\)/, 'the same button on a SELECTION links every selected row (⌘K twin)'); assert.match(tpl, /title="Link \(http, https, mailto or #slide\) · ⌘K"/, 'the button names the gate and its key');
-  assert.match(tpl, /<kbd>double-click<\/kbd> edit text · select text → roles · B I U S̶ · link · color<\/div>/, 'popover names it');
+  assert.match(tpl, /<kbd>⌘K<\/kbd> link/, 'popover names it');
 });
 test('curve + arrow: a bezier connector is a row like line/donut/bar, and either end can carry a head', () => {
   assert.match(tpl, /if\(r\.curve\)\{/); assert.match(tpl, /M\$\{P\(q\[0\]\)\}C\$\{P\(q\[1\]\)\} \$\{P\(q\[2\]\)\} \$\{P\(q\[3\]\)\}/, 'one cubic bezier, absolute canvas coords like line');
@@ -1477,14 +1477,14 @@ live('live: fullscreen rejected or never settling → in-window present; Esc lea
   }
   await b.close();
 });
-test('the F shortcut line names the in-window fallback', () => {
-  assert.match(tpl, /<kbd>F<\/kbd> full screen \([^<]*in-window/);
+test('the card names F, and docs/editor.md names its in-window fallback', () => {
+  assert.match(tpl, /<kbd>F<\/kbd> full screen<\/div>/); assert.match(read('docs/editor.md'), /full screen \(\*\*F\*\*; in the window when the browser refuses/);
 });
 
 // ── 2k. spellcheck: the browser's own checker on the focused row; never in present, print, the ⤓ PDF or the saved file ──
 test('spellcheck: the HUD carries the toggle, on by default, per browser (localStorage under NS) — never in the model', () => {
   assert.match(tpl, /<button id="spell" class="mi mi-spell-check" data-ms="\d+"[^>]*data-tip="Spellcheck · on"[^>]*aria-pressed="true"[^>]*><svg aria-hidden="true" viewBox="0 0 24 24"/, 'the toggle is a Lucide spell-check shape, pressed on by default');
-  assert.match(tpl, /SKEY=NS\+':spell'/, 'state is per deck, per browser'); assert.match(tpl, /Buttons only:[^<]*spellcheck/, 'the ⓘ popover names the toggle');
+  assert.match(tpl, /SKEY=NS\+':spell'/, 'state is per deck, per browser'); assert.match(read('docs/editor.md'), /spellcheck \(spell-check icon/, 'docs/editor.md names the toggle');
   assert.match(tpl, /#spell\.off\{opacity:\.35\}/, 'off = dimmed');
   assert.match(tpl, /canvas\.lang=deck\.lang\|\|'en'/, 'the dictionary follows deck.lang, else en');
   assert.match(tpl, /d\.setAttribute\('spellcheck'/, 'every text row carries the attribute');

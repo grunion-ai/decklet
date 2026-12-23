@@ -26,7 +26,7 @@ const open = async (b) => {
 
 test('hud: the buttons run navigate · save state · edit · file · view, in that order, with a divider between groups', () => {
   const ids = [...hud.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]).filter(id => !['add-text', 'add-box', 'sadd', 'ask-update'].includes(id));
-  assert.deepEqual(ids, ['prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'snap', 'spell', 'spellbad', 'pdf', 'grid-btn', 'fs', 'help', 'bug'], 'the spell count badge is a button of its own; save is ONE button, not two');
+  assert.deepEqual(ids, ['prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'snap', 'spell', 'spellbad', 'pdf', 'grid-btn', 'fs', 'bug', 'help'], 'the spell count badge is a button of its own; save is ONE button, not two');
   assert.equal((hud.match(/class="sep"/g) || []).length, 3, 'three dividers = four groups after the spacer');
   assert.ok(hud.indexOf('class="spacer"') < hud.indexOf('id="autosave"'), 'the save-state button leads the right-hand cluster');
 });
@@ -49,6 +49,26 @@ test('hud: the autosave dot is its own button, and the shortcuts popover drops �
   assert.match(help, /<kbd>C · Esc<\/kbd> contact sheet/);
   assert.match(help, /<kbd>G<\/kbd> guides/);
   assert.equal((help.match(/class="col"/g) || []).length, 3, 'three columns: slides · rows · file');
+});
+
+test('hud: the shortcuts card is a reference card: an i at the right end of the bar, a key then its action, the long read in docs/editor.md (#81)', () => {
+  const card = hud.slice(hud.indexOf('id="helpmenu"')).replace(/^[^>]*>/, ''), words = h => h.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length;
+  assert.match(hud, /<button id="help" class="mi mi-info"/); assert.doesNotMatch(tpl, /circle-question-mark/, 'the question mark is gone, styles included');
+  assert.ok(words(card) <= 117, `the card is ${words(card)} words; a third of the 350 it grew to is 117`);
+  for (const [row] of card.matchAll(/<div><kbd>.*<\/div>/g)) assert.ok(words(row) <= 16, `one line per key: ${row}`);
+  assert.match(card, /docs\/editor\.md in the decklet repo/, 'the card names the full guide'); assert.doesNotMatch(card, /https?:/, 'and links nowhere: a deck file carries no network address');
+  const guide = fs.readFileSync(path.join(root, 'docs/editor.md'), 'utf8');
+  for (const said of ['wavy underline', 'Ignore in this deck', '`#slide`', '**⌘K**', 'when the browser refuses', 'Hover a link']) assert.ok(guide.includes(said), `docs/editor.md keeps what the card dropped: ${said}`);
+});
+
+live('hud: the shortcuts card stays inside the window at any width (#81)', async () => {
+  const b = await pw.chromium.launch(); const p = await open(b);
+  for (const width of [360, 600, 700, 1280]) {
+    await p.setViewportSize({width, height: 800}); await p.evaluate(() => help(true)); await p.waitForTimeout(100);
+    const r = await p.evaluate(() => { const c = helpmenu.getBoundingClientRect(); return {left: c.left, right: innerWidth - c.right, top: c.top}; });
+    assert.ok(r.left >= 0 && r.right >= 0 && r.top >= 0, `${width}px: ${JSON.stringify(r)}`);
+  }
+  await b.close();
 });
 
 live('hud: C opens the sheet, G toggles guides, the dot\'s tooltip carries the save state', async () => {
