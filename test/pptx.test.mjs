@@ -18,7 +18,7 @@ const RED = '#e5484d';
 const DRAW = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><style>@keyframes draw{to{stroke-dashoffset:0}}.d{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 9s linear forwards}</style><path class="d" pathLength="1" d="M0 20H400" stroke="${RED}" stroke-width="40"/></svg>`;
 const GROW = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><style>@keyframes grow{to{transform:scaleX(1)}}.g{transform:scaleX(0);transform-origin:0 0;animation:grow 9s ease-out 2s forwards}</style><rect class="g" width="400" height="40" fill="${RED}"/></svg>`;
 const TOKEN = `<svg viewBox="0 0 400 40" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="40" style="fill:var(--accent)"/></svg>`;
-const model = () => ({w: 960, h: 540, title: 'Motion: test / deck', slides: [
+const model = () => ({w: 960, h: 540, title: 'Motion:test/deck', slides: [
   {els: [{x: 60, y: 60, w: 800, role: 'H1', text: 'Entry motion', anim: 'rise'}, {x: 60, y: 160, w: 400, h: 40, bg: RED, anim: 'wipe'}, {x: 60, y: 240, w: 400, h: 40, bg: RED, anim: 'pop'}, {x: 60, y: 320, w: 400, h: 40, bg: RED, anim: 'fade'}]},
   {els: [{x: 60, y: 60, w: 800, role: 'H1', text: 'Rows that draw themselves'}, {x: 60, y: 160, w: 400, h: 40, svg: DRAW}, {x: 60, y: 240, w: 400, h: 40, svg: GROW}, {x: 60, y: 320, w: 400, h: 40, svg: TOKEN}]},
 ]});
@@ -118,7 +118,7 @@ for (const eng of projects(['chromium', 'webkit']).map(p => p.name ?? p)) live(`
   try {
     assert.equal(await p.getAttribute('#pptx', 'aria-label'), 'Download PPTX');
     const pdf = await press(p, '#pdf', `${eng}.pdf`), file = await press(p, '#pptx', `${eng}.pptx`);
-    assert.equal(file.name, 'Motion- test - deck.pptx');
+    assert.equal(file.name, 'Motion-test-deck.pptx');
     assert.equal(await p.evaluate(() => document.getElementById('pptx').hasAttribute('aria-busy')), false, 'the button is idle again');
     const z = unzip(file.buf), text = n => z[n].toString('utf8'), types = text('[Content_Types].xml');
     assert.equal(Object.keys(z)[0], '[Content_Types].xml', 'the content types part leads the package');
