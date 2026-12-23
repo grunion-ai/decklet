@@ -958,7 +958,7 @@ function drawEls(s,root,animate){
 }
 let lastAnim=-1; // anim replays on slide ENTRY only — drag/select re-renders of the same slide must not restagger
 const present=()=>document.body.classList.contains('present');
-const VQ=matchMedia('(pointer:coarse)'),viewer=$('viewer'),vstrip=$('vstrip'),vtrack=$('vtrack'),vthumbs=$('vthumbs'),vgrid=$('vgrid'),vmenu=$('vmenu'),vslides=$('vslides'),vexport=$('vexport');
+const VQ=matchMedia(deck.viewOnly&&!self.deckletTool?'all':'(pointer:coarse)'),viewer=$('viewer'),vstrip=$('vstrip'),vtrack=$('vtrack'),vthumbs=$('vthumbs'),vgrid=$('vgrid'),vmenu=$('vmenu'),vslides=$('vslides'),vexport=$('vexport');
 let vpages=new WeakMap(),vgo=null,vfast=true,vT=0;
 const vdraw=(s,n)=>{const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);return cv};
 const vnear=()=>Math.round(vstrip.scrollLeft/(vstrip.clientWidth||1));

@@ -76,7 +76,7 @@ export function schemas() {
     properties: {
       $schema: str, w: num, h: num, format: {enum: FORMATS}, page: {enum: PAGES}, title: str, lang: str, id: str, rev: str,
       spell: {type: 'object', properties: {ignore: {type: 'array', items: str}}}, counter: {const: 0},
-      density: {enum: Object.keys(DENSITY)}, draft: {type: 'boolean'},
+      density: {enum: Object.keys(DENSITY)}, draft: {type: 'boolean'}, viewOnly: d('true opens the deck as a viewer on every device, with no editing', {type: 'boolean'}),
       styles: {type: 'object', properties: {roles, margin: num, pad: {type: 'object', additionalProperties: str}, gap: num}},
       slots: {type: 'object'}, layouts: {type: 'object'},
       master: {type: 'array', items: {$ref: '#/$defs/row'}},

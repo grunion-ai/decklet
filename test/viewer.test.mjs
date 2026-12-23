@@ -36,7 +36,7 @@ test('viewer: the markup, the print rule and the detection live in the template 
   for (const id of ['viewer', 'vview', 'vstrip', 'vdots', 'vtrack', 'vthumbs', 'vgrid', 'vdock', 'vpill', 'vslides', 'vexport', 'vmenu', 'vhtml', 'vpdf']) assert.match(tpl, new RegExp(`id="${id}"`), id);
   assert.match(tpl, /<div id="viewer" hidden>/);
   assert.match(tpl, /@media print\{\n\s*#wrap,[^{]*\{display:none!important\}\n\s*#viewer\{display:none!important\}/);
-  assert.match(tpl, /matchMedia\('\(pointer:coarse\)'\)/);
+  assert.match(tpl, /matchMedia\(deck\.viewOnly&&!self\.deckletTool\?'all':'\(pointer:coarse\)'\)/);
   assert.match(tpl, /#vstrip\{[^}]*scroll-snap-type:x mandatory[^}]*\}/);
   assert.doesNotMatch(tpl.slice(tpl.indexOf('id="viewer"'), tpl.indexOf('id="toast"')), /https?:\/\//);
 });
@@ -179,4 +179,55 @@ if (projects(['chromium']).length) live('viewer on Pixel 7 (chromium): a keyboar
     assert.equal(await p.evaluate(() => getComputedStyle(viewer).display), 'none', 'print hides the viewer');
     assert.deepEqual(p.errs, []);
   } finally { await b.close(); }
+});
+
+test('view-only: validate takes true or false and refuses anything else', async () => {
+  const {validate} = await import('../bin/validate.mjs');
+  const codes = v => validate({...create(model(2)).deck, viewOnly: v}).errors.filter(e => /viewOnly/.test(e));
+  assert.deepEqual(codes(true), []); assert.deepEqual(codes(false), []);
+  assert.equal(codes('yes').length, 1, 'a string is refused');
+  assert.equal(codes(1).length, 1, 'a number is refused');
+});
+
+test('view-only: create stamps the option from the model, the option argument and the --view-only flag', async () => {
+  const {blockOf} = await import('../lib/edits.mjs');
+  const {execFileSync} = await import('node:child_process');
+  const read = html => blockOf(html, 'DECK').viewOnly;
+  assert.equal(read(create(model(2)).html), undefined, 'off by default');
+  assert.equal(read(create({...model(2), viewOnly: true}).html), true);
+  assert.equal(read(create(model(2), {viewOnly: true}).html), true);
+  const m = path.join(tmp, 'flag.json'), out = path.join(tmp, 'flag.html'); fs.writeFileSync(m, JSON.stringify(model(4)));
+  execFileSync(process.execPath, [fileURLToPath(new URL('../bin/create.mjs', import.meta.url)), '--model', m, '--out', out, '--view-only'], {stdio: 'pipe'});
+  assert.equal(read(fs.readFileSync(out, 'utf8')), true);
+});
+
+for (const eng of projects(['chromium', 'webkit']).map(p => p.name ?? p)) live(`view-only (${eng}): a mouse and keyboard get the viewer, and no gesture or key changes the deck`, async () => {
+  const {b, p} = await open(eng, {viewport: {width: 1280, height: 800}}, {...model(4), viewOnly: true}, 'view-only.html');
+  try {
+    assert.deepEqual(await p.evaluate(() => [document.body.classList.contains('viewer'), viewer.hidden, vstrip.children.length]), [true, false, 4], 'the viewer is on with every slide');
+    assert.deepEqual(await shown(p, ['hud', 'prev', 'next', 'addbtn', 'grid-btn', 'fs']), [], 'the editor toolbar is hidden');
+    assert.deepEqual(await shown(p, ['vslides', 'vexport']), ['vslides', 'vexport'], 'the viewer bar is there');
+    const before = await p.evaluate(() => JSON.stringify(deck));
+    const r = await p.evaluate(() => { const c = vstrip.children[0].querySelector('.el').getBoundingClientRect(); return {x: c.left + c.width / 2, y: c.top + c.height / 2}; });
+    await p.mouse.dblclick(r.x, r.y); await p.keyboard.type('changed');
+    await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(r.x + 120, r.y + 60, {steps: 6}); await p.mouse.up();
+    for (const k of [...(eng === 'webkit' ? [] : ['Backspace']), 'Delete', 'Meta+d', 'Control+d', 'g', 'f', 'Escape', 'Meta+z']) await p.keyboard.press(k);
+    await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => JSON.stringify(deck)), before, 'the deck is unchanged');
+    assert.equal(await p.evaluate(() => document.querySelectorAll('[contenteditable=true]').length), 0, 'no row opened for typing');
+    assert.deepEqual(await p.evaluate(() => [document.body.classList.contains('present'), document.body.classList.contains('viewer')]), [false, true], 'still the viewer');
+    await p.evaluate(() => { i = 0; render(); }); await p.keyboard.press('ArrowRight'); assert.equal(await p.evaluate(() => i), 1, 'the right arrow turns the page');
+    assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+live('view-only: export and verify still read the slides of a view-only deck', async () => {
+  const {execFileSync} = await import('node:child_process');
+  const bin = n => fileURLToPath(new URL(`../bin/${n}.mjs`, import.meta.url));
+  const f = path.join(tmp, 'tools.html'), shots = path.join(tmp, 'tools-png'), out = path.join(tmp, 'tools-verify');
+  fs.writeFileSync(f, create({...model(4), viewOnly: true}).html);
+  execFileSync(process.execPath, [bin('export'), f, '--png', '--out', shots], {stdio: 'pipe', timeout: 9e4});
+  assert.equal(fs.readdirSync(shots).filter(n => n.endsWith('.png')).length, 4, 'one picture per slide');
+  const report = execFileSync(process.execPath, [bin('verify'), f, '--out', out], {encoding: 'utf8', stdio: 'pipe', timeout: 9e4});
+  assert.match(report, /VERIFY PASS/);
 });

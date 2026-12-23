@@ -105,6 +105,7 @@ export async function verify(file, {refs = null, out = null, threshold = 0.5, fu
       const W = deck.w, H = deck.h;
       const b = await browserType.launch(); const p = await b.newPage({viewport: {width: W + 100, height: H + 100}, deviceScaleFactor: 1});
       p.on('pageerror', e => pageErrors.push((primary ? '' : eng + ': ') + String(e)));
+      await p.addInitScript(() => { self.deckletTool = 1; });
       await p.goto(pathToFileURL(path.resolve(file)).href); await p.waitForTimeout(300);
       await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForTimeout(300); // verify the SHIPPED model, not a stale local edit
       await p.addStyleTag({content: '#canvas{transform:none!important;border:0!important;border-radius:0!important;position:absolute!important;left:0;top:0} .el{animation:none!important}'});
