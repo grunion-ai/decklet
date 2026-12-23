@@ -23,10 +23,10 @@ for (const d of ['bin', 'lib', 'template.html']) fs.cpSync(path.join(root, d), p
 fs.writeFileSync(path.join(newer, 'package.json'), JSON.stringify({...JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')), version: NEW}));
 
 let n = 0;
-async function host({from = newer, viewOnly = false} = {}) {
-  const dir = path.join(tmp, 'd' + ++n), file = path.join(dir, 'deck.html');
-  fs.mkdirSync(dir); fs.writeFileSync(file, create(model(), {viewOnly}).html);
-  const child = spawn(process.execPath, [path.join(from, 'bin', 'serve.mjs'), file], {stdio: ['ignore', 'pipe', 'inherit']});
+async function host({from = newer, viewOnly = false, file = null, port = 0} = {}) {
+  const dir = file ? path.dirname(file) : path.join(tmp, 'd' + ++n);
+  if (!file) { file = path.join(dir, 'deck.html'); fs.mkdirSync(dir); fs.writeFileSync(file, create(model(), {viewOnly}).html); }
+  const child = spawn(process.execPath, [path.join(from, 'bin', 'serve.mjs'), file, '--port', String(port)], {stdio: ['ignore', 'pipe', 'inherit']});
   const url = await new Promise(ok => { let out = ''; child.stdout.on('data', c => { out += c; if (out.includes('\n')) ok(out.trim()); }); });
   return {file, url, html: () => fs.readFileSync(file, 'utf8'), history: () => { const h = path.join(dir, '.decklet-history'); return fs.existsSync(h) ? fs.readdirSync(h).map(f => fs.readFileSync(path.join(h, f), 'utf8')) : []; }, stop: () => child.kill()};
 }
@@ -167,5 +167,70 @@ live('update (chromium): a lost connection shows Offline while an update waits, 
     await p.evaluate(() => UPD.lost()); assert.equal(await words(p), 'Offline');
     assert.equal(await p.getAttribute('#update .update-btn', 'aria-disabled'), 'true');
     await p.evaluate(() => UPD.back()); await reads(p, 'Update');
+  }, {timeout: 50000}); } finally { s.stop(); }
+});
+
+const now = p => p.evaluate(() => deck.slides.map(x => x.els[0].text));
+const until = async (get, want) => { for (let n = 0; n < 60; n++) { if (JSON.stringify(get()) === JSON.stringify(want)) return; await new Promise(r => setTimeout(r, 100)); } assert.deepEqual(get(), want); };
+const done = p => p.waitForFunction(v => typeof ENGINE !== 'undefined' && ENGINE === v, NEW, {timeout: 15000});
+
+for (const project of projects(['chromium', 'webkit'])) {
+  live(`update (${project}): two browsers on one deck see each other's saves, and a press or a reload keeps both`, {timeout: 90000}, async () => {
+    const s = await host();
+    try { await withProject(pw, project, async ({context}) => {
+      const one = await context(), a = await open(one, s), b = await open(await context(), s);
+      await Promise.all([reads(a, 'Update'), reads(b, 'Update')]);
+      await edit(b, 1, 'From B'); await until(() => texts(s.html()), ['One', 'From B']);
+      await a.waitForFunction(() => deck.slides[1].els[0].text === 'From B', null, {timeout: 5000});
+      await press(a); await done(a); await a.waitForTimeout(600);
+      assert.deepEqual([texts(s.html()), await now(a)], [['One', 'From B'], ['One', 'From B']], 'a press in the browser that changed nothing');
+      await edit(a, 0, 'From A'); await b.waitForFunction(() => deck.slides[0].els[0].text === 'From A', null, {timeout: 5000});
+      await until(() => texts(s.html()), ['From A', 'From B']); await a.close();
+      await edit(b, 1, 'While A was closed'); await until(() => texts(s.html()), ['From A', 'While A was closed']);
+      const again = await open(one, s); await again.waitForFunction(() => HOST && HOST.on); await again.waitForTimeout(1200);
+      assert.deepEqual([texts(s.html()), await now(again)], [['From A', 'While A was closed'], ['From A', 'While A was closed']], 'a page that was closed takes the file');
+    }, {timeout: 80000}); } finally { s.stop(); }
+  });
+
+  live(`update (${project}): an edit one browser has not saved yet survives a save from another`, {timeout: 60000}, async () => {
+    const s = await host();
+    try { await withProject(pw, project, async ({context}) => {
+      const a = await open(await context(), s), b = await open(await context(), s); await Promise.all([reads(a, 'Update'), reads(b, 'Update')]);
+      let go; const held = new Promise(r => { go = r; }); await a.route('**/__decklet/file', async r => { await held; await r.abort(); });
+      await edit(a, 0, 'Waiting in A'); await edit(b, 1, 'Saved by B');
+      await a.waitForFunction(() => deck.slides[1].els[0].text === 'Saved by B', null, {timeout: 8000});
+      assert.deepEqual(await now(a), ['Waiting in A', 'Saved by B']);
+      go(); await a.waitForTimeout(500); await a.unroute('**/__decklet/file'); await a.evaluate(() => writeBack());
+      await until(() => texts(s.html()), ['Waiting in A', 'Saved by B']);
+    }, {timeout: 50000}); } finally { s.stop(); }
+  });
+
+  live(`update (${project}): a server that comes back newer on the same port finds its page again, with the edits made meanwhile`, {timeout: 90000}, async () => {
+    const first = await host({from: root}), port = +new URL(first.url).port; let s = first;
+    try { await withProject(pw, project, async ({context}) => {
+      const p = await open(await context(), first); await p.waitForFunction(() => HOST && HOST.on); assert.equal(await words(p), null);
+      first.stop(); await p.waitForTimeout(400); await edit(p, 0, 'While it was away'); await p.waitForTimeout(1200);
+      s = await host({file: first.file, port});
+      await until(() => texts(s.html()), ['While it was away', 'Two']);
+      await p.click('#help'); await p.click('#ask-update'); await reads(p, 'Update'); await press(p); await done(p); await reads(p, 'Updated');
+      assert.deepEqual([engineOf(s.html()), texts(s.html())], [NEW, ['While it was away', 'Two']]);
+    }, {timeout: 80000}); } finally { first.stop(); s.stop(); }
+  });
+}
+
+live('update (chromium): in a narrow window the toolbar keeps one row, the reason moves to the tooltip, and each failure is announced', {timeout: 60000, skip: !projects(['chromium']).length}, async () => {
+  const s = await host();
+  try { await withProject(pw, 'chromium', async ({context}) => {
+    const p = await open(await context({viewport: {width: 1000, height: 700}}), s); await reads(p, 'Update');
+    const tall = () => p.evaluate(() => Math.round(document.getElementById('hud').getBoundingClientRect().height));
+    const bare = await p.evaluate(() => { const u = document.getElementById('update'); u.style.display = 'none'; const h = Math.round(document.getElementById('hud').getBoundingClientRect().height); u.style.display = ''; return h; });
+    await p.setViewportSize({width: 780, height: 700}); assert.equal(await tall(), bare, 'Update at 780 px');
+    await p.setViewportSize({width: 1000, height: 700});
+    await p.evaluate(() => { window.said = []; const n = document.querySelector('.update-say'); new MutationObserver(() => said.push(n.textContent)).observe(n, {childList: true, characterData: true, subtree: true}); });
+    await p.route('**/__decklet/update', r => r.fulfill({status: 423, contentType: 'application/json', body: JSON.stringify({ok: false, lease: {by: 'Claude'}})}));
+    const why = 'Claude has this deck checked out. Nothing was updated.';
+    for (let n = 0; n < 2; n++) { await press(p); await p.waitForFunction(k => said.filter(Boolean).length === k, n + 1, {timeout: 5000}); }
+    assert.deepEqual(await p.evaluate(() => said.filter(Boolean)), [why, why]); assert.equal(await tall(), bare, 'Retry at 1000 px');
+    assert.ok((await p.evaluate(() => { const b = document.querySelector('#update .update-btn'); return b.title || b.dataset.tip; })).startsWith(why));
   }, {timeout: 50000}); } finally { s.stop(); }
 });

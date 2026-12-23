@@ -140,6 +140,8 @@ body.leased #canvas{cursor:not-allowed}
 #hud .spacer{flex:1}
 #update{display:contents;--update-h:26px;--update-pad:10px;--update-gap:6px;--update-icon:16px;--update-font:500 12px/16px ui-monospace,Menlo,monospace;--update-note-font:12px/16px ui-monospace,Menlo,monospace;--update-radius:6px;--update-bg:var(--card);--update-line:var(--line);--update-ink:var(--fg);--update-mute:var(--muted);--update-go:var(--accent);--update-on-go:var(--card);--update-ok:#3fb950;--update-bad:#f85149}
 body.present #update{display:none}
+@media (max-width:1200px){#update .update-note{display:none}}
+@media (max-width:800px){#update .update-btn span{display:none}}
 /*UPDATECSS*/
 :is(#update-btn, .update-btn) { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--update-gap); height: var(--update-h); min-width: 0; min-height: 0; margin: 0; padding: 0 var(--update-pad); border: 1px solid var(--update-line); border-radius: var(--update-radius); corner-shape: var(--update-corner, round); background: var(--update-bg); color: var(--update-ink); font: var(--update-font); white-space: nowrap; cursor: default; animation: update-in .16s ease; }
 :is(#update-btn, .update-btn) i { display: flex; flex: none; width: var(--update-icon); height: var(--update-icon); }
@@ -610,9 +612,10 @@ let log,deck,history,base,unsynced=0,i=0,sel=new Set();
 // The stored working copy is trusted only when it was made on THIS file version (deck.rev). A newer file (an agent wrote
 // it) wins as the base, and the browser's log is replayed onto it — human wins, conflicts stay on the entries. So neither a
 // refresh nor a new version ever drops an edit, and a stale copy can never hide what the agent changed.
+const ekey=e=>JSON.stringify({...e,rev:undefined});
 function hydrate(){
   log=JSON.parse(store.get(LKEY)||'null')||structuredClone(LOG0);
-  deck=(()=>{const st=JSON.parse(store.get(KEY)||'null');if(st&&st.rev===DECK.rev)return st;const d=structuredClone(DECK);if(st&&log.length){const r=applyLog(d,log);for(const e of log)if(!e.rev)e.rev=d.rev;if(r.conflicts.length)console.warn('decklet: '+r.conflicts.length+' edit(s) conflict with this version — yours were kept',r.conflicts)}return d})();
+  deck=(()=>{const st=JSON.parse(store.get(KEY)||'null');if(st&&st.rev===DECK.rev&&!HOST)return st;const d=structuredClone(DECK);if(HOST&&(!st||st.rev===DECK.rev)){const have=new Set(LOG0.map(ekey)),mine=log.filter(e=>!e.rev&&!have.has(ekey(e)));applyLog(d,mine);log=[...structuredClone(LOG0),...mine];return d}if(st&&log.length){const r=applyLog(d,log);for(const e of log)if(!e.rev)e.rev=d.rev;if(r.conflicts.length)console.warn('decklet: '+r.conflicts.length+' edit(s) conflict with this version — yours were kept',r.conflicts)}return d})();
   stampIds(deck);base=JSON.stringify(deck);unsynced=log.filter(e=>!e.rev).length;
   history=JSON.parse(store.get(HKEY)||'[]');SPELL=store.get(SKEY)!=='0';SNAP=store.get(GKEY)==='1';
   i=Math.max(0,deck.slides.findIndex(s=>s.id===tab.get('slide')));if(i===0&&!tab.get('slide')&&hashPos()>0)i=hashPos();sel.clear();
@@ -700,7 +703,7 @@ const bc=(()=>{try{return new BroadcastChannel(NS)}catch{return null}})();
 const tell=m=>{if(bc)bc.postMessage(m)};
 if(bc)bc.onmessage=e=>receive(e.data);
 addEventListener('storage',e=>{if(e.key===KEY){receive({model:e.newValue});restoreModel(e.newValue)}else if(e.key===LKEY){receive({log:e.newValue});restoreLog()}});
-let heard=null;const ekey=e=>JSON.stringify({...e,rev:undefined}); // an entry's identity: what changed and when — never the rev a later write stamped on it
+let heard=null;
 function mergeLog(rl){const mine=new Map(log.map(e=>[ekey(e),e]));let ch=false;for(const e of rl){const k=ekey(e),m=mine.get(k);if(!m){log.push(e);mine.set(k,e);ch=true}else if(e.rev&&!m.rev){m.rev=e.rev;ch=true}}if(ch){log.sort((a,b)=>(a.t||'').localeCompare(b.t||''));unsynced=log.filter(e=>!e.rev).length}return ch}
 const restoreModel=v=>{if(LS&&v!=null&&v===heard&&base!==heard&&LS.getItem(KEY)===v)store.set(KEY,base)};
 const restoreLog=()=>{if(!LS)return;let held;try{held=new Set(JSON.parse(LS.getItem(LKEY)).map(ekey))}catch{return}if(log.some(e=>!held.has(ekey(e))))store.set(LKEY,JSON.stringify(log))};
@@ -1845,7 +1848,7 @@ async function hostWrite(){
     if(HOST.stale){HOST.stale=0;await rebase()}
     const fresh=log.filter(e=>!e.rev);if(!fresh.length&&!HOST.force)return;HOST.force=0;
     const body=JSON.stringify({model:deck,log:log.map(e=>e.rev?e:{...e,rev:deck.rev})});
-    const r=await fetch('/__decklet/file',{method:'PUT',headers:{'content-type':'application/json','X-Decklet-Token':HOST.t,'If-Match':HOST.rev},body,keepalive:body.length<60000});
+    const r=await fetch('/__decklet/file',{method:'PUT',headers:{'content-type':'application/json','X-Decklet-Token':HOST.t,'X-Decklet-Page':ME,'If-Match':HOST.rev},body,keepalive:body.length<60000});
     if(r.ok){for(const e of fresh)e.rev=deck.rev;HOST.rev=deck.rev||'';return}
     if(r.status!==412)throw new Error('host answered '+r.status);HOST.stale=1}
   throw new Error('the file kept moving')}
@@ -1898,16 +1901,17 @@ async function replay(html){
 
   function view(s) {
     if (s.held && !s.shown) return null;
+    const offline = s.waiting && {label: 'Offline', icon: 'off', tone: 'mute', name: 'The update waits for the connection'};
     const looks = {
       current: s.asked && {label: 'Up to date', icon: 'check', tone: 'ok', name: `Up to date on ${s.from}`, say: `Up to date on ${s.from}`},
-      checking: s.asked && {label: 'Checking', icon: 'turn', busy: true, name: 'Checking for updates'},
+      checking: s.asked ? {label: 'Checking', icon: 'turn', busy: true, name: 'Checking for updates'} : offline,
       available: {label: 'Update', icon: 'up', tone: 'go', press: true, dot: true, name: `Update to ${s.to}`, say: `Version ${s.to} is available`},
       updating: s.pending
         ? {label: 'Saving', icon: 'turn', busy: true, name: `Saving ${some(s.pending)} before the update`}
         : {label: 'Updating', icon: 'turn', busy: true, name: `Updating to ${s.to}`},
       done: {label: 'Updated', icon: 'check', tone: 'ok', name: `Updated to ${s.to}`, say: `Updated to ${s.to}`},
       failed: {label: 'Retry', icon: 'alert', tone: 'bad', press: true, dot: true, name: `Retry the update to ${s.to}`, note: s.reason, say: s.reason},
-      offline: s.waiting && {label: 'Offline', icon: 'off', tone: 'mute', name: 'The update waits for the connection'},
+      offline,
     };
     return looks[s.state] || null;
   }
@@ -1970,8 +1974,13 @@ async function replay(html){
         memory?.set({to});
         await Promise.race([update(to), new Promise((_, no) => { limit = setTimeout(() => no(new Error('no answer')), LIMIT); })]);
         clearTimeout(limit);
-        while (held()) await pause(500);
-        const late = await save();
+        let late = 0;
+        while (s.state === 'updating') {
+          while (held()) await pause(500);
+          late = await save();
+          if (late || !held()) break;
+        }
+        if (s.state !== 'updating') return memory?.set(null);
         if (late) { memory?.set(null); return go('stopped', {reason: `${unsaved(late)}, so this page stays on ${from}.`}); }
         leaving = true;
         reload();
@@ -1991,7 +2000,7 @@ async function replay(html){
     const visible = () => root.document?.visibilityState !== 'hidden';
     const seen = () => { if (visible() && Date.now() - looked >= AWAY) look(false); };
     root.document?.addEventListener('visibilitychange', seen);
-    setInterval(() => { if (visible() && Date.now() - looked >= HOUR) look(false); }, MINUTE);
+    setInterval(() => { if (visible() && (s.state === 'offline' || Date.now() - looked >= HOUR)) look(false); }, MINUTE);
 
     const note = memory?.get();
     memory?.set(null);
@@ -2023,7 +2032,7 @@ async function replay(html){
   function draw(slot, v, press) {
     let b = slot.querySelector('.update-btn'), note = slot.querySelector('.update-note'), say = slot.querySelector('.update-say');
     if (!say) { say = make('span', 'update-say'); say.setAttribute('role', 'status'); slot.append(say); }
-    if (!v) { b?.remove(); note?.remove(); return; }
+    if (!v) { put(say, ''); b?.remove(); note?.remove(); return; }
     if (!b) {
       b = make('button', 'update-btn');
       b.type = 'button';
@@ -2037,7 +2046,7 @@ async function replay(html){
     put(b.lastChild, v.label);
     b.dataset.tone = v.tone ?? 'work';
     b.setAttribute('aria-label', v.name);
-    b.setAttribute(slot.dataset.hint || 'title', v.name);
+    b.setAttribute(slot.dataset.hint || 'title', v.note ? `${v.note} ${v.name}.` : v.name);
     b.setAttribute('aria-busy', String(!!v.busy));
     b.setAttribute('aria-disabled', String(!v.press));
     b.onclick = e => { e.stopPropagation(); if (v.press) press(); };
@@ -2045,7 +2054,7 @@ async function replay(html){
       if (!note) { note = make('span', 'update-note'); slot.prepend(note); }
       put(note, v.note);
     } else note?.remove();
-    if (v.say) put(say, v.say);
+    put(say, v.say || '');
   }
 
   root.UpdateButton = {draw};
@@ -2055,13 +2064,13 @@ const UPKEY=KEY+':update',UPD=globalThis.UpdateRules?UpdateRules.run({
   from:ENGINE,
   can:()=>!!(HOST&&HOST.on)&&!VQ.matches,
   held:()=>{const a=document.activeElement;return present()||!!LEASE||!!document.querySelector('dialog[open]')||!!a&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName))},
-  check:async()=>{const r=await fetch('/__decklet',{headers:{'X-Decklet-Token':HOST.t},cache:'no-store',signal:AbortSignal.timeout(4000)}),{engine}=await r.json();return UpdateRules.newer(ENGINE,engine)?engine:null},
+  check:async()=>{const ask=()=>probe(AbortSignal.timeout(4000));let r=await ask();if(r.status===403){await rejoin();r=await ask()}if(!r.ok)throw new Error('host answered '+r.status);const{engine}=await r.json();return UpdateRules.newer(ENGINE,engine)?engine:null},
   pending:()=>unsynced,
   save:async()=>{commitEdit();for(let n=0;n<40&&(writing||unsynced);n++){if(!writing)await writeBack();if(writing||unsynced)await new Promise(r=>setTimeout(r,250))}return unsynced},
   update:async()=>{
     const r=await fetch('/__decklet/update',{method:'POST',headers:{'X-Decklet-Token':HOST.t,'If-Match':HOST.rev}});
     if(r.status===423)throw{reason:(await r.json()).lease.by+' has this deck checked out. Nothing was updated.'};
-    if(!r.ok)throw new Error('host answered '+r.status)},
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw j.reason?{reason:j.reason}:new Error('host answered '+r.status)}},
   reload:()=>location.reload(),
   memory:{get:()=>{try{return JSON.parse(sessionStorage.getItem(UPKEY))}catch{return null}},set:v=>{try{v?sessionStorage.setItem(UPKEY,JSON.stringify(v)):sessionStorage.removeItem(UPKEY)}catch{}}},
   draw:(v,press)=>UpdateButton.draw($('update'),v,press),
@@ -2129,16 +2138,34 @@ async function idbLoad(){try{const range=IDBKeyRange.bound(NS+':',NS+';'); // ev
   if(!r)return;r[0].forEach((k,n)=>{if(!(tabBack&&(k===KEY||k===LKEY)))mem.set(k,r[1][n])});TIER='idb';document.body.classList.remove('nostore');hydrate();setSpell(SPELL);setSnap(SNAP)}
   catch(e){console.warn('decklet: no IndexedDB either — edits live in memory until ⌘S',e)}} // a refusal (Safari on file://) leaves the memory tier
 if(LS)settle();else{autosave('busy','Loading…');idbLoad().then(settle)}
+const ME=Math.random().toString(36).slice(2);
+function hear(m){
+  const mine=log.filter(e=>!e.rev);if(mine.length){const d=JSON.parse(m.model);applyLog(d,mine);m.model=JSON.stringify(d)}
+  receive(m);store.set(KEY,base);store.set(LKEY,JSON.stringify(log))}
+const probe=signal=>fetch('/__decklet',{headers:{'X-Decklet-Token':HOST.t},cache:'no-store',signal});
+const deckIn=h=>{const x=h.match(/=\/\*DECK\*\/([\s\S]*?)\/\*\/DECK\*\//);return x&&JSON.stringify(JSON.parse(x[1]))};
+let joining=null,joinT=null;
+const again=()=>{clearTimeout(joinT);joinT=setTimeout(()=>rejoin().catch(again),3000)};
+const rejoin=()=>joining??=(async()=>{
+  const h=await(await fetch('/',{cache:'no-store'})).text(),t=h.match(/<meta name="decklet-host" content="([\w-]+)">/);
+  if(!t)throw new Error('no decklet server here');
+  HOST.t=t[1];listen();if(LEASE)setLease(null);
+  if(revIn(h)!==HOST.rev)await rebase(h);else if(deckIn(h)!==base)await replay(h);
+  if(unsynced)writeBack()})().finally(()=>{joining=null});
+function listen(){
+  HOST.es?.close();const es=HOST.es=new EventSource('/__decklet/events?t='+encodeURIComponent(HOST.t)+'&p='+ME);
+  es.addEventListener('changed',e=>{let v;try{v=JSON.parse(e.data).rev||''}catch{return}if(v===HOST.rev)return;HOST.stale=1;
+    if(!LEASE)return writeBack();LEASE.chg=Date.now();autosave('agent-edit');clearTimeout(agT);agT=setTimeout(()=>autosave('agent'),1e4)});
+  es.addEventListener('saved',e=>hear(JSON.parse(e.data)));
+  es.addEventListener('error',()=>{UPD&&UPD.lost();if(es.readyState===2)again()});es.addEventListener('open',()=>UPD&&UPD.back());
+  es.addEventListener('lease',e=>{let l;try{l=JSON.parse(e.data)}catch{return}setLease(l)});}
 // hosted: probe, then listen. Edits journaled while the host was away (or a working copy the served file does not match) go now.
-if(HOST)fetch('/__decklet',{headers:{'X-Decklet-Token':HOST.t},cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;
+if(HOST)probe().then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.ok)return;
   HOST.on=true;fileH=HOST;HOST.name=j.name||'';if((j.rev||'')!==HOST.rev)HOST.stale=1;else if(base!==JSON.stringify(DECK))HOST.force=1;
   spellAsk([]).then(j=>{SPELLON=!!(j&&j.ok);paintSpell()},()=>{SPELLON=false;paintSpell()}); // the live-check probe: an old server 404s, one without a dictionary 503s
-  const es=new EventSource('/__decklet/events?t='+encodeURIComponent(HOST.t));
-  es.addEventListener('changed',e=>{let v;try{v=JSON.parse(e.data).rev||''}catch{return}if(v===HOST.rev)return;HOST.stale=1;
-    if(!LEASE)return writeBack();LEASE.chg=Date.now();autosave('agent-edit');clearTimeout(agT);agT=setTimeout(()=>autosave('agent'),1e4)}); // leased: rebase at checkin, not per write
-  es.addEventListener('error',()=>UPD&&UPD.lost());es.addEventListener('open',()=>UPD&&UPD.back());
+  listen();
   if(UPD&&!VQ.matches){$('versionrow').hidden=false;$('versionrow').querySelector('span').textContent='decklet '+ENGINE;UPD.seen()}
-  es.addEventListener('lease',e=>{let l;try{l=JSON.parse(e.data)}catch{return}setLease(l)});setInterval(()=>{if(unsynced)beat()},2e4);
+  setInterval(()=>{if(unsynced)beat()},2e4);
   if(unsynced||HOST.stale||HOST.force)writeBack();else{fileAt=new Date();autosave('ok')}},err=>console.warn('decklet: no host answered; saving as a plain file',err));
 
 // self-check — model round-trips through JSON and renderer draws every element (+ master rows + counter)

@@ -35,6 +35,7 @@ export async function updateCheck({installed, fetchText = curl, cacheFile = defa
     return version;
   }});
   await check.refresh();
+  if (source === 'cache' && !(now - (check.status()?.checkedAt ?? 0) < 864e5)) await check.refresh(true);
   const s = source === 'unavailable' ? null : check.status();
   return {installed, available: s?.latest ?? null, noticeRequired: !!s?.behind, source: s ? source : 'unavailable', checkedAt: new Date(s?.checkedAt ?? now).toISOString()};
 }
