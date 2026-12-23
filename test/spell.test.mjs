@@ -28,6 +28,15 @@ test('spell: the tokeniser skips what a dictionary cannot judge — short, shout
   assert.deepEqual(flags(model(), correct), ['fotter', 'linkd', 'renewls'], 'tags and entities are stripped; the result is sorted, lowercase, unique');
   assert.deepEqual(flags({...model(), spell: {ignore: ['Fotter']}}, correct), ['linkd', 'renewls'], 'the ignore list is case-blind');
 });
+test('spell: a company in deck.entities is a known word: its name, its aliases and the possessive pass, a typo still flags (#159)', () => {
+  const slides = [{els: [{x: 60, y: 80, w: 800, role: 'Body', text: "Zyntora, Qwibblet and Fynnex's plan for the renewls"}]}];
+  const entities = [['Zyntora Robotics', 'Qwibblet'], 'Fynnex'];
+  assert.deepEqual(flags({slides}, correct), ["fynnex's", 'qwibblet', 'renewls', 'zyntora'], 'a name the deck does not list flags');
+  assert.deepEqual(flags({slides, entities}, correct), ['renewls'], 'a listed name is known, the typo is not');
+  assert.deepEqual(flags({slides, entities, spell: {ignore: ['renewls']}}, correct), [], 'spell.ignore adds to the names');
+  const {html} = create({w: 960, h: 540, title: 'names', slides, entities}, {spell: correct});
+  assert.deepEqual(Object.keys(JSON.parse(html.match(/\/\*SPELL\*\/([\s\S]*?)\/\*\/SPELL\*\//)[1])), ['renewls'], 'the deck carries only the typo');
+});
 // #158: an accented word is one token. "Systèmes" split at the è and flagged "syst"; the editor highlighted half a word.
 test('spell: accented words stay whole — the build tokeniser and the editor matcher are one regex', () => {
   const m = {slides: [{els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Dassault Systèmes, Škoda and the café naïve plan'}]}]};

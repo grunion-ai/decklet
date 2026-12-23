@@ -141,7 +141,7 @@ Top level:
 | `format` | enum | `slides` | `"carousel"` |
 | `page` | `letter`\|`a4` | from format | set by create |
 | `title` | string | `decklet` | `"Q3 update"` — tab title + `⤓`/`⌘S` filename; `--title` overwrites it |
-| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag (a name); case-blind; the editor's Ignore appends here |
+| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag; names in `entities` pass already; case-blind; the editor's Ignore appends here |
 | `counter` | `0` | on | `0` draws no page counter anywhere — canvas, print, PDF. For a letter or a one-page document, where `1 / 1` is noise |
 | `lang` | BCP 47 tag | `en` | `"de"` — the dictionary the browser's spellcheck uses on the canvas; optional |
 | `id` | string | content hash, by create | the deck's identity: the browser's storage namespace, kept across versions by `--from` |
