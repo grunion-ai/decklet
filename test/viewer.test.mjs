@@ -231,3 +231,38 @@ live('view-only: export and verify still read the slides of a view-only deck', a
   const report = execFileSync(process.execPath, [bin('verify'), f, '--out', out], {encoding: 'utf8', stdio: 'pipe', timeout: 9e4});
   assert.match(report, /VERIFY PASS/);
 });
+
+const moving = () => ({w: 960, h: 540, title: 'moving', slides: NAMES.slice(0, 3).map(t => ({els: [{x: 60, y: 80, w: 800, role: 'H1', text: t}, {x: 60, y: 300, w: 300, h: 80, bg: 'var(--accent)', anim: 'fade'}]}))});
+const bar = (p, n) => p.evaluate(n => { const d = vstrip.children[n].querySelector('.el.fade'), c = d && getComputedStyle(d); return d ? [c.animationName, c.animationPlayState, +c.opacity] : null; }, n);
+const MOTION = [['a view-only deck with a mouse', 'chromium', {viewport: {width: 1280, height: 800}}, true], ['a phone', 'chromium', pw && pw.devices['Pixel 7'], false], ['an iPhone', 'webkit', pw && pw.devices['iPhone 14'], false]].filter(([, e]) => projects([e]).length);
+
+for (const [label, eng, ctx, viewOnly] of MOTION) live(`viewer motion (${label}): a slide's animated rows enter when the slide is entered, and again on the way back`, async () => {
+  const {b, p} = await open(eng, ctx, {...moving(), ...(viewOnly ? {viewOnly: true} : {})}, 'motion.html');
+  try {
+    await p.waitForTimeout(900);
+    assert.deepEqual(await bar(p, 0), ['fade', 'running', 1], 'slide 1 has played its entrance');
+    assert.deepEqual(await bar(p, 1), ['fade', 'paused', 0], 'slide 2 waits at its first frame');
+    const started = n => p.evaluate(n => document.getAnimations().some(a => vstrip.children[n].contains(a.effect.target) && a.animationName === 'fade' && a.playState === 'running'), n);
+    await p.evaluate(() => nav(1));
+    assert.equal(await started(1), true, 'entering slide 2 starts its entrance');
+    await p.waitForTimeout(1300);
+    assert.deepEqual(await bar(p, 1), ['fade', 'running', 1], 'slide 2 has played its entrance');
+    assert.deepEqual(await bar(p, 0), ['fade', 'paused', 0], 'slide 1 is back at its first frame once it is off screen');
+    await p.evaluate(() => nav(-1));
+    assert.equal(await started(0), true, 'going back replays slide 1');
+    await p.waitForTimeout(1300);
+    assert.deepEqual(await bar(p, 0), ['fade', 'running', 1]);
+    await p.evaluate(() => vslides.click());
+    assert.equal(await p.evaluate(() => [...vgrid.querySelectorAll('.el')].every(d => getComputedStyle(d).animationName === 'none')), true, 'thumbnails stay still');
+    assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+if (projects(['chromium']).length) live('viewer motion: reduced motion shows every row at once', async () => {
+  const {b, p} = await open('chromium', {viewport: {width: 1280, height: 800}, reducedMotion: 'reduce'}, {...moving(), viewOnly: true}, 'still.html');
+  try {
+    assert.deepEqual(await bar(p, 0), ['none', 'running', 1]);
+    assert.deepEqual(await bar(p, 1), ['none', 'paused', 1], 'a waiting slide hides nothing');
+    assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});

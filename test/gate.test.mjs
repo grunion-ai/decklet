@@ -232,10 +232,14 @@ test('motion: rise · fade · pop · wipe are the whole vocabulary; unknown anim
     'print (beforeprint)': tpl.slice(tpl.indexOf("addEventListener('beforeprint'"), tpl.indexOf('\n', tpl.indexOf("addEventListener('beforeprint'"))),
     'contact sheet (sheetRender)': tpl.slice(tpl.indexOf('function sheetRender('), tpl.indexOf('function sheetKey(')),
     'PDF rasteriser (exportPdf)': tpl.slice(tpl.indexOf('async function exportPdf('), tpl.indexOf('const SPELLSET=')),
-    'touch viewer (vdraw)': tpl.slice(tpl.indexOf('const vdraw='), tpl.indexOf('\n', tpl.indexOf('const vdraw='))),
   };
   for (const [name, src] of Object.entries(settled)) assert.equal((src.match(/drawEls\([^)]*,false\)/g) || []).length, 1, name + ' draws un-animated, once');
   assert.equal((tpl.match(/drawEls\([^)]*,false\)/g) || []).length, Object.keys(settled).length, 'an un-animated drawEls site outside the named set: add it to `settled`');
+  assert.match(tpl, /const vdraw=\(s,n,a=false\)=>/, 'the viewer draws still unless asked');
+  assert.equal((tpl.match(/vdraw\(s,n,true\)/g) || []).length, 1, 'only a strip page is drawn with its entrance');
+  assert.equal((tpl.match(/vdraw\(deck\.slides\[n\],n,true\)/g) || []).length, 1, 'and redrawn with it once it is off screen');
+  assert.match(tpl, /b\.append\(vdraw\(s,n\),l\)/, 'a viewer thumbnail is drawn still');
+  assert.match(tpl, /#vstrip \.vpage:not\(\.on\) \.el\{animation-play-state:paused\}/, 'a waiting strip page holds its first frame');
   assert.match(read('bin/verify.mjs'), /\.el\{animation:none!important\}/, 'parity measures the settled frame');
 });
 

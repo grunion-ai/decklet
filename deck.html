@@ -69,6 +69,7 @@ body.present .el a.lk{pointer-events:auto}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:scale(.92)}}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}}
+#vstrip .vpage:not(.on) .el{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.el.rise,.el.fade,.el.pop,.el.wipe{animation:none}}
 .el.selected{outline:2px solid var(--sel);outline-offset:2px}
 /* marquee = selection chrome too: the drag window render() paints while a band is being pulled; never in present/print */
@@ -959,8 +960,9 @@ function drawEls(s,root,animate){
 let lastAnim=-1; // anim replays on slide ENTRY only — drag/select re-renders of the same slide must not restagger
 const present=()=>document.body.classList.contains('present');
 const VQ=matchMedia(deck.viewOnly&&!self.deckletTool?'all':'(pointer:coarse)'),viewer=$('viewer'),vstrip=$('vstrip'),vtrack=$('vtrack'),vthumbs=$('vthumbs'),vgrid=$('vgrid'),vmenu=$('vmenu'),vslides=$('vslides'),vexport=$('vexport');
-let vpages=new WeakMap(),vgo=null,vfast=true,vT=0;
-const vdraw=(s,n)=>{const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);return cv};
+let vpages=new WeakMap(),vgo=null,vfast=true,vT=0,von=null;const vstale=new Set();
+const vdraw=(s,n,a=false)=>{const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,a);num(cv,n+1);return cv};
+const vrewind=()=>{for(const p of vstale){const n=[...vstrip.children].indexOf(p);if(p!==von&&n>=0)p.firstChild.replaceChildren(vdraw(deck.slides[n],n,true))}vstale.clear()};
 const vnear=()=>Math.round(vstrip.scrollLeft/(vstrip.clientWidth||1));
 const vmenuUi=on=>{vmenu.hidden=!on;vexport.setAttribute('aria-expanded',on)};
 function vlayout(){
@@ -980,13 +982,14 @@ function vsync(){
   const on=VQ.matches;document.body.classList.toggle('viewer',on);viewer.hidden=!on;
   if(!on||present())return;
   vlayout();
-  const pages=deck.slides.map((s,n)=>{let p=vpages.get(s);if(!p){p=document.createElement('div');p.className='vpage';const f=document.createElement('div');f.className='vfit';f.append(vdraw(s,n));p.append(f);vpages.set(s,p)}return p});
+  const pages=deck.slides.map((s,n)=>{let p=vpages.get(s);if(!p){p=document.createElement('div');p.className='vpage';const f=document.createElement('div');f.className='vfit';f.append(vdraw(s,n,true));p.append(f);vpages.set(s,p)}return p});
   if(pages.length!==vstrip.children.length||pages.some((p,n)=>vstrip.children[n]!==p)){vstrip.replaceChildren(...pages);vfast=true}
   vdots(i);
+  if(pages[i]!==von){if(von)vstale.add(von);von=pages[i];vstale.delete(von);for(const p of pages)p.classList.toggle('on',p===von)}
   if(vnear()!==i){const smooth=!vfast&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&Math.abs(vnear()-i)===1;vgo=i;vstrip.scrollTo({left:i*vstrip.clientWidth,behavior:smooth?'smooth':'auto'})}
   vfast=false;
 }
-vstrip.addEventListener('scroll',()=>{vdots(vnear());clearTimeout(vT);vT=setTimeout(()=>{if(vgo!==null&&vnear()!==vgo)return;vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}},120)},{passive:true});
+vstrip.addEventListener('scroll',()=>{vdots(vnear());clearTimeout(vT);vT=setTimeout(()=>{if(vgo!==null&&vnear()!==vgo)return;vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}vrewind()},120)},{passive:true});
 vstrip.addEventListener('pointerdown',()=>{vfast=vgo!==null;vgo=null});
 vstrip.addEventListener('click',e=>{if(e.target.closest('a[href]'))return;const r=vstrip.getBoundingClientRect(),f=(e.clientX-r.left)/r.width,d=f<.2?-1:f<.8?0:1;if(d&&deck.slides[i+d])nav(d)});
 vslides.prepend($('grid-btn').firstElementChild.cloneNode(true));vexport.prepend($('pdf').firstElementChild.cloneNode(true));
@@ -997,7 +1000,7 @@ vexport.onclick=e=>{e.stopPropagation();vmenuUi(vmenu.hidden)};
 $('vhtml').onclick=()=>{vmenuUi(false);saveCopy()};
 $('vpdf').onclick=()=>{vmenuUi(false);$('pdf').onclick()};
 addEventListener('click',e=>{if(!vmenu.hidden&&!e.target.closest('#vmenu'))vmenuUi(false)});
-VQ.addEventListener('change',()=>{vpages=new WeakMap();vstrip.replaceChildren();vthumbs.hidden=true;vslides.setAttribute('aria-pressed',false);fit();render()});
+VQ.addEventListener('change',()=>{vpages=new WeakMap();von=null;vstale.clear();vstrip.replaceChildren();vthumbs.hidden=true;vslides.setAttribute('aria-pressed',false);fit();render()});
 addEventListener('resize',()=>{if(!viewer.hidden&&!present()){vlayout();vstrip.scrollLeft=i*vstrip.clientWidth}});
 function render(){
   i=Math.max(0,Math.min(deck.slides.length-1,i));
