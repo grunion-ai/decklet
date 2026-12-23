@@ -221,6 +221,33 @@ for (const eng of projects(['chromium', 'webkit']).map(p => p.name ?? p)) live(`
   } finally { await b.close(); }
 });
 
+for (const eng of projects(['chromium', 'webkit']).map(p => p.name ?? p)) live(`view-only (${eng}): a downloaded copy opens like the original, with one set of controls and nothing drawn in the file`, async () => {
+  const {b, p} = await open(eng, {viewport: {width: 1280, height: 800}}, {...model(4), viewOnly: true}, 'copy-source.html');
+  try {
+    const state = q => q.evaluate(() => ({icons: ['vslides', 'vexport'].map(id => document.getElementById(id).querySelectorAll('svg').length), pages: vstrip.children.length, dots: vtrack.children.length, thumbs: vgrid.children.length, sheet: vthumbs.hidden, menu: vmenu.hidden, pressed: vslides.getAttribute('aria-pressed'), expanded: vexport.getAttribute('aria-expanded')}));
+    const first = await state(p);
+    assert.deepEqual(first.icons, [1, 1]);
+    await p.click('#vslides'); await p.waitForTimeout(150); await p.click('#vexport');
+    const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 20000}), p.click('#vhtml')]);
+    const copy = path.join(tmp, eng + '-copy.html'); await dl.saveAs(copy);
+    const markup = fs.readFileSync(copy, 'utf8').match(/<div id="viewer"[\s\S]*?<div id="tb"/)[0];
+    assert.equal(markup.replace(/ hidden=""/g, ' hidden'), tpl.match(/<div id="viewer"[\s\S]*?<div id="tb"/)[0], 'the viewer markup is saved as the template has it');
+    await p.goto(pathToFileURL(copy).href); await p.waitForTimeout(250);
+    assert.deepEqual(await state(p), first, 'the copy opens in the same state');
+    assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+for (const eng of projects(['chromium', 'webkit']).map(p => p.name ?? p)) live(`view-only (${eng}): a thumbnail lays its text out as the slide does`, async () => {
+  const {b, p} = await open(eng, {viewport: {width: 1280, height: 800}}, {...model(4), viewOnly: true}, 'thumb-text.html');
+  try {
+    await p.click('#vslides'); await p.waitForTimeout(150);
+    const styles = root => p.evaluate(root => { const c = getComputedStyle(document.querySelector(root + ' .cv')); return ['textAlign', 'color', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'textTransform'].map(k => [k, c[k]]); }, root);
+    assert.deepEqual(await styles('#vgrid button'), await styles('#vstrip .vpage'));
+    assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
 live('view-only: export and verify still read the slides of a view-only deck', async () => {
   const {execFileSync} = await import('node:child_process');
   const bin = n => fileURLToPath(new URL(`../bin/${n}.mjs`, import.meta.url));
