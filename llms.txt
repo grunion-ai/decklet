@@ -14,6 +14,7 @@ PDF: the ⤓ button writes a true slide-sized PDF inside the file (foreignObject
 
 ## Files
 - SKILL.md: the agent authoring skill — a START HERE routing block, then inputs, process, model + style contracts, layouts, templates, density, graphics, verification thresholds, anti-patterns (~7,000 words, the authoring path only)
+- docs/design.md: fifteen design rules for any topic (frame, pictures, words, rounds of notes), the 40px frame as a model, and the look lines verify prints; read before the slide plan
 - docs/building.md: the recommended build loop — a coverage manifest written before the model, then a mandatory second pass over the verify PNGs (tick the manifest, then shape / facts / chrome); the shape rules, the number-tracing rule and the polish rules a parity study found
 - docs/editor.md: what the deck file does once a human opens it — the HUD manifest and every control, the contact sheet, presenting, both PDF routes, persistence (File System Access, Safari, the amber dot), versions, revising an edited deck, motion, the bug door
 - docs/status.md: the fourteen status templates — lamp states, status tokens, lists that shrink, footer overrides, and the project, program and system readings
@@ -37,6 +38,7 @@ PDF: the ⤓ button writes a true slide-sized PDF inside the file (foreignObject
 - bin/create.mjs: model (+style) -> deck.html with format presets
 - bin/finalize.mjs: validate --strict (with the style) -> create (same style) -> verify --strict, stopping at the first failing stage; writes <deck stem>.finalize.json {engine, model, style, deck (path + sha256), stages [{stage, status pass|fail|skipped|not-run, errors, warnings, ms}], ok}; exit 0 only when every stage passed; the CLI adds update {installed, available, noticeRequired, source} from package.json on main, cached a day, off with DECKLET_NO_UPDATE_CHECK=1; --check deck.html exits 0 only when that receipt passed and still matches the file's sha256
 - bin/verify.mjs (--slides id,n scopes parity and AE to the named slides between repairs; --json prints coded diagnostics, parity/ ae/ deck/ families, also in results.json): self-containment + contract + layout parity (always) + AE vs refs (optional); writes results.json
+- lib/look.mjs: the design advice verify and finalize print as look lines (small type, sizes, boxes, dead space, long text, side stripes, still text on motion) and the since lines of --before; pure functions plus readSlides, which runs in the page
 - bin/pdf.mjs: deck.html -> vector PDF via Chromium print engine + px @page (one slide per page, text stays text, hrefs are /Link annotations, HUD hidden by the deck's @media print); gates pages/ratio/HUD/links, exit 1 on failure. The ONLY way an agent makes a PDF — never screenshots stitched by ImageMagick
 - bin/edits.mjs: prints the human edit log a deck file carries (read before revising)
 - bin/assets.mjs: decklet-assets CLI; lib/assets.mjs holds its pure half (slug, SVG bbox fit, plate detection, PNG decode, ranking, manifest)
