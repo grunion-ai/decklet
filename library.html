@@ -1508,7 +1508,7 @@ async function exportPdf(){
     // correctly (token colours resolve there); redrawn alone it lost var(--accent) and its rotation — so connectors stay in layer (a).
     const cb=cv.getBoundingClientRect(),media=[...cv.querySelectorAll('.el')].filter(d=>d.querySelector('img,svg')&&!d.dataset.seg&&!d.dataset.cur).map(d=>{
       const e=d.querySelector('img,svg'),b=e.getBoundingClientRect(),cs=getComputedStyle(d);
-      return{el:d,pic:e,x:b.left-cb.left,y:b.top-cb.top,w:b.width,h:b.height,op:+cs.opacity,radius:parseFloat(cs.borderRadius)||0,color:cs.color,src:e.tagName==='IMG'?e.getAttribute('src'):null,svg:e.tagName==='IMG'?null:e,fit:e.tagName==='IMG'?e.style.objectFit:null,pos:e.tagName==='IMG'?e.style.objectPosition:null};
+      return{el:d,pic:e,x:b.left-cb.left,y:b.top-cb.top,w:b.width,h:b.height,op:+cs.opacity,radius:parseFloat(cs.borderRadius)||0,color:cs.color,src:e.tagName==='IMG'?e.getAttribute('src'):null,svg:e.tagName==='IMG'?null:e,fit:e.tagName==='IMG'?e.style.objectFit:null,pos:e.tagName==='IMG'?e.style.objectPosition:null,vars:e.tagName==='IMG'?[]:[...new Set([...e.outerHTML.matchAll(/var\(\s*(--[\w-]+)/g)].map(a=>a[1]))].map(v=>[v,cs.getPropertyValue(v)])};
     });
     // links, in page order: a row overlay (a.lk) is one rect; an inline mark can wrap across lines, so take each of its client rects
     for(const a of cv.querySelectorAll('a[href]')){const u=href(a.getAttribute('href'));if(!u||u[0]==='#')continue; // in-deck targets get no /URI annotation
@@ -1517,7 +1517,7 @@ async function exportPdf(){
     media.forEach(m=>(m.el.dataset.logo?m.pic:m.el).style.visibility='hidden');
     const isMedia=new Set(media.map(m=>m.el)),placed=[],pass=new Map(),hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
     for(const d of cv.querySelectorAll(':scope>.el')){const r=d.getBoundingClientRect(),m=isMedia.has(d);let k=0;
-      for(const q of placed)if(hit(r,q.r))k=Math.max(k,q.m&&!m?q.k+1:q.k);
+      for(const q of placed)if(hit(r,q.r))k=Math.max(k,q.m&&(!m||d.dataset.logo)?q.k+1:q.k);
       placed.push({r,m,k});pass.set(d,k)}
     const K=Math.max(0,...pass.values()),extras=[...cv.children].filter(d=>!pass.has(d)),pagebg=getComputedStyle(cv).backgroundColor,frames=[];
     for(let i=0;i<=K;i++){
@@ -1533,7 +1533,7 @@ async function exportPdf(){
     for(const m of media.filter(m=>(pass.get(m.el)??0)===i)){
       let pic;
       if(m.src){pic=new Image();pic.src=m.src;await pic.decode()}
-      else{const x=m.svg.cloneNode(true);x.setAttribute('xmlns','http://www.w3.org/2000/svg');const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=SETTLED;x.prepend(st);x.setAttribute('width',m.w);x.setAttribute('height',m.h);x.style.color=m.color;if(!x.getAttribute('viewBox')&&x.getAttribute('width'))x.setAttribute('preserveAspectRatio','none');
+      else{const x=m.svg.cloneNode(true);x.setAttribute('xmlns','http://www.w3.org/2000/svg');const st=document.createElementNS('http://www.w3.org/2000/svg','style');st.textContent=SETTLED;x.prepend(st);x.setAttribute('width',m.w);x.setAttribute('height',m.h);x.style.color=m.color;for(const [k,v] of m.vars)x.style.setProperty(k,v);if(!x.getAttribute('viewBox')&&x.getAttribute('width'))x.setAttribute('preserveAspectRatio','none');
         pic=await load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(x)))}
       g.save();g.globalAlpha=m.op;g.beginPath();if(m.radius&&g.roundRect)g.roundRect(m.x*S,m.y*S,m.w*S,m.h*S,m.radius*S);else g.rect(m.x*S,m.y*S,m.w*S,m.h*S);g.clip();
       // object-fit: contain (default) and cover scale by the ratio and place by object-position (defaults 50% 50%); fill stretches
