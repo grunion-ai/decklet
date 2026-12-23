@@ -83,10 +83,13 @@ the JSON.
 it). No invented specifics: no "fourth straight quarter", no "GAAP basis", no figure the brief does not give. Edges in
 a figure point the way the brief says, with the brief's labels. Every must-include is present.
 
+*Design* — every `look` line `verify` printed is fixed, and each slide keeps the fifteen rules of
+[design.md](design.md), the ones no line can measure included.
+
 *Chrome and copy* —
 
-- No slide at reading density leaves its **lower 40% empty**. Deepen the tiles, bind the note or source slot, or move
-  content down.
+- No slide at reading density leaves its **lower 40% empty**. Make the drawing bigger until 30 to 50 px are left above
+  the footer; never add words to fill the space.
 - No slide at speaker density carries a paragraph.
 - Cover, footer and supertitle do not say the same thing three times.
 - **No orphaned last word.** A label ending on a lone "it." or "overnight." gets rewritten to fit its line; a title
