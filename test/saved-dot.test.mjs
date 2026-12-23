@@ -83,9 +83,27 @@ for (const bn of projects()) live(`save (${bn}): on a hosted deck a press writes
     await p.click('#autosave'); await p.waitForTimeout(500);
     assert.deepEqual(files, [], 'no press downloads a copy while the host answers');
     s.child.kill('SIGTERM'); await gone;
+    await p.click('#autosave'); await p.waitForTimeout(400);
+    assert.deepEqual(files, [], 'the host is gone and nothing is waiting: the file has every edit, so nothing downloads');
     await edit(p, 'Offline');
+    await p.waitForFunction(() => /⌘S downloads a copy$/.test(document.getElementById('autosave').getAttribute('aria-label')), null, {timeout: 5000});
     const [d] = await Promise.all([p.waitForEvent('download', {timeout: 8000}), p.click('#autosave')]);
     assert.match(d.suggestedFilename(), /^dot[ _]\d{4}-\d\d-\d\d[ _]\d\d-\d\d-\d\d\.html$/, 'the edit still has a way out, named with its date and time');
+  }, {timeout: 60000}); } finally { s.child.kill('SIGTERM'); await gone; }
+});
+
+for (const bn of projects()) live(`save (${bn}): a quick press keeps the host's label where storage is refused, and a host that never answers leaves a copy (#84)`, async () => {
+  const dir = path.join(tmp, 'hang-' + bn); fs.mkdirSync(dir); const f = path.join(dir, 'deck.html'); fs.writeFileSync(f, create(model()).html);
+  const s = await start(f), gone = new Promise(r => s.child.on('exit', r));
+  try { await withProject(pw, bn, async ({context}) => {
+    const ctx = await context(); await ctx.addInitScript(refuse); const p = await ctx.newPage();
+    await p.goto(s.origin + '/'); await p.waitForFunction(() => document.getElementById('autosave').dataset.saved === 'file', null, {timeout: 4000});
+    await edit(p, 'Quick'); await p.evaluate(() => saveFile()); await p.waitForTimeout(600);
+    assert.match(await p.getAttribute('#autosave', 'aria-label'), /^Saved to deck\.html/, 'the label timer of the edit does not overwrite the save');
+    await p.route('**/__decklet/file', () => {});
+    await edit(p, 'Held');
+    const [d] = await Promise.all([p.waitForEvent('download', {timeout: 12000}), p.click('#autosave')]);
+    assert.match(d.suggestedFilename(), /^dot/, 'the edit has a way out while the host hangs');
   }, {timeout: 60000}); } finally { s.child.kill('SIGTERM'); await gone; }
 });
 
