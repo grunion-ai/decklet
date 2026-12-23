@@ -26,14 +26,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import {execFile} from 'node:child_process';
 import {randomBytes, timingSafeEqual} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
 import {blockOf, splice} from '../lib/edits.mjs';
 import {engineOf} from '../lib/bug.mjs';
 import {newer} from '../lib/update/check.mjs';
-import {engineVersion, renew} from '../lib/update/engine.mjs';
+import {engineVersion} from '../lib/update/engine.mjs';
 import {isMain} from '../lib/is-main.mjs';
 import {Worker} from 'node:worker_threads';
 
+const ENGINE = fileURLToPath(new URL('../lib/update/engine.mjs', import.meta.url));
+const renewed = async file => (await promisify(execFile)(process.execPath, [ENGINE, file], {maxBuffer: Infinity, timeout: 60000})).stdout;
 const hostFile = file => path.join(path.dirname(path.resolve(file)), '.decklet-host.json');
 
 const SPELL_WORDS = 500, SPELL_LEN = 64;
@@ -54,7 +59,7 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
   const meta = `<meta name="decklet-host" content="${token}">`;
   const read = () => fs.readFileSync(file, 'utf8');
   const revOf = html => { try { return blockOf(html, 'DECK').rev || ''; } catch { return ''; } };
-  const authed = t => typeof t === 'string' && t.length === token.length && timingSafeEqual(Buffer.from(t), Buffer.from(token));
+  const authed = t => { const a = Buffer.from(String(t ?? '')), b = Buffer.from(token); return a.length === b.length && timingSafeEqual(a, b); };
   const send = (res, code, body, type = 'application/json') => { res.writeHead(code, {'content-type': type, 'cache-control': 'no-store'}); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
   const started = engineVersion(), engine = () => { try { return engineVersion(); } catch { return started; } };
   const land = (next, cur, rev) => {
@@ -62,9 +67,10 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
     fs.mkdirSync(hist, {recursive: true}); fs.writeFileSync(path.join(hist, `${rev || 'norev'}-${Date.now()}.html`), cur);
     fs.writeFileSync(tmp, next); last = next; fs.renameSync(tmp, file);
   };
-  const clients = new Set();
-  const emit = (ev, data) => { const m = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const c of clients) c.write(m); };
-  const body = (req, done) => { const c = []; req.on('data', x => c.push(x)); req.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(c).toString('utf8')); } catch {} done(b && typeof b === 'object' ? b : null); }); };
+  const fail = (res, err) => { console.error(`decklet: ${err.message}`); if (!res.headersSent) send(res, 500, {ok: false}); };
+  const clients = new Map();
+  const emit = (ev, data, but) => { const m = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const [c, page] of clients) if (!but || page !== but) c.write(m); };
+  const body = (req, res, done) => { const c = []; req.on('data', x => c.push(x)); req.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(c).toString('utf8')); } catch {} (async () => done(b && typeof b === 'object' ? b : null))().catch(err => fail(res, err)); }); };
   let last = read(); // the file as last seen: our own PUT sets it, so the watcher stays quiet about that write
   // the lease: who holds the deck and until when, plus the rev at checkout (a release announces a file that moved under it)
   let lease = null, leaseT = null;
@@ -85,7 +91,22 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
     }
     const id = ++seq; waits.set(id, ok); wk.postMessage({id, lang, deck, had});
   });
-  const server = http.createServer((req, res) => {
+  async function update(req, res) {
+    for (let n = 0; n < 3; n++) {
+      const cur = read(), rev = revOf(cur);
+      if (lease) return send(res, 423, {ok: false, lease: pub()});
+      if (req.headers['if-match'] !== rev) return send(res, 412, {ok: false, rev});
+      if (!newer(engineOf(cur) ?? '0.0.0', engine())) return send(res, 200, {ok: true, rev, engine: engine()});
+      let next;
+      try { next = await renewed(file); } catch (err) {
+        console.error(`update failed: ${err.stderr || err.message}`);
+        return send(res, 500, {ok: false, reason: err.code === 3 ? 'This deck can’t be updated in place. Nothing was changed.' : 'decklet’s files moved. Restart the deck server.'});
+      }
+      if (!lease && read() === cur) { land(next, cur, rev); return send(res, 200, {ok: true, rev, engine: engine()}); }
+    }
+    send(res, 500, {ok: false, reason: 'The deck kept changing. Nothing was updated.'});
+  }
+  const route = (req, res) => {
     const u = new URL(req.url, 'http://x'), p = server.address().port;
     if (req.headers.host !== `127.0.0.1:${p}` && req.headers.host !== `localhost:${p}`) return send(res, 421, {ok: false});
     if (req.method === 'GET' && u.pathname === '/') { const h = read(); const at = h.search(/<head[^>]*>/i); return send(res, 200, at < 0 ? meta + h : h.replace(/<head[^>]*>/i, m => m + meta), 'text/html; charset=utf-8'); }
@@ -93,16 +114,16 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
       if (!authed(u.searchParams.get('t'))) return send(res, 403, {ok: false});
       res.writeHead(200, {'content-type': 'text/event-stream', 'cache-control': 'no-store'}); res.write(': decklet\n\n');
       if (lease) res.write(`event: lease\ndata: ${JSON.stringify(pub())}\n\n`);
-      clients.add(res); req.on('close', () => clients.delete(res)); return;
+      clients.set(res, u.searchParams.get('p') || ''); req.on('close', () => clients.delete(res)); return;
     }
     if (!u.pathname.startsWith('/__decklet')) return send(res, 404, 'not found', 'text/plain');
     if (!authed(req.headers['x-decklet-token'])) return send(res, 403, {ok: false});
     if (req.method === 'GET' && u.pathname === '/__decklet') return send(res, 200, {ok: true, rev: revOf(read()), name, engine: engine()});
-    if (req.method === 'POST' && u.pathname === '/__decklet/heartbeat') return body(req, b => {
+    if (req.method === 'POST' && u.pathname === '/__decklet/heartbeat') return body(req, res, b => {
       if (!b || !Number.isInteger(b.pending) || b.pending < 0) return send(res, 400, {ok: false});
       human.pending = b.pending; if (b.pending) human.at = Date.now(); send(res, 200, {ok: true});
     });
-    if (req.method === 'POST' && u.pathname === '/__decklet/checkout') return body(req, b => {
+    if (req.method === 'POST' && u.pathname === '/__decklet/checkout') return body(req, res, b => {
       const by = b && (b.by == null ? 'agent' : b.by), ttl = b && (b.ttl == null ? 900 : b.ttl);
       if (typeof by !== 'string' || !by.trim() || by.length > 60 || typeof ttl !== 'number' || !(ttl > 0) || ttl > 86400) return send(res, 400, {ok: false});
       if (lease && lease.by !== by.trim()) return send(res, 409, {ok: false, lease: pub()});
@@ -112,7 +133,7 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
       clearTimeout(leaseT); leaseT = setTimeout(release, ttl * 1000);
       emit('lease', pub()); send(res, 200, {ok: true, lease: pub()});
     });
-    if (req.method === 'POST' && u.pathname === '/__decklet/spell') return body(req, async b => {
+    if (req.method === 'POST' && u.pathname === '/__decklet/spell') return body(req, res, async b => {
       const w = b && b.words;
       if (!Array.isArray(w) || w.length > SPELL_WORDS || !w.every(x => typeof x === 'string' && x.length <= SPELL_LEN)) return send(res, 400, {ok: false});
       let d; try { d = blockOf(read(), 'DECK'); } catch { d = {}; }
@@ -120,15 +141,9 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
       send(res, ...(flags ? [200, {ok: true, flags}] : [503, {ok: false, reason: 'no dictionary'}]));
     });
     if (req.method === 'POST' && u.pathname === '/__decklet/checkin') { release(); return send(res, 200, {ok: true, lease: null}); }
-    if (req.method === 'POST' && u.pathname === '/__decklet/update') {
-      const cur = read(), rev = revOf(cur);
-      if (lease) return send(res, 423, {ok: false, lease: pub()});
-      if (req.headers['if-match'] !== rev) return send(res, 412, {ok: false, rev});
-      try { if (newer(engineOf(cur) ?? '0.0.0', engine())) land(renew(cur), cur, rev); } catch (err) { console.error(`update failed: ${err.message}`); return send(res, 500, {ok: false}); }
-      return send(res, 200, {ok: true, rev, engine: engine()});
-    }
+    if (req.method === 'POST' && u.pathname === '/__decklet/update') return update(req, res).catch(err => fail(res, err));
     if (req.method !== 'PUT' || u.pathname !== '/__decklet/file') return send(res, 404, {ok: false});
-    body(req, async b => {
+    body(req, res, async b => {
       const lang = b && b.model && typeof b.model === 'object' && (b.model.lang || 'en');
       let sp, had; // the file's own suggestions go along, so a word it already carries costs no suggest()
       if (lang && ready.has(lang)) { try { had = blockOf(read(), 'SPELL', {}); } catch {} sp = await spellOf(lang, b.model, Array.isArray(had) ? null : had) || undefined; }
@@ -138,10 +153,13 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
       if (lease) return send(res, 423, {ok: false, lease: pub()}); // checked out: the page's journal keeps the edit for checkin
       const next = splice(cur, b.model, b.log, sp);
       land(next, cur, rev);
+      const page = req.headers['x-decklet-page'];
+      if ([...clients.values()].some(p => !page || p !== page)) emit('saved', {model: JSON.stringify(b.model), log: JSON.stringify(b.log)}, page);
       human.pending = 0; human.at = Date.now(); // the PUT carries every entry the page had: acknowledged
       send(res, 200, {ok: true, rev: revOf(next)});
     });
-  });
+  };
+  const server = http.createServer((req, res) => { try { route(req, res); } catch (err) { fail(res, err); } });
   // watch the directory, not the file: a rename over the deck (ours, an editor's, create's) ends a watch on the old inode
   let t = null;
   const watcher = fs.watch(dir, (ev, f) => {
@@ -152,9 +170,9 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
       emit('changed', {rev: revOf(h)});
     }, 100);
   });
-  const beat = setInterval(() => { for (const c of clients) c.write(': \n\n'); }, 15000); // proxies and sleeping laptops drop a silent stream
+  const beat = setInterval(() => { for (const c of clients.keys()) c.write(': \n\n'); }, 15000); // proxies and sleeping laptops drop a silent stream
   const unlink = () => { try { if (JSON.parse(fs.readFileSync(hf, 'utf8')).token === token) fs.unlinkSync(hf); } catch {} };
-  const close = () => new Promise(r => { if (wk) wk.terminate(); clearInterval(beat); clearTimeout(t); clearTimeout(leaseT); watcher.close(); unlink(); for (const c of clients) c.end(); server.close(() => r()); server.closeAllConnections(); });
+  const close = () => new Promise(r => { if (wk) wk.terminate(); clearInterval(beat); clearTimeout(t); clearTimeout(leaseT); watcher.close(); unlink(); for (const c of clients.keys()) c.end(); server.close(() => r()); server.closeAllConnections(); });
   return new Promise((ok, no) => { server.once('error', no); server.listen(port, '127.0.0.1', () => {
     const p = server.address().port;
     fs.writeFileSync(hf, JSON.stringify({port: p, token, pid: process.pid}), {mode: 0o600}); fs.chmodSync(hf, 0o600); // chmod: an old file keeps its mode through writeFileSync
