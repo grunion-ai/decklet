@@ -49,7 +49,7 @@ export async function toPdf(file, out = file.replace(/\.html?$/, '') + '.pdf') {
     await p.evaluate(() => dispatchEvent(new Event('beforeprint')));
     const hud = await p.evaluate(() => getComputedStyle(document.getElementById('hud')).display);
     const built = await p.evaluate(() => document.querySelectorAll('#print .pg').length);
-    const running = await p.evaluate(() => { const pr = document.getElementById('print'); return document.getAnimations().filter(a => pr.contains(a.effect && a.effect.target)).length; });
+    const running = await p.evaluate(() => { const pr = document.getElementById('print'); return document.getAnimations().filter(a => pr.contains(a.effect && a.effect.target) && a.playState === 'running').length; });
     if (hud !== 'none') throw new Error(`gate: HUD is visible under print media (display ${hud})`);
     if (built !== slides) throw new Error(`gate: print built ${built} pages for ${slides} slides`);
     if (running) throw new Error(`gate: ${running} animations still running on the print pages, so a slide would print part way through its build`);

@@ -264,7 +264,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
   ::highlight(spell){text-decoration:none;background-color:transparent} /* the build's flagged words never reach paper — neither mark */
   body{height:auto;overflow:visible;display:block;background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #print{display:block}
-  #print *,#print *::before,#print *::after{animation:none!important;transition:none!important}
+  #print *,#print *::before,#print *::after{animation-delay:-99999s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}
   #print .pg{position:relative;width:var(--W);height:var(--H);zoom:var(--Z);background:var(--card);break-after:page;break-inside:avoid;overflow:clip}
   #print .pg:last-child{break-after:auto}
   #print .cv{position:absolute;left:0;top:0;width:var(--W);height:var(--H)}
@@ -654,7 +654,7 @@ const autosave=(st,msg)=>{const a=$('autosave');if(!a)return;if(LEASE&&!/^agent/
 // of this browser hear about it (sync below), and the linked file is rewritten on a trailing debounce — a burst of edits is one
 // write, ⌘S or a hidden tab flushes it now. `unsynced` = entries no file carries yet: the dot is amber until they are written.
 let asT,fileH=null,fileMod=null,writing=false,fileAt=null,wbT=null;const WB=800;
-const FSA=!!window.showOpenFilePicker;
+const FSA=!!window.showSaveFilePicker&&location.protocol==='file:';
 function save(){
   stampIds(deck);const now=JSON.stringify(deck),ents=diffDecks(JSON.parse(base),deck).map(e=>({t:new Date().toISOString(),...e}));
   if(LEASE&&ents.length){unlease();return} // checked out: whatever path changed the model, the change is undone here
@@ -1491,7 +1491,7 @@ $('fs').onclick=fs;
 function printPdf(){commitEdit();const st=document.createElement('style');st.id='pdfpage';st.textContent=`@page{size:${W}px ${H}px;margin:0}#print .pg{zoom:1!important}`;document.head.appendChild(st);print()}
 addEventListener('afterprint',()=>{$('pdfpage')?.remove()});
 const deflate=async bytes=>{const cs=new CompressionStream('deflate');const w=cs.writable.getWriter();w.write(bytes);w.close();const out=new Uint8Array(await new Response(cs.readable).arrayBuffer());let s='';for(let i=0;i<out.length;i+=32768)s+=String.fromCharCode.apply(null,out.subarray(i,i+32768));return s};
-const SETTLED='*,*::before,*::after{animation:none!important;transition:none!important}';
+const SETTLED='*,*::before,*::after{animation-delay:-99999s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}';
 const pdfScale=n=>n>40?2:3; // L2.2: 3× to 40 slides; above that 2× — at slide size the third pixel buys nothing a reader sees, and the render is the whole wait
 async function exportPdf(){
   commitEdit();await document.fonts.ready;const css=document.querySelector('style').textContent+SETTLED,S=pdfScale(deck.slides.length),pics=[],annots=[];
@@ -1738,15 +1738,14 @@ function fileHtml(){
   const sc=q('script');sc.textContent=splice(sc.textContent,deck,log);q('#canvas').removeAttribute('style');
   return stillIn('<!DOCTYPE html>\n'+d.outerHTML,deck); // slide 1 as it now stands, for a reader with no script
 }
-// ⌘S (or the dot) = SAVE THE FILE, NOW. Chrome/Edge: the first press asks for the deck file once (File System Access) and from
-// then on every edit rewrites it by itself, on the debounce above; the handle is kept in IndexedDB (store 'h') so the next
-// session only re-confirms. Elsewhere (Safari, sandboxed contexts) the file cannot be written: ⌘S downloads a copy instead.
 const hget=()=>idbReq('h','readonly',o=>o.get(NS)).then(h=>h||null,()=>null);
 const hput=h=>idbReq('h','readwrite',o=>o.put(h,NS)).catch(()=>{});
+const homeFolder=p=>{const m=p.match(/^\/(?:[A-Za-z]:\/)?(?:Users|home)\/[^/]+\/(Downloads|Desktop|Documents)\/[^/]+$/);return m?m[1].toLowerCase():null};
+const saveOpts=(p=location.pathname)=>{let d=null;try{d=homeFolder(decodeURIComponent(p))}catch{}return {...(d?{startIn:d}:{id:'decklet'}),suggestedName:fname(),types:[{description:'decklet deck',accept:{'text/html':['.html']}}]}};
 async function linkFile(){ // a user gesture is required: called from ⌘S / the dot
   let h=await hget();
   if(h&&(await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted')h=null;
-  if(!h){[h]=await showOpenFilePicker({id:'decklet',types:[{description:'decklet deck',accept:{'text/html':['.html']}}]});if((await h.requestPermission({mode:'readwrite'}))!=='granted')return null;await hput(h)}
+  if(!h){h=await showSaveFilePicker(saveOpts());if((await h.requestPermission({mode:'readwrite'}))!=='granted')return null;await hput(h)}
   fileMod=null;return fileH=h;
 }
 let wq=null; // one write in flight; a save during a write queues exactly one more
@@ -1758,7 +1757,7 @@ async function writeBack(){
   // Read it and rebase exactly as the host route does (its version, this page's unwritten edits on top), then write both.
   // fileMod null = never compared yet (just linked): the file's DECK rev against the one this page stands on decides.
   let fresh=[];
-  try{const cur=await fileH.getFile();if(cur.lastModified!==fileMod){const h=await cur.text();if(fileMod!=null||revIn(h)!==DECK.rev)await rebase(h)}
+  try{const cur=await fileH.getFile();if(cur.lastModified!==fileMod){const h=await cur.text();if(/\/\*DECK\*\//.test(h)&&(fileMod!=null||revIn(h)!==DECK.rev))await rebase(h)}
     fresh=log.filter(e=>!e.rev);for(const e of fresh)e.rev=deck.rev; // the file about to be written carries them
     const w=await fileH.createWritable();await w.write(fileHtml());await w.close();fileMod=(await fileH.getFile()).lastModified;unsynced=0;store.set(LKEY,JSON.stringify(log));fileAt=new Date();autosave('ok')}
   catch(err){console.warn('decklet: write failed',err);for(const e of fresh)delete e.rev;fileH=null;autosave('local')}

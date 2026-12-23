@@ -102,7 +102,7 @@ live('saved dot (chromium): the file-handle route goes green once the file is wr
     window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'handle.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
       getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}),
       createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})};
-    window.showOpenFilePicker = async () => [h];
+    window.showSaveFilePicker = async () => h;
   });
   const p = await ctx.newPage(); await p.goto(pathToFileURL(f).href); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => document.getElementById('autosave').dataset.state !== 'busy');

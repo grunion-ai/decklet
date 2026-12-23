@@ -132,7 +132,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | `carousel` 1:1 / `carousel-4x5` | experimental | sizing, editing, PDF work; per-card PNG export via `bin/export.mjs --png` |
 | `document-letter` / `document-a4` | experimental | page = canvas, print zoom 1; text does not flow across pages |
 | `slides-4x3` · `story` 9:16 · `document-letter-landscape` · `document-a4-landscape` · `poster-a3` | experimental | sizing, editing, PDF work; **library layouts and templates are cut for 16:9 and stretch here** — `validate` warns per slide; draw free rows until aspect-aware composition (ROADMAP D2) |
-| drag / multi-select / resize / undo | supported | undo history persisted per deck; connectors get point nibs |
+| drag / multi-select / resize / undo | supported | undo history persisted per deck (a reload brings back the newest steps that fit 2 MB); connectors get point nibs |
 | save button (state at a glance) | supported | one Lucide save glyph: calm saved · amber + count not in the file yet · red + ! nothing persists · pulse while writing; a click writes the file, or downloads a copy where the browser blocks storage |
 | autosave · edit log · write-back | supported | localStorage → IndexedDB → memory; live across windows of one browser; in-file `/*LOG*/`; the linked file rewrites itself (Chrome/Edge), `create --from` migrates. No version history in the file since 0.9.0 (weave) |
 | inline text editing + B/I/U/S + colour runs | supported | stored as `html` on the row |
@@ -150,7 +150,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | contact sheet (select, reorder, dup, delete) | supported | 3-across live thumbnails; pointer-drag reorder, also in present mode |
 | fullscreen presentation | supported | F / ⛶, hover-peek HUD (pinned while a menu or the sheet is open) |
 | phone and tablet viewer | supported | a touch screen opens the deck as a viewer: swipe strip, tap zones, progress bubbles, slide thumbnails, Export to HTML or PDF; editing needs a mouse or a trackpad |
-| PDF | supported | ⤓ → vector, slide-sized PDF through the deck's own print pipeline in Chromium (text stays text, fonts embed, every link kept); Safari keeps the in-file raster path; `bin/pdf.mjs deck.html` writes it headless; ⌘P → paper, Letter/A4 named sizes |
+| PDF | supported | ⤓ → slide-sized PDF drawn in the file in every browser: each slide fully built, rows in their stacking order, every link kept, text as pixels; `bin/pdf.mjs deck.html` writes the vector PDF headless (text stays text, fonts embed); ⌘P → paper, Letter/A4 named sizes |
 | HTML pages → model | supported | `bin/import-html.mjs` (Playwright) |
 | spellcheck · suggestions | supported | the build's dictionary flags the words (optional peer); the editor washes and underlines them on every slide in every engine, the badge opens a panel of them with the build's suggestions, a pick rewrites the row, `spell.ignore` silences a name |
 | validate / verify | supported | parity mandatory, AE optional |

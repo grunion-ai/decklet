@@ -131,12 +131,18 @@ if (projects(['chromium']).length) live('viewer on Pixel 7 (chromium): a finger 
   const {b, ctx, p} = await onDevice('chromium', 'Pixel 7', model(5), 'swipe.html');
   try {
     const cdp = await ctx.newCDPSession(p), r = await box(p, '#vstrip');
-    const drag = (from, dist, speed) => cdp.send('Input.synthesizeScrollGesture', {x: r.x + r.w * from, y: r.y + r.h * .3, xDistance: r.w * dist, gestureSourceType: 'touch', speed});
-    await drag(.7, -.6, 1200);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+    const drag = async (from, dist, ms) => {
+      const x = r.x + r.w * from, y = r.y + r.h * .3, steps = 12;
+      await touch('touchStart', x, y);
+      for (let k = 1; k <= steps; k++) { await touch('touchMove', x + r.w * dist * k / steps, y); await p.waitForTimeout(ms / steps); }
+      await touch('touchEnd');
+    };
+    await drag(.7, -.6, 150);
     assert.deepEqual(await rest(p, 1), [1, 1], 'swipe left: slide 2');
-    await drag(.3, .6, 1200);
+    await drag(.3, .6, 150);
     assert.deepEqual(await rest(p, 0), [0, 0], 'swipe right: slide 1');
-    await drag(.7, -.2, 300); await p.waitForTimeout(600);
+    await drag(.7, -.2, 500); await p.waitForTimeout(600);
     assert.deepEqual(await at(p), [0, 0], 'a fifth of the screen springs back');
     assert.deepEqual(p.errs, []);
   } finally { await b.close(); }
