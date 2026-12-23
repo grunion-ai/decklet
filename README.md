@@ -146,6 +146,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | ranked bars | supported | `chart` `mark:'hbar'`: label column, sort, highlight, a logo per row |
 | row placement after a row | supported | `after:'<rowId>'` puts x at the named row's rendered right edge plus a gap |
 | entrance motion | supported | `anim`: `rise`\|`fade`\|`pop`\|`wipe`, 120 ms stagger on slide entry, respects reduced-motion, never in print/PDF/parity |
+| design advice | supported | fifteen design rules for any topic ([docs/design.md](docs/design.md)); `verify` prints a `look` line where a slide breaks one a machine can measure, and never fails on it |
 | animated GIF clips | supported | `img` data: URI plays as-is; `docs/record-clips.mjs` films them from the deck and writes them back into the model |
 | contact sheet (select, reorder, dup, delete) | supported | 3-across live thumbnails; pointer-drag reorder, also in present mode |
 | fullscreen presentation | supported | F / ⛶, hover-peek HUD (pinned while a menu or the sheet is open) |
@@ -174,7 +175,7 @@ bin/import-html.mjs  finished HTML pages → model.json (Playwright)
 bin/bug.mjs          a prefilled bug report (mailto) — the deck's bug button and dialog use the same builder
 bin/assets.mjs       decklet-assets: a company name to a logo file, a URL to a screenshot, a monogram; writes manifest.json
 SKILL.md             the agent authoring skill
-docs/                the references it links: building.md, editor.md, verify.md, charts.md, connectors.md, figures.md, examples.md, import-html.md, assets.md, logo.md
+docs/                the references it links: design.md, building.md, editor.md, verify.md, charts.md, connectors.md, figures.md, examples.md, import-html.md, assets.md, logo.md
 llms.txt             machine summary
 examples/            explainer, quarterly-update, launch-carousel, one-pager (brief → model + style)
 test/gate.test.mjs   engine + validator + create + import + live proofs
