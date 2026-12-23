@@ -48,6 +48,8 @@ This manifest is a contract: the gate compares it against the template, so the H
 **Checking the deck out.** Before a rebuild while the person has the page open, run `node bin/serve.mjs deck.html --checkout --by Claude [--ttl 900]`. The server holds a lease in memory (the file never carries it) and the page turns read-only: the save button widens to a lock and the agent's name, its tooltip reads `Checked out by Claude since 14:02 · until 14:17`, and an edit attempt shows a toast naming who holds the deck. While the agent writes, the lock becomes a bot with three dots (held still under reduced motion). `--checkin` releases the lease, and so does the TTL running out; the page then rebases onto the new file with any edits it had not saved on top. A checkout is refused (exit 1, one line with the count) while the page holds edits from the last 60 s that the server has not written; retry once they land. With no server running, both modes print that they are a no-op and exit 0. The CLI finds the server through `.decklet-host.json` beside the deck (`{port, token, pid}`, readable by you only, removed when the server stops).
 **Updating an open deck.** A deck file carries the decklet version that built it. Served by a newer decklet, the toolbar opens an **Update** button in its empty middle. One press writes the edits that wait, puts the same deck on the newer engine and reloads on the slide you were on. The model, the look, the edit log and the flagged words stay as they are, and the file it replaced goes to `.decklet-history/`.
 
+![The update button in each state, on a light and a dark deck](update-button.png)
+
 | The button reads | When |
 | --- | --- |
 | Update | The server runs a newer decklet than the one that built this deck |
@@ -57,7 +59,7 @@ This manifest is a contract: the gate compares it against the template, so the H
 | Offline | The connection dropped while an update waits |
 | Checking, then Up to date | You pressed **Check for updates** in the shortcuts panel |
 
-The page asks its own server when it opens, when you come back to the tab after 15 minutes and once an hour. A check you did not ask for shows nothing unless it finds a newer version, and nothing first appears while you type in a row, while a dialog is open or while the deck is presenting. A view-only deck carries no button. A deck on a phone or tablet, or one opened from disk, never checks. The server takes the press on `POST /__decklet/update` with the page's token and its `rev`: 412 when the file has moved on, 423 when an agent holds the deck, 500 when it could not renew the file. The installed decklet itself is updated by Claude Code or `git pull`.
+A row being typed in, an open dialog or a presentation holds the reload until it ends. The page asks its own server when it opens, when you come back to the tab after 15 minutes and once an hour. A check you did not ask for shows nothing unless it finds a newer version, and nothing first appears while you type in a row, while a dialog is open or while the deck is presenting. A view-only deck carries no button. A deck on a phone or tablet, or one opened from disk, never checks. The server takes the press on `POST /__decklet/update` with the page's token and its `rev`: 412 when the file has moved on, 423 when an agent holds the deck, 500 when it could not renew the file. The installed decklet itself is updated by Claude Code or `git pull`.
 
 **Claude's browser pane** opens a server from `.claude/launch.json`, and its URL must be the plain origin, so give the server a fixed port there:
 ```json

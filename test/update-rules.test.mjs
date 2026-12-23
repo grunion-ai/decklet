@@ -16,6 +16,7 @@ function rig(t, over = {}) {
     pending: () => io.edits,
     save: async () => { calls.push('save'); if (!io.refuse) io.edits = 0; return io.edits; },
     update: async to => { calls.push('update ' + to); if (io.hang) return new Promise(() => {}); if (io.fail) throw io.fail; },
+    reload: () => { calls.push('reload'); },
     can: () => io.can,
     held: () => io.busy,
     memory: {get: () => io.note, set: v => { io.note = v; }},
@@ -74,7 +75,7 @@ test('update run: a check you asked for shows Checking, then Up to date for 3 se
 test('update run: the press saves first, then updates once, and a second press does nothing', async t => {
   const r = rig(t, {latest: '0.15.0', edits: 2}); await settle();
   r.seen.length = 0; r.io.press(); assert.equal(r.label(), 'Saving'); r.io.press(); await settle();
-  assert.deepEqual(r.calls, ['check', 'save', 'update 0.15.0']);
+  assert.deepEqual(r.calls, ['check', 'save', 'update 0.15.0', 'save', 'reload']);
   assert.equal(r.label(), 'Updating'); assert.deepEqual(r.io.note, {to: '0.15.0'});
 });
 
@@ -84,7 +85,7 @@ test('update run: a refused save stops the update and says how many changes wait
   assert.deepEqual(r.calls, ['check', 'save']);
   assert.deepEqual([r.label(), r.io.view.note], ['Retry', '2 changes aren’t saved. Nothing was updated.']);
   r.io.refuse = false; r.io.press(); await settle();
-  assert.deepEqual(r.calls.slice(2), ['save', 'update 0.15.0']); assert.equal(r.label(), 'Updating');
+  assert.deepEqual(r.calls.slice(2), ['save', 'update 0.15.0', 'save', 'reload']); assert.equal(r.label(), 'Updating');
 });
 
 test('update run: a failed update gives its reason, or says which version still runs', async t => {
@@ -155,4 +156,31 @@ test('update run: an agent rewriting the open page reads Updating, then Updated,
   r.api.rewrite(true, 'the agent wrote a new version'); assert.deepEqual([r.label(), r.io.view.name], ['Updating', 'the agent wrote a new version']);
   r.api.rewrite(false, 'the agent’s version is in'); assert.equal(r.label(), 'Updated');
   await r.tick(4100); assert.equal(r.label(), 'Update');
+});
+
+test('update run: a form opened while the update runs is not lost: the reload waits for it, then saves what it left', async t => {
+  const r = rig(t, {latest: '0.15.0'}); await settle();
+  r.io.press(); r.io.busy = true; await settle();
+  assert.deepEqual(r.calls, ['check', 'save', 'update 0.15.0']); await r.tick(30000); assert.ok(!r.calls.includes('reload'));
+  assert.equal(r.label(), 'Updating');
+  r.io.edits = 1; r.io.busy = false; await r.tick(600);
+  assert.deepEqual(r.calls.slice(3), ['save', 'reload']);
+});
+
+test('update run: a change that cannot be saved just before the reload stops the reload', async t => {
+  const r = rig(t, {latest: '0.15.0'}); await settle();
+  r.io.press(); r.io.busy = true; await settle();
+  r.io.edits = 1; r.io.refuse = true; r.io.busy = false; await r.tick(600);
+  assert.ok(!r.calls.includes('reload')); assert.deepEqual([r.label(), r.io.view.note, r.io.note], ['Retry', '1 change isn’t saved, so this page stays on 0.14.0.', null]);
+});
+
+test('update run: asking while a background check is out shows Checking and gets an answer', async t => {
+  const r = rig(t); r.api.ask(); assert.equal(r.label(), 'Checking'); await settle();
+  assert.equal(r.label(), 'Up to date'); assert.deepEqual(r.calls, ['check']);
+  await r.tick(2000); r.api.ask(); await settle(); await r.tick(1500); assert.equal(r.label(), 'Up to date', 'the first answer does not cut the second one short');
+});
+
+test('update run: an agent\'s rewrite during a press never says Updated early', async t => {
+  const r = rig(t, {latest: '0.15.0', hang: true}); await settle(); r.io.press(); await settle();
+  r.api.rewrite(true, 'x'); r.api.rewrite(false, 'x'); assert.equal(r.label(), 'Updating');
 });

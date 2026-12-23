@@ -114,6 +114,19 @@ for (const project of projects(['chromium', 'webkit'])) {
     }, {timeout: 50000}); } finally { s.stop(); }
   });
 
+  live(`update (${project}): typing that starts while it updates is kept, because the reload waits for it`, {timeout: 60000}, async () => {
+    const s = await host();
+    try { await withProject(pw, project, async ({context}) => {
+      const p = await open(await context(), s); await reads(p, 'Update');
+      let go; const held = new Promise(r => { go = r; }); await p.route('**/__decklet/update', async r => { await held; await r.continue(); });
+      await press(p); await reads(p, 'Updating'); await p.dblclick('#canvas .el'); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('Typed late');
+      go(); await p.waitForTimeout(1500); assert.deepEqual([await engine(p), engineOf(s.html())], [OLD, NEW], 'the file is renewed and the page waits');
+      await p.evaluate(() => document.activeElement.blur());
+      await p.waitForFunction(v => typeof ENGINE !== 'undefined' && ENGINE === v, NEW, {timeout: 15000}); await reads(p, 'Updated');
+      assert.equal(await p.evaluate(() => deck.slides[0].els[0].text), 'Typed late'); assert.equal(texts(s.html())[0], 'Typed late');
+    }, {timeout: 50000}); } finally { s.stop(); }
+  });
+
   live(`update (${project}): Check for updates in the shortcuts panel answers Up to date, then goes quiet`, {timeout: 60000}, async () => {
     const s = await host({from: root});
     try { await withProject(pw, project, async ({context}) => {

@@ -1815,8 +1815,8 @@ const UPKEY=KEY+':update',UPD=globalThis.UpdateRules?UpdateRules.run({
   update:async()=>{
     const r=await fetch('/__decklet/update',{method:'POST',headers:{'X-Decklet-Token':HOST.t,'If-Match':HOST.rev}});
     if(r.status===423)throw{reason:(await r.json()).lease.by+' has this deck checked out. Nothing was updated.'};
-    if(!r.ok)throw new Error('host answered '+r.status);
-    location.reload()},
+    if(!r.ok)throw new Error('host answered '+r.status)},
+  reload:()=>location.reload(),
   memory:{get:()=>{try{return JSON.parse(sessionStorage.getItem(UPKEY))}catch{return null}},set:v=>{try{v?sessionStorage.setItem(UPKEY,JSON.stringify(v)):sessionStorage.removeItem(UPKEY)}catch{}}},
   draw:(v,press)=>UpdateButton.draw($('update'),v,press),
 }):null;
