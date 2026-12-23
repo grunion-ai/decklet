@@ -45,6 +45,15 @@ test('update engine: a view-only deck stays without the button when it is renewe
   assert.equal(renew(aged(closed)), closed);
 });
 
+test('update engine: a deck from before the look or the key was marked is refused, never renewed without them', () => {
+  for (const mark of ['TOKENS', 'KEY']) {
+    const old = aged(edited()).replace(new RegExp(`/\\*/?${mark}\\*/`, 'g'), '');
+    assert.throws(() => renew(old), new RegExp(`no ${mark} marker`));
+  }
+  const early = aged(edited()).replace(/=\/\*LOG\*\/[\s\S]*?\/\*\/LOG\*\//, '=[]').replace(/=\/\*SPELL\*\/[\s\S]*?\/\*\/SPELL\*\//, '={}');
+  assert.deepEqual([blockOf(renew(early), 'LOG'), blockOf(renew(early), 'DECK')], [[], blockOf(early, 'DECK')], 'a deck from before the edit log starts an empty one');
+});
+
 test('update route: the probe names the engine this server would install', async () => {
   const s = await serve(onDisk(edited()), {spell: false});
   try {
