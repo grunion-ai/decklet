@@ -83,4 +83,5 @@ Every check the two tools run, and what passes:
 | engines | `verify` parity | every parity check passes in Chromium and in WebKit (macOS by default, `--webkit` forces, `--no-webkit` skips) |
 | font stack | `verify` | warning only: no role's stack leads with `ui-monospace`, `ui-sans-serif`, `ui-serif`, `ui-rounded` or `system-ui` |
 | page errors | `verify` | none, in either engine |
+| look | `verify` | advice only: `look` lines name slides that break a design rule ([design.md](design.md#what-verify-says-about-them)), and `--before` adds `since` lines |
 | AE | `verify --refs` | `< 0.5%` pixels at `-fuzz 2%` (set `--threshold`) |
