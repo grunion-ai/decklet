@@ -58,7 +58,17 @@ test('hud: the shortcuts card is a reference card: an i at the right end of the 
   for (const [row] of card.matchAll(/<div><kbd>.*<\/div>/g)) assert.ok(words(row) <= 16, `one line per key: ${row}`);
   assert.match(card, /docs\/editor\.md in the decklet repo/, 'the card names the full guide'); assert.doesNotMatch(card, /https?:/, 'and links nowhere: a deck file carries no network address');
   const guide = fs.readFileSync(path.join(root, 'docs/editor.md'), 'utf8');
-  for (const said of ['wavy underline', 'Ignore in this deck', '`#slide`', '**⌘K**', 'when the browser refuses']) assert.ok(guide.includes(said), `docs/editor.md keeps what the card dropped: ${said}`);
+  for (const said of ['wavy underline', 'Ignore in this deck', '`#slide`', '**⌘K**', 'when the browser refuses', 'Hover a link']) assert.ok(guide.includes(said), `docs/editor.md keeps what the card dropped: ${said}`);
+});
+
+live('hud: the shortcuts card stays inside the window at any width (#81)', async () => {
+  const b = await pw.chromium.launch(); const p = await open(b);
+  for (const width of [360, 600, 700, 1280]) {
+    await p.setViewportSize({width, height: 800}); await p.evaluate(() => help(true)); await p.waitForTimeout(100);
+    const r = await p.evaluate(() => { const c = helpmenu.getBoundingClientRect(); return {left: c.left, right: innerWidth - c.right, top: c.top}; });
+    assert.ok(r.left >= 0 && r.right >= 0 && r.top >= 0, `${width}px: ${JSON.stringify(r)}`);
+  }
+  await b.close();
 });
 
 live('hud: C opens the sheet, G toggles guides, the dot\'s tooltip carries the save state', async () => {

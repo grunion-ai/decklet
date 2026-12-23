@@ -38,7 +38,7 @@ test('0.9.0: no version history in the file — no VERSIONS marker, no history c
   assert.ok(tpl.indexOf('id="autosave"') < tpl.indexOf('id="addbtn"') && tpl.indexOf('class="spacer"') < tpl.indexOf('id="autosave"'), 'save state leads the right-hand cluster');
   assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'a tap on the dot is the ⌘S door (a phone has no ⌘)');
   assert.doesNotMatch(tpl, /pin\('⌘S'\)/, '⌘S pins nothing');
-  assert.ok(tpl.includes('then every edit writes itself'), 'the ⓘ popover says the file writes itself');
+  assert.ok(fs.readFileSync(new URL('../docs/editor.md', import.meta.url), 'utf8').includes('**The deck file writes itself:**'), 'docs/editor.md says the file writes itself');
 });
 
 test('write-back is continuous: every save schedules a trailing debounced write (WB=800); ⌘S, a hidden tab and pagehide flush it now', () => {

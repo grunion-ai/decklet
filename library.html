@@ -191,6 +191,7 @@ body.present #update{display:none}
 #helpmenu{right:0;padding:10px 14px;line-height:1.7;flex-direction:row;gap:20px;white-space:normal;width:max-content;max-width:calc(100vw - 32px)}#helpmenu.open{display:flex}
 #helpmenu .col{flex:1 1 0;min-width:200px;max-width:320px}#helpmenu .ph{color:var(--fg);letter-spacing:.08em;text-transform:uppercase;font-size:11px;margin-bottom:4px}#helpmenu .dim{opacity:.7;margin-top:6px}
 #helpmenu kbd{font:inherit;color:var(--accent);display:inline-block;margin-right:.4em}
+@media (max-width:760px){#helpwrap{position:static}#helpmenu{left:16px;right:16px;width:auto;max-width:none;max-height:calc(100dvh - 140px);overflow:auto;flex-wrap:wrap}}
 /* floating mini toolbar: role segment + inline marks + Apply to all slides. No font pickers — roles ARE the type system */
 #tb{position:fixed;z-index:12;display:flex;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 8px);gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;font:12px ui-monospace,Menlo,monospace}
 #tb[hidden]{display:none}
@@ -357,7 +358,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
         <div><kbd>⌫</kbd> delete · <kbd>⌘Z</kbd> undo</div>
       </div>
       <div class="col"><div class="ph">File</div>
-        <div><kbd>⌘S</kbd> save · Safari and Firefox download a copy unless the deck is hosted</div>
+        <div><kbd>⌘S</kbd> save in place: Chrome or Edge from disk, any hosted deck · else a copy</div>
         <div id="versionrow" hidden><button id="ask-update" type="button">Check for updates</button> <span></span></div>
         <div class="dim">Every control: docs/editor.md in the decklet repo</div>
       </div>
