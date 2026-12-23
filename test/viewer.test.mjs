@@ -2,38 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import {pathToFileURL, fileURLToPath} from 'node:url';
 import {create} from '../bin/create.mjs';
 import {projects} from './helpers/projects.mjs';
-
-let pw = null; try { pw = await import('playwright'); } catch {}
-const live = pw ? test : test.skip;
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-viewer-'));
-const tpl = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'template.html'), 'utf8');
-const NAMES = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
-const model = (n = 5) => ({w: 960, h: 540, title: 'viewer', slides: NAMES.slice(0, n).map((t, k) => ({els: [{x: 60, y: 80, w: 800, role: 'H1', text: t}, ...(k ? [] : [{x: 380, y: 300, w: 200, h: 80, bg: 'var(--accent)', radius: 8, href: '#3'}])]}))});
-const TOUCH = [['chromium', 'Pixel 7'], ['chromium', 'Pixel 7 landscape'], ['chromium', 'Galaxy Tab S4'], ['chromium', 'Galaxy Tab S4 landscape'], ['webkit', 'iPhone 14'], ['webkit', 'iPhone 14 landscape'], ['webkit', 'iPad Mini'], ['webkit', 'iPad Mini landscape']].filter(([e]) => projects([e]).length);
-const PHONES = TOUCH.filter(([, d]) => d === 'Pixel 7' || d === 'iPhone 14');
-
-const open = async (eng, ctxOpts, m = model(), name = 'viewer.html') => {
-  const b = await pw[eng].launch(); const ctx = await b.newContext({acceptDownloads: true, ...ctxOpts}); const p = await ctx.newPage();
-  p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', x => { if (x.type() === 'error') p.errs.push('console: ' + x.text()); });
-  const f = path.join(tmp, eng + '-' + name); fs.writeFileSync(f, create(m).html);
-  await p.goto(pathToFileURL(f).href); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(250);
-  return {b, ctx, p};
-};
-const onDevice = (eng, dev, m, name) => open(eng, pw.devices[dev], m, name);
-const at = p => p.evaluate(() => [i, Math.round(vstrip.scrollLeft / vstrip.clientWidth)]);
-const rest = async (p, want) => { await p.waitForFunction(w => i === w && Math.abs(vstrip.scrollLeft - w * vstrip.clientWidth) < 2, want, {timeout: 5000}).catch(() => {}); await p.waitForTimeout(160); return at(p); };
-const box = (p, s) => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom}; }, s);
-const tapOn = async (p, s) => { const r = await box(p, s); await p.touchscreen.tap(r.x + r.w / 2, r.y + r.h / 2); await p.waitForTimeout(120); };
-const tapStrip = async (p, fx, fy = .25) => { const r = await box(p, '#vstrip'); await p.touchscreen.tap(r.x + r.w * fx, r.y + r.h * fy); };
-const shown = (p, ids) => p.evaluate(ids => ids.filter(id => { const e = document.getElementById(id); return e && e.getClientRects().length > 0; }), ids);
-const HUD = ['hud', 'prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'snap', 'spell', 'pdf', 'grid-btn', 'fs', 'help', 'bug', 'tb'];
+import {pw, live, tmp, tpl, NAMES, model, TOUCH, PHONES, open, onDevice, at, rest, box, tapOn, tapStrip, shown, HUD} from './helpers/viewer.mjs';
 
 test('viewer: the markup, the print rule and the detection live in the template itself', () => {
-  for (const id of ['viewer', 'vview', 'vstrip', 'vdots', 'vtrack', 'vthumbs', 'vgrid', 'vdock', 'vpill', 'vslides', 'vexport', 'vmenu', 'vhtml', 'vpdf']) assert.match(tpl, new RegExp(`id="${id}"`), id);
+  for (const id of ['viewer', 'vview', 'vstrip', 'vdots', 'vtrack', 'vthumbs', 'vgrid', 'vdock', 'vmark', 'vpill', 'vslides', 'vfs', 'vexport', 'vmenu', 'vhtml', 'vpdf']) assert.match(tpl, new RegExp(`id="${id}"`), id);
   assert.match(tpl, /<div id="viewer" hidden>/);
   assert.match(tpl, /@media print\{\n\s*#wrap,[^{]*\{display:none!important\}\n\s*#viewer\{display:none!important\}/);
   assert.match(tpl, /matchMedia\(deck\.viewOnly&&!self\.deckletTool\?'all':'\(pointer:coarse\)'\)/);
@@ -47,7 +22,7 @@ for (const [eng, dev] of TOUCH) live(`viewer on ${dev} (${eng}): a touch screen 
     const vp = pw.devices[dev].viewport, wide = vp.width > vp.height, phone = Math.min(vp.width, vp.height) < 600;
     assert.deepEqual(await p.evaluate(() => [document.body.classList.contains('viewer'), viewer.hidden, vstrip.children.length, i]), [true, false, 5, 0], 'viewer on, one page per slide, slide 1');
     assert.deepEqual(await shown(p, HUD), [], 'no editor toolbar on screen');
-    assert.deepEqual(await p.evaluate(() => [...vpill.querySelectorAll(':scope > button')].map(x => [x.textContent.trim(), x.getBoundingClientRect().width >= 44, x.getBoundingClientRect().height >= 44])), [['Slides', true, true], ['Export', true, true]], 'the pill holds Slides and Export at 44px');
+    assert.deepEqual(await p.evaluate(() => [...vpill.querySelectorAll(':scope > button')].map(x => [x.textContent.trim(), x.getBoundingClientRect().width >= 44, x.getBoundingClientRect().height >= 44])), [['Slides', true, true], ['Full screen', true, true], ['Export', true, true]], 'the pill holds Slides, Full screen and Export at 44px');
     const fit = await p.evaluate(() => { const f = vstrip.children[0].firstChild.getBoundingClientRect(), d = vdock.getBoundingClientRect(), side = viewer.classList.contains('side'); return {l: f.left, t: f.top, r: f.right, b: f.bottom, clear: side ? f.right <= d.left + 1 : f.bottom <= d.top + 1, side, vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, sw: document.documentElement.scrollWidth, text: vstrip.children[0].textContent.includes('One')}; });
     assert.ok(fit.l >= 0 && fit.t >= 0 && fit.r <= fit.vw && fit.b <= fit.vh && fit.clear && fit.sw === fit.vw && fit.text, 'slide 1 drawn, on screen, clear of the pill, no sideways page scroll: ' + JSON.stringify(fit));
     assert.equal(fit.side, wide && phone, 'the pill docks on the right edge only on a phone held sideways');
@@ -94,7 +69,7 @@ for (const [eng, dev] of PHONES) live(`viewer on ${dev} (${eng}): past seven sli
     const seen = () => p.evaluate(() => [...vtrack.children].filter(x => +x.style.getPropertyValue('--s') > 0).length);
     assert.equal(await p.evaluate(() => vtrack.children.length), 12);
     assert.ok(await seen() <= 9, 'at slide 1');
-    await p.evaluate(() => { i = 6; render(); }); await rest(p, 6);
+    await p.evaluate(() => { i = 6; render(); }); await rest(p, 6); await p.waitForFunction(() => vpos === i);
     assert.ok(await seen() <= 9, 'at slide 7');
     assert.equal(await p.evaluate(() => [...vtrack.children].findIndex(x => x.classList.contains('on'))), 6);
     const vp = pw.devices[dev].viewport; await p.setViewportSize({width: vp.height, height: vp.width}); await p.waitForTimeout(400);
@@ -224,9 +199,9 @@ for (const eng of projects(['chromium', 'webkit']).map(p => p.name ?? p)) live(`
 for (const eng of projects(['chromium', 'webkit']).map(p => p.name ?? p)) live(`view-only (${eng}): a downloaded copy opens like the original, with one set of controls and nothing drawn in the file`, async () => {
   const {b, p} = await open(eng, {viewport: {width: 1280, height: 800}}, {...model(4), viewOnly: true}, 'copy-source.html');
   try {
-    const state = q => q.evaluate(() => ({icons: ['vslides', 'vexport'].map(id => document.getElementById(id).querySelectorAll('svg').length), pages: vstrip.children.length, dots: vtrack.children.length, thumbs: vgrid.children.length, sheet: vthumbs.hidden, menu: vmenu.hidden, pressed: vslides.getAttribute('aria-pressed'), expanded: vexport.getAttribute('aria-expanded')}));
+    const state = q => q.evaluate(() => ({icons: ['vslides', 'vfs', 'vexport'].map(id => document.getElementById(id).querySelectorAll('svg').length), pages: vstrip.children.length, dots: vtrack.children.length, thumbs: vgrid.children.length, sheet: vthumbs.hidden, menu: vmenu.hidden, pressed: vslides.getAttribute('aria-pressed'), expanded: vexport.getAttribute('aria-expanded')}));
     const first = await state(p);
-    assert.deepEqual(first.icons, [1, 1]);
+    assert.deepEqual(first.icons, [1, 1, 1]);
     await p.click('#vslides'); await p.waitForTimeout(150); await p.click('#vexport');
     const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 20000}), p.click('#vhtml')]);
     const copy = path.join(tmp, eng + '-copy.html'); await dl.saveAs(copy);
