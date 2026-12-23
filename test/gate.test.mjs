@@ -84,7 +84,7 @@ test('roles are the type system: eight complete roles in the template, locked ke
   const m = modelOf(tpl);
   assert.deepEqual(Object.keys(m.styles.roles), ROLES);
   for (const r of Object.values(m.styles.roles)) for (const p of ['font', 'size', 'weight', 'lh', 'color']) assert.ok(r[p] != null, p); // the template's own roles carry lh
-  assert.match(tpl, /data-cmd="bold"[\s\S]*data-cmd="italic"[\s\S]*data-cmd="underline"[\s\S]*data-cmd="strikeThrough"/); assert.doesNotMatch(tpl, /data-cmd="(subscript|superscript)"/, 'no sub/sup buttons'); assert.doesNotMatch(tpl, /tb-fill|dataset\.fill|data-fill|deckBgs/, 'no box-fill feature'); assert.match(tpl, /#tb \.seg\{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;/, 'segments are one centred line box with symmetric top/bottom padding'); assert.match(tpl, /#tb \.sw\{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;/, 'swatches symmetric'); assert.match(tpl, /<kbd>double-click<\/kbd> edit text · select text → roles · B I U S̶ · link · color<\/div>/, 'popover toolbar line'); assert.doesNotMatch(tpl.match(/<div id="helpmenu"[\s\S]*?<\/div>\s*<\/div>/)[0], /fill/i, 'no "fill" in the popover');
+  assert.match(tpl, /data-cmd="bold"[\s\S]*data-cmd="italic"[\s\S]*data-cmd="underline"[\s\S]*data-cmd="strikeThrough"/); assert.doesNotMatch(tpl, /data-cmd="(subscript|superscript)"/, 'no sub/sup buttons'); assert.doesNotMatch(tpl, /tb-fill|dataset\.fill|data-fill|deckBgs/, 'no box-fill feature'); assert.match(tpl, /#tb \.seg\{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;/, 'segments are one centred line box with symmetric top/bottom padding'); assert.match(tpl, /#tb \.sw\{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;/, 'swatches symmetric'); assert.match(tpl, /<kbd>double-click<\/kbd> edit text<\/div>/, 'popover toolbar line'); assert.doesNotMatch(tpl.match(/<div id="helpmenu"[\s\S]*?<\/div>\s*<\/div>/)[0], /fill/i, 'no "fill" in the popover');
   assert.match(tpl, /\.el sub,\.el sup\{font-size:inherit;line-height:0/, 'sub/sup never change size');
   assert.match(tpl, /const LOCK=\['font','size','lh','ls'\]/); assert.match(tpl, /if\(r\[k\]==null\|\|LOCK\.includes\(k\)\)r\[k\]=t\[k\]/, 'role always wins the locked keys');
   assert.doesNotMatch(tpl, /<select|type="color"|font-picker|fontFamily|id="font|id="size|id="color/);
@@ -94,13 +94,13 @@ test('roles are the type system: eight complete roles in the template, locked ke
 test('HUD contract is a set: prev · next · autosave · + (Text/Box/Slide) · contact sheet · PDF · fullscreen · shortcuts', () => {
   assert.match(tpl, /<button id="prev" [^>]*aria-label="Previous slide · ←"><svg [^>]*><path [^>]*\/><\/svg><\/button>/, 'prev is icon-only'); assert.match(tpl, /<button id="next" [^>]*aria-label="Next slide · →"><svg [^>]*><path [^>]*\/><\/svg><\/button>/, 'next is icon-only');
   const ids = [...tpl.matchAll(/<div id="hud">[\s\S]*?<\/div>\n<div id="sheet"/g)][0][0].match(/id="([^"]+)"/g).map(s => s.slice(4, -1)).filter(s => s !== 'hud' && s !== 'sheet').sort();
-  assert.deepEqual(ids, ['add-box', 'add-text', 'addbtn', 'addmenu', 'addwrap', 'autosave', 'bug', 'delbtn', 'dup', 'fs', 'grid-btn', 'help', 'helpmenu', 'helpwrap', 'next', 'pdf', 'prev', 'sadd', 'savebad', 'snap', 'spell', 'spellbad', 'spellwrap', 'undobtn']);
-  assert.deepEqual([...tpl.match(/<div id="hud">[\s\S]*?\n<\/div>/)[0].matchAll(/id="(prev|next|autosave|addbtn|dup|grid-btn|pdf|fs|help)"/g)].map(m => m[1]), ['prev', 'next', 'autosave', 'addbtn', 'dup', 'pdf', 'grid-btn', 'fs', 'help'], 'save state (the dot) leads the cluster, then edit, file, view; ⓘ rightmost');
-  assert.match(tpl, /<button id="help" class="mi mi-circle-question-mark"[^>]*aria-label="Shortcuts"[^>]*><svg /, 'the shortcuts control is the question-mark icon'); assert.match(tpl, /<kbd>← →<\/kbd> previous · next/, 'popover nav line'); assert.match(tpl, /<button id="sheet-back" title="Back to slide \(Esc\)" aria-label="Back to slide \(Esc\)">← Back<\/button>/, 'contact sheet ← Back');
+  assert.deepEqual(ids, ['add-box', 'add-text', 'addbtn', 'addmenu', 'addwrap', 'ask-update', 'autosave', 'bug', 'delbtn', 'dup', 'fs', 'grid-btn', 'help', 'helpmenu', 'helpwrap', 'next', 'pdf', 'prev', 'sadd', 'savebad', 'snap', 'spell', 'spellbad', 'spellwrap', 'undobtn', 'update', 'versionrow']);
+  assert.deepEqual([...tpl.match(/<div id="hud">[\s\S]*?\n<\/div>/)[0].matchAll(/id="(prev|next|autosave|addbtn|dup|grid-btn|pdf|fs|bug|help)"/g)].map(m => m[1]), ['prev', 'next', 'autosave', 'addbtn', 'dup', 'pdf', 'grid-btn', 'fs', 'bug', 'help'], 'save state (the dot) leads the cluster, then edit, file, view; ⓘ rightmost');
+  assert.match(tpl, /<button id="help" class="mi mi-info"[^>]*aria-label="Shortcuts"[^>]*><svg /, 'the shortcuts control is the i icon'); assert.match(tpl, /<kbd>← →<\/kbd> previous · next/, 'popover nav line'); assert.match(tpl, /<button id="sheet-back" title="Back to slide \(Esc\)" aria-label="Back to slide \(Esc\)">← Back<\/button>/, 'contact sheet ← Back');
   assert.match(tpl, /if\(\(e\.metaKey\|\|e\.ctrlKey\)&&e\.key\.toLowerCase\(\)==='s'\)\{e\.preventDefault\(\);saveFile\(\);return\}/, '⌘S saves THE FILE (write-back), keyboard only'); assert.doesNotMatch(tpl, /id="save"/);
-  assert.match(tpl, /if\(!FSA\)\{saveCopy\(\);return\}/, 'no File System Access → ⌘S downloads a copy'); assert.match(tpl, /showOpenFilePicker\(\{id:'decklet'/, 'the first ⌘S links the deck file once'); assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'the dot is the other door');
+  assert.match(tpl, /if\(!FSA\)\{saveCopy\(\);return\}/, 'no File System Access → ⌘S downloads a copy'); assert.match(tpl, /showSaveFilePicker\(saveOpts\(\)\)/, 'the first ⌘S asks where to save the deck, once'); assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'the dot is the other door');
   assert.match(tpl, /if\(e\.key==='ArrowRight'\|\|e\.key==='ArrowDown'\|\|e\.key===' '\)nav\(1\)/, '↓ = next'); assert.match(tpl, /if\(e\.key==='ArrowLeft'\|\|e\.key==='ArrowUp'\)nav\(-1\)/, '↑ = prev');
-  assert.match(tpl, /if\(animate\)\{tab\.set\('slide',s\.id\);if\(location\.protocol!=='about:'\)location\.replace\('#'\+\(i\+1\)\)\}/, 'slide change → this tab remembers the slide ID (sessionStorage) + #n hash'); assert.match(tpl, /addEventListener\('hashchange'/, 'hash → slide');
+  assert.match(tpl, /if\(animate\)\{tab\.set\('slide',s\.id\);if\(!NOHASH\)location\.replace\('#'\+\(i\+1\)\)\}/, 'slide change → this tab remembers the slide ID (sessionStorage) + #n hash'); assert.match(tpl, /addEventListener\('hashchange'/, 'hash → slide');
   assert.match(tpl, /  i=Math\.max\(0,deck\.slides\.findIndex\(s=>s\.id===tab\.get\('slide'\)\)\)/, 'load (hydrate): the tab\'s slide id first'); assert.doesNotMatch(tpl, /parseInt\(store\.get\(PKEY\)\)/, 'a fresh window never restores another window\'s slide: it opens on slide 1');
   // autosave indicator: the shim's set reports success; save() drives the dot; reduced motion kills glow + pulse
   assert.match(tpl, /set:\(k,v\)=>\{if\(LS\)try\{LS\.setItem\(k,v\);lastSavedAt=new Date\(\);dropTab\(\);return true\}catch\{\}mem\.set\(k,v\);if\(TIER!=='idb'\)\{keepTab\(\);return false\}/, 'store.set returns boolean + stamps lastSavedAt on a confirmed write; a blocked write still holds the session in memory (and the tab copy), and lands in IndexedDB on that tier'); assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok"/); assert.match(tpl, /prefers-reduced-motion:reduce\)\{#autosave\{animation:none!important\}\}/);
@@ -127,7 +127,7 @@ test('links: one href model — a whole-row link and an inline link mark, http/h
   assert.match(tpl, /data-cmd="strikeThrough"[^\n]*\n\s*<button data-link="1"/, 'B I U S̶ → link, in that order');
   assert.match(tpl, /document\.execCommand\('createLink',false,href\(u\)\)/); assert.match(tpl, /document\.execCommand\('unlink'\)/, 'clearing the field removes the link');
   assert.match(tpl, /function linkSel\(\)/, 'the same button on a SELECTION links every selected row (⌘K twin)'); assert.match(tpl, /title="Link \(http, https, mailto or #slide\) · ⌘K"/, 'the button names the gate and its key');
-  assert.match(tpl, /<kbd>double-click<\/kbd> edit text · select text → roles · B I U S̶ · link · color<\/div>/, 'popover names it');
+  assert.match(tpl, /<kbd>⌘K<\/kbd> link/, 'popover names it');
 });
 test('curve + arrow: a bezier connector is a row like line/donut/bar, and either end can carry a head', () => {
   assert.match(tpl, /if\(r\.curve\)\{/); assert.match(tpl, /M\$\{P\(q\[0\]\)\}C\$\{P\(q\[1\]\)\} \$\{P\(q\[2\]\)\} \$\{P\(q\[3\]\)\}/, 'one cubic bezier, absolute canvas coords like line');
@@ -163,7 +163,7 @@ test('blocked storage: probed at load, says what to do, and reveals ⌘S save-a-
   assert.match(tpl, /const LS=\(\(\)=>\{try\{localStorage\.setItem\('decklet:probe','1'\);localStorage\.removeItem\('decklet:probe'\);return localStorage\}catch\{return null\}\}\)\(\)/, 'availability is probed, not inferred from the first failed save');
   assert.match(tpl, /const mem=new Map\(\)/, 'the shim keeps edits for the session even when nothing persists');
   assert.match(tpl, /document\.body\.classList\.add\('nostore'\)/);
-  assert.match(tpl, /'This browser cannot save here\. Edits survive reload in this tab only\. Host it: node bin\/serve\.mjs '/, 'the message names the durable path: host the deck');
+  assert.match(tpl, /'This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\. Host it: node bin\/serve\.mjs '/, 'the message names the durable path: host the deck');
   assert.equal((tpl.match(/tab:TABMSG\(\)/g) || []).length, 2, 'the tab state carries that sentence as its tooltip and its aria-label');
   assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'the save button stays the copy door: ⌘S and a click download a copy where the file cannot be written');
   assert.equal((tpl.match(/localStorage\./g) || []).length, 2, 'storage API only inside the probe');
@@ -204,7 +204,7 @@ test('HUD icons: every control is a Lucide shape wearing its motion parts; no un
 // ── 2c. the HUD is a contract: what ships and what docs/editor.md promises are checked against each other ──
 test('HUD contract does not drift: docs/editor.md names exactly the controls the template ships', () => {
   // the controls themselves, not the items inside the + and ⓘ pop-ups
-  const hud = tpl.match(/<div id="hud">[\s\S]*?\n<\/div>/)[0].replace(/<div id="(?:addmenu|helpmenu)"[\s\S]*?<\/div>/g, '');
+  const hud = tpl.match(/<div id="hud">[\s\S]*?\n<\/div>/)[0].replace(/<div id="(?:addmenu|helpmenu)"[\s\S]*?\n    <\/div>/g, '');
   const shipped = [...hud.matchAll(/<(?:button|span) id="([^"]+)"/g)].map(m => m[1]);
   const doc = read('docs/editor.md').match(/<!-- HUD: ([^>]*) -->/);
   assert.ok(doc, 'docs/editor.md carries a machine-checked HUD manifest');
@@ -235,6 +235,11 @@ test('motion: rise · fade · pop · wipe are the whole vocabulary; unknown anim
   };
   for (const [name, src] of Object.entries(settled)) assert.equal((src.match(/drawEls\([^)]*,false\)/g) || []).length, 1, name + ' draws un-animated, once');
   assert.equal((tpl.match(/drawEls\([^)]*,false\)/g) || []).length, Object.keys(settled).length, 'an un-animated drawEls site outside the named set: add it to `settled`');
+  assert.match(tpl, /const vdraw=\(s,n,a=false\)=>/, 'the viewer draws still unless asked');
+  assert.equal((tpl.match(/vdraw\(s,n,true\)/g) || []).length, 1, 'only a strip page is drawn with its entrance');
+  assert.equal((tpl.match(/vdraw\(deck\.slides\[n\],n,true\)/g) || []).length, 1, 'and redrawn with it once it is off screen');
+  assert.match(tpl, /b\.append\(vdraw\(s,n\),l\)/, 'a viewer thumbnail is drawn still');
+  assert.match(tpl, /#vstrip \.vpage:not\(\.on\) \.el\{animation-play-state:paused\}/, 'a waiting strip page holds its first frame');
   assert.match(read('bin/verify.mjs'), /\.el\{animation:none!important\}/, 'parity measures the settled frame');
 });
 
@@ -782,7 +787,7 @@ live('live: editor rules — nib, present backdrop, master fork + inline counter
   await ev(() => save()); await p.waitForTimeout(400); assert.deepEqual(await ev(() => [document.getElementById('autosave').dataset.state, document.getElementById('autosave').getAttribute('aria-label')]), ['local', await ev(() => document.getElementById('autosave').dataset.full)]); assert.match(await ev(() => document.getElementById('autosave').getAttribute('aria-label')), /^Saved in this browser · \d+ edits? not in the file yet — ⌘S writes them$/, 'amber: the tooltip counts the edits no file has');
   await ev(() => { unsynced = 0; save(); }); await p.waitForTimeout(400); assert.match(await ev(() => document.getElementById('autosave').getAttribute('aria-label')), /^Saved in this browser only · \d\d:\d\d:\d\d · ⌘S links the file$/, 'nothing pending: calm, tooltip carries the last save time and the way to the file');
   await ev(() => { window.__set = store.set; store.set = () => false; save(); }); assert.equal(await ev(() => document.getElementById('autosave').dataset.state), 'busy', 'amber while saving'); await p.waitForTimeout(400);
-  { const bad = await ev(() => [document.getElementById('autosave').dataset.state, document.getElementById('autosave').getAttribute('aria-label')]); assert.equal(bad[0], 'tab'); assert.match(bad[1], /^This browser cannot save here\. Edits survive reload in this tab only\. Host it: node bin\/serve\.mjs /, 'a write nothing durable took: the tab state names the way out'); } await ev(() => { store.set = window.__set; save(); }); await p.waitForTimeout(400);
+  { const bad = await ev(() => [document.getElementById('autosave').dataset.state, document.getElementById('autosave').getAttribute('aria-label')]); assert.equal(bad[0], 'tab'); assert.match(bad[1], /^This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\. Host it: node bin\/serve\.mjs /, 'a write nothing durable took: the tab state names the way out'); } await ev(() => { store.set = window.__set; save(); }); await p.waitForTimeout(400);
   // ⤓ PDF: in-file writer produces a real PDF with one W×H pt page per slide (Chromium rasterises foreignObject untainted)
   const pdf = await ev(async () => { const orig = URL.createObjectURL; let blob; URL.createObjectURL = b => { blob = b; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {}; await exportPdf(); URL.createObjectURL = orig; const t = await blob.text(); return {type: blob.type, head: t.slice(0, 8), pages: (t.match(/\/Type \/Page\b/g) || []).length, box: /\/MediaBox \[0 0 960 540\]/.test(t), eof: /%%EOF\n$/.test(t), size: blob.size}; });
   assert.deepEqual([pdf.type, pdf.head, pdf.pages, pdf.box, pdf.eof], ['application/pdf', '%PDF-1.4', 19, true, true]); assert.ok(pdf.size > 20000, 'rasters are real');
@@ -1472,14 +1477,14 @@ live('live: fullscreen rejected or never settling → in-window present; Esc lea
   }
   await b.close();
 });
-test('the F shortcut line names the in-window fallback', () => {
-  assert.match(tpl, /<kbd>F<\/kbd> full screen \([^<]*in-window/);
+test('the card names F, and docs/editor.md names its in-window fallback', () => {
+  assert.match(tpl, /<kbd>F<\/kbd> full screen<\/div>/); assert.match(read('docs/editor.md'), /full screen \(\*\*F\*\*; in the window when the browser refuses/);
 });
 
 // ── 2k. spellcheck: the browser's own checker on the focused row; never in present, print, the ⤓ PDF or the saved file ──
 test('spellcheck: the HUD carries the toggle, on by default, per browser (localStorage under NS) — never in the model', () => {
   assert.match(tpl, /<button id="spell" class="mi mi-spell-check" data-ms="\d+"[^>]*data-tip="Spellcheck · on"[^>]*aria-pressed="true"[^>]*><svg aria-hidden="true" viewBox="0 0 24 24"/, 'the toggle is a Lucide spell-check shape, pressed on by default');
-  assert.match(tpl, /SKEY=NS\+':spell'/, 'state is per deck, per browser'); assert.match(tpl, /Buttons only:[^<]*spellcheck/, 'the ⓘ popover names the toggle');
+  assert.match(tpl, /SKEY=NS\+':spell'/, 'state is per deck, per browser'); assert.match(read('docs/editor.md'), /spellcheck \(spell-check icon/, 'docs/editor.md names the toggle');
   assert.match(tpl, /#spell\.off\{opacity:\.35\}/, 'off = dimmed');
   assert.match(tpl, /canvas\.lang=deck\.lang\|\|'en'/, 'the dictionary follows deck.lang, else en');
   assert.match(tpl, /d\.setAttribute\('spellcheck'/, 'every text row carries the attribute');

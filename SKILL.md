@@ -25,6 +25,7 @@ You produce a **model** (JSON). The toolchain produces a **deck** (one `.html` f
 `node bin/validate.mjs --layouts` prints every slot box and free band, `--templates` every fill key, `--suggest "<content>"` the five that fit.
 A first `FINALIZE PASS` is half the job — the second pass is [docs/building.md](docs/building.md).
 
+- how a deck should look, read before the plan → [docs/design.md](docs/design.md)
 - a figure → [docs/figures.md](docs/figures.md); a chart → [docs/charts.md](docs/charts.md)
 - logos, screenshots, the asset table → [docs/assets.md](docs/assets.md), [docs/logo.md](docs/logo.md)
 - what `verify` measures → [docs/verify.md](docs/verify.md)
@@ -40,7 +41,7 @@ All commands run from the repo root with plain Node ≥ 22. Installed as a Claud
 ## INPUTS
 
 ### 1. Content — anything
-Outline, markdown, meeting notes, a transcript, a spreadsheet, a brief; finished HTML pages: [docs/import-html.md](docs/import-html.md). You distil it; nothing is pasted verbatim. One idea per slide. Numbers become `Stat` rows, lists become 2–4 short `Body` rows or tiles, sequences become boxes with arrows, comparisons become two columns.
+Outline, markdown, meeting notes, a transcript, a spreadsheet, a brief; finished HTML pages: [docs/import-html.md](docs/import-html.md). You distil it; nothing is pasted verbatim. One idea per slide. Numbers become marks drawn to scale, lists become rows on hairlines, sequences become steps joined by arrows, comparisons become the same rows in two columns.
 
 ### 2. Format — one of
 | format | canvas (model px) | print page | status |
@@ -66,8 +67,8 @@ Sizes in `roles` are **model pixels** for the chosen canvas: 960-wide ×1, 1600-
 ## PROCESS
 
 ### Step 1 — slide plan (write it down before any JSON)
-For each slide: `name · layout or template · supertitle · title · visual · body elements (kind + count)`. **The visual is one non-text thing per slide** (a logo group, an image, a chart, a figure, a proportional mark), and the plan names the graphic per slide before any copy. An icon is decoration, not the visual; so are a chip, one bar, a lone logo and a Stat row. `validate` warns on any slide of three or more text rows whose graphic covers under ~8% of the content box, templates and layouts included; a slide that is words on purpose sets `textOnly: true` (covers, sections, statements, quotes, agendas and closers are words by kind). Route an executive summary and market numbers to their graphic templates (TEMPLATE LIBRARY), never to a row of stat tiles.
-**List every company the deck names** in `deck.entities`, and give every listed company its real logo. Fetch the files with `decklet-assets` before Step 2; when it prints `missed:`, rerun with `--domain` or supply the file, and never ship a monogram for a known company. Cap: ~60 words of `Body` per 16:9 slide, 3–4 tiles per row, 5 bars per chart, 4 boxes per flow. A content-slide title is one line at `H1`; a cover or closing headline uses `Title`, two lines at most.
+Read [docs/design.md](docs/design.md) first: fifteen rules for how a deck looks. For each slide: `name · layout or template · supertitle · title · visual · body elements (kind + count)`. **The visual is one non-text thing per slide** (a logo group, an image, a chart, a figure, a proportional mark), and the plan names the graphic per slide before any copy. An icon is decoration, not the visual; so are a chip, one bar, a lone logo and a Stat row. `validate` warns on any slide of three or more text rows whose graphic covers under ~8% of the content box, templates and layouts included; a slide that is words on purpose sets `textOnly: true` (covers, sections, statements, quotes, agendas and closers are words by kind). Route an executive summary and market numbers to their graphic templates (TEMPLATE LIBRARY), never to a row of stat tiles.
+**List every company the deck names** in `deck.entities`, and give every listed company its real logo. Fetch the files with `decklet-assets` before Step 2; when it prints `missed:`, rerun with `--domain` or supply the file, and never ship a monogram for a known company. Cap: ~60 words of `Body` per 16:9 slide, 5 bars per chart, 4 stops per flow. A content-slide title is one line at `H1`; a cover or closing headline uses `Title`, two lines at most.
 
 ### Step 2 — model rows
 Discipline, in order of importance:
@@ -91,7 +92,7 @@ node bin/validate.mjs model.json --style style.json [--strict]   # 0 errors requ
 
 ### Step 4 — create
 ```
-node bin/create.mjs --model model.json [--style style.json] --out deck.html --format slides [--space 1600x900] [--title "…"] [--from prev.html]
+node bin/create.mjs --model model.json [--style style.json] --out deck.html --format slides [--space 1600x900] [--title "…"] [--from prev.html] [--view-only] [--pptx]
 ```
 Refuses an invalid model (`--force` to override while iterating). Stamps `deck.id`, `deck.rev`, and a deterministic `slide.id`/row `id` (`s1… / r1…`) wherever one is missing, so the same model builds byte-identically.
 
@@ -107,7 +108,7 @@ node bin/verify.mjs deck.html                      # 3. verify the result
 
 ### Step 5 — verify (mandatory)
 ```
-node bin/verify.mjs deck.html [--refs shots/] [--out verify-out/] [--threshold 0.5] [--strict]
+node bin/verify.mjs deck.html [--refs shots/] [--out verify-out/] [--threshold 0.5] [--strict] [--before last.html]
 ```
 - **Contract** — always.
 - **Air** — always, in `validate`, with no browser: the `gap` gate below. It refuses the layout before it exists; parity measures what actually rendered.
@@ -116,6 +117,8 @@ node bin/verify.mjs deck.html [--refs shots/] [--out verify-out/] [--threshold 0
 - **AE pixel diff** — when `--refs` exists (needs ImageMagick): `< 0.5%` of pixels differ at 2% fuzz. AE alone passes wrapped labels; parity is what catches them — that is why parity is not optional.
 
 Fix the model; re-run to `VERIFY PASS`, attach `verify-out/results.json`.
+
+**`look` lines are advice.** Each names a slide that breaks a design rule and never fails the deck. Fix them, then open every PNG. On a revision `--before last.html` lists the slides that changed.
 
 **When the engine is wrong** (verify fails on a layout the model declares cleanly, a control misbehaves, a PDF does not match the slide): `node bin/bug.mjs deck.html --category looks --desc "what happened" --tool verify --log verify.log` prints a prefilled mail to decklet@grunion.ai, never the deck's words ([docs/editor.md](docs/editor.md#reporting-a-bug)). Say so in the hand-off rather than working around the engine.
 
@@ -141,7 +144,7 @@ Top level:
 | `format` | enum | `slides` | `"carousel"` |
 | `page` | `letter`\|`a4` | from format | set by create |
 | `title` | string | `decklet` | `"Q3 update"` — tab title + `⤓`/`⌘S` filename; `--title` overwrites it |
-| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag (a name); case-blind; the editor's Ignore appends here |
+| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag; names in `entities` pass already; case-blind; the editor's Ignore appends here |
 | `counter` | `0` | on | `0` draws no page counter anywhere — canvas, print, PDF. For a letter or a one-page document, where `1 / 1` is noise |
 | `lang` | BCP 47 tag | `en` | `"de"` — the dictionary the browser's spellcheck uses on the canvas; optional |
 | `id` | string | content hash, by create | the deck's identity: the browser's storage namespace, kept across versions by `--from` |
@@ -159,7 +162,7 @@ Top level:
 
 Slot geometry: `{x, y, w, h?, role}` — or `right` in place of `x`; a slotted row's own `right` overrides the slot's `x` the way its own `x` would.
 
-Slide: `{id?, name?, layout?, bg?, hide?: masterId[], notes?: string, textOnly?: true, kind?: 'summary', els: row[]}`. `textOnly: true` declares a words slide to the coverage gate; `kind: 'summary'` caps it at 60 words at reading density (a Numbers template gets the same cap). `notes` is the speaker's text, kept in the file and the edit log (no panel renders it yet). `id` (unique per deck; `s1, s2…` when create stamps it) addresses the slide for the tab and the edit log. Rows carry `id` (unique per slide; `r1, r2…`) for the same reason and for `to:`/`from:`/`after:`.
+Slide: `{id?, name?, layout?, bg?, hide?: masterId[], notes?: string, textOnly?: true, kind?: 'summary', els: row[]}`. `textOnly: true` declares a words slide to the coverage gate, except on a layout made for pictures; `kind: 'summary'` caps it at 60 words at reading density (a Numbers template gets the same cap). `notes` is the speaker's text, kept in the file and the edit log (no panel renders it yet). `id` (unique per deck; `s1, s2…` when create stamps it) addresses the slide for the tab and the edit log. Rows carry `id` (unique per slide; `r1, r2…`) for the same reason and for `to:`/`from:`/`after:`.
 
 Row — every prop optional; a row is whatever its props make it:
 | prop | type | default | meaning |
@@ -253,12 +256,12 @@ Resolution order for any row: slot geometry ← master row (for `override` rows)
 
 ## LAYOUT LIBRARY
 
-Thirty-two named layouts ship with the engine (`lib/layouts.mjs`), in the same shape as a `layouts` entry. Name one on a slide the deck does not define and `create` merges it into `deck.layouts`, scaled from its 960×540 cut to the canvas (1600×900 = ×1.67). `node bin/validate.mjs --layouts` prints it: name, group, density, use and every slot's box (`x y w h`).
+Fifty-four named layouts ship with the engine (`lib/layouts.mjs`), in the same shape as a `layouts` entry. Name one on a slide the deck does not define and `create` merges it into `deck.layouts`, scaled from its 960×540 cut to the canvas (1600×900 = ×1.67). `node bin/validate.mjs --layouts` prints it: name, group, density, use and every slot's box (`x y w h`).
 Read that instead of inventing geometry: each layout prints a `free:` band where a free row goes. A slide may mix library slots with free rows, a deck-defined layout of the same name wins, and a slotted row still takes its own x/y/w/h.
 
-- **openers** — `cover` · `agenda` · `section`
+- **openers** — `cover` · `agenda` · `section` · `cover-agenda-rail` · `cover-contents-column` · `cover-agenda-strip` · `cover-front-page` · `cover-contents-page` · `cover-decision` · `cover-title-block` · `cover-presenter-panel` · `cover-margin-notes` · `cover-purpose-ask-footer` · `cover-description-column` · `cover-description-headline` · `cover-fact-ledger` · `cover-description-card` · `cover-ask-sticker` · `cover-three-bands` · `cover-section-rows` · `cover-two-anchors` · `cover-framed`
 - **chrome** — `content` · `title`
-- **text** — `statement` · `fact` · `quote` · `two-cols` · `two-cols-header` · `bullets`
+- **text** — `statement` · `fact` · `quote` · `two-cols` · `two-cols-header` · `bullets` · `memo` · `letter` · `brief-sheet`
 - **visuals** — `image-left` · `image-right`
 - **modern** — `bento-grid` · `image-hero-overlay` · `image-split` · `annotated-shot` · `three-up-cards` · `dashboard-composite` · `table-insight` · `proof-strip` · `team-grid`
 - **numbers** — `kpi-grid` · `kpi-grid-4` · `stat` · `chart` · `comparison`
@@ -275,6 +278,28 @@ Picking a layout by what the content is:
 | four to six points under a title | `bullets` |
 | the deck's name and promise | `cover`; `end` closes |
 | what the deck will cover | `agenda`; `section` between parts |
+| the cover with a timed agenda rail | `cover-agenda-rail` |
+| the cover with a column of linked sections | `cover-contents-column` |
+| the cover over a strip of agenda columns | `cover-agenda-strip` |
+| the cover as a newspaper front page | `cover-front-page` |
+| the cover as a linked contents page | `cover-contents-page` |
+| the cover led by the decision asked | `cover-decision` |
+| the cover with a drawing title block of facts | `cover-title-block` |
+| the cover with a presenter panel | `cover-presenter-panel` |
+| the cover with margin notes | `cover-margin-notes` |
+| the cover with purpose and ask in the footer | `cover-purpose-ask-footer` |
+| the cover with a description column | `cover-description-column` |
+| the cover with the description as headline | `cover-description-headline` |
+| the cover with a ledger row of facts | `cover-fact-ledger` |
+| the cover with a description card | `cover-description-card` |
+| the cover with the ask on a sticker | `cover-ask-sticker` |
+| the cover in three bands | `cover-three-bands` |
+| the cover with two-tone section rows | `cover-section-rows` |
+| the cover with two corner anchors | `cover-two-anchors` |
+| the cover in a rounded frame | `cover-framed` |
+| a memo with header fields | `memo` |
+| a cover letter with a greeting | `letter` |
+| a brief sheet of ruled cells | `brief-sheet` |
 | one claim | `statement`; with a number in it → `fact`; the number alone → `stat` |
 | someone's words | `quote` |
 | two bodies of text, a lede over two columns | `two-cols`, `two-cols-header` |
@@ -286,15 +311,24 @@ Picking a layout by what the content is:
 | the ask | `cta` |
 
 ## TEMPLATE LIBRARY
-115 finished slides ship with the engine (`lib/templates.mjs`, sources in `lib/templates/cat-*.mjs`). A template is a layout PLUS sample rows — an issue tree, a Sankey, a scorecard, a bento grid — so the agent binds content instead of drawing. `node bin/validate.mjs --templates` prints it: id · tier · density · note and every text key with its sample.
+129 finished slides ship with the engine (`lib/templates.mjs`, sources in `lib/templates/cat-*.mjs`). A template is a layout PLUS sample rows — an issue tree, a Sankey, a scorecard, a bento grid — so the agent binds content instead of drawing. `node bin/validate.mjs --templates` prints it: id · tier · density · note and every text key with its sample.
 A slide names one and fills its keys: `{template: 'three-up-cards', fill: {t1: 'What you get', t2: 'Three things, one price.', t3: '01', …}}`. Every text row of the template is a key, `t1`…`tn` in row order; a key left out keeps the sample text (so fill them all before shipping). Two kinds of key: a text row takes a string, and **value keys** take a number in the range `--templates` prints beside them — `harvey-balls` `r1c1`…`r3c4` (0–4 quarters), `progress-tracker` `p1`…`p4`, the gauge and donuts' `v1`… (0–100). `chart-column`, `chart-grouped` and `chart-line-trend` take `data` — the chart row's own `[{label, value, compare?}]`. Out of range is an error; `fixed:` counts the rows no key reaches. Every template's graphic now comes from a value key, never the sample — templates are the first choice again. `create` expands the slide into the template's rows scaled to the canvas, sets its `layout` (`content` or `title`) and `density`, and keeps any free `els` after them. An unknown template or key is an error listing what exists. A **scorecard cell** (`scorecard-grid`, role `Cell`) takes a short string OR a `0`–`4` rating. **Media keys:** twenty list templates take `m1…mn`, one per item, each `{logo, plate, aspect, monogram, col, h}`, `{img, fit, w, h}` or `{icon, color, h}` (`logo`/`img` may be `'#id'`); the media sits beside the item's lead text, and a logo turns the lead into a logo row. The layouts `agenda`, `process-steps`, `timeline`, `three-up-cards` and `proof-strip` take `<item>-media` slots. `--templates` prints the media keys. A template is an accelerant like a layout: edit the rows it produced, add rows beside them, or draw free — nothing here is a fence.
 Route by content before you reach for a tile: an executive summary is `exec-summary` (three columns, a before/after bar pair each, `kind: 'summary'`, so reading density caps it at 60 words); market numbers are `area-bubbles` (area equals value, a dashed ring for a high estimate), `waffle` (`pct` of a 10×10 grid) or `range-bar` (low–high ranges on one axis); a two-axis position is `two-by-two` with `x1 y1 … x3 y3`; a ranking is `chart-bar-ranked` (`v1..v5` on one scale); `benchmark-table` tints and bolds the row `highlight` names. Every template draws a graphic or carries `textOnly`, and a slide made from it inherits the mark.
 The starting rungs: `bullet-page` (a title and five points on `bullets`, a dot each), `image-bullets` (a photo and three points on `image-left`), `process-flow-3` · `-4` · `-5` (one block-arrow shape whose box width falls out of the count — 251, 180, 138), and `stat-row-3` (three numbers at **speaker** density, where the other numbers templates are reading).
-Tiers: **core** (in 4+ surveyed catalogs), **standard** (consulting catalogs), **fringe** (dataviz literature, rare on slides). Categories: Narrative · Numbers · Comparison · Frameworks · Process · Charts · Modern · Figures.
+Tiers: **core** (in 4+ surveyed catalogs), **standard** (consulting catalogs), **fringe** (dataviz literature, rare on slides). Categories: Narrative · Numbers · Comparison · Frameworks · Process · Charts · Modern · Figures · Status.
 
 **Figures** are the figure kinds as templates — `figure-decision`, `figure-flow`, `figure-before-after`, `figure-data-model`, `figure-states`, `figure-release`, `figure-boundaries`, `figure-boundaries-6`, `figure-tree`, `figure-layers` — each the rows `diagramSlide()` makes from a spec on the `diagram` layout, reading density, with a caption stating the claim.
 
 The speaker-density templates are the covers, dividers, quotes, statements, hero numbers, the donut and gauge, the cycle and the tree; everything with a table, a grid or a series is **reading**. `--templates` prints each one's density.
+
+## Status templates
+Fourteen templates report where one thing stands ([docs/status.md](docs/status.md)): `status-rail`, `status-hero`, `status-title-block`, `status-title-strip`, `status-margin-notes`, `status-columns`, `status-filled`, `status-split`, `status-corner-lamp`, `status-stage-rail`, `status-trajectory`, `status-decision`, `status-owner-note`, and `status-roster-rail` for many. A lamp state is a value key (`0` not started, `1` green, `2` amber, `3` red) and the status word is a text key. Lamp colours are the optional tokens `ok`, `warn`, `stop` and `idle`, with `on-status` for ink on a coloured ground. The same keys serve three subjects:
+
+| | Project | Program | System |
+|---|---|---|---|
+| Unit | projects | workstreams under one outcome | components and layers |
+| Status means | delivery against plan | a roll-up: critical path, outcome date | health now: up, degraded, down |
+| Cells carry | phase, weekly history, due date | tranche, dependencies, a not-started lamp | a 30-day strip, last incident, version |
 
 ## DENSITY
 A template carries its own density and **overrides the deck's** on the slide that names it (`create` copies it across unless the slide states one); set the slide's `density` to take the deck's back.
@@ -321,7 +355,7 @@ Five kinds of picture, one rule each. Colour is always a token; nothing loads fr
 - Exactly one `footer:1` row, anchored to the content edge: **right-anchored** when it declares `right` (snapped to `w − styles.margin`) or its centre sits past W/2, **left-anchored** otherwise. `w:'auto'` suits both. **The corner is the counter's:** a right-anchored row carries `· n / N` inline; a left-anchored row keeps its text at the left and the counter sits alone in the corner on the same top. Either way the counter's right edge is `w − margin` on every slide, and `verify` fails parity when it moves (a slide that hides the footer gets the pin). With no footer row the counter renders as a pin at the same margin.
 
 ## MOTION (`anim`)
-Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), `pop` (stats, tiles, images), `wipe` (bars, lines, rules). Anything else is an error in `validate`. **Entry only:** animated rows enter in model order, staggered 120 ms, and only when a slide is *entered* — print, the contact sheet, the ⤓ PDF and `verify` all draw the settled frame, and `prefers-reduced-motion: reduce` turns every anim off, so a deck reads exactly the same standing still. When to animate: [docs/editor.md](docs/editor.md#motion).
+Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), `pop` (marks of 24px or less), `wipe` (bars, lines, rules). Anything else is an error in `validate`. Still text never sits on a row that animates. **Entry only:** animated rows enter in model order, staggered 120 ms, and only when a slide is *entered* — print, the contact sheet, the ⤓ PDF and `verify` all draw the settled frame, and `prefers-reduced-motion: reduce` turns every anim off, so a deck reads exactly the same standing still. When to animate: [docs/editor.md](docs/editor.md#motion).
 
 
 ## VERIFICATION thresholds
@@ -337,10 +371,7 @@ Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), 
 - **Hand-built arrows.** Three `line` rows for one head, a centre coordinate for a target, a flush end on a box. A connector row, or `arrow:'end'` with `to:`.
 - **A dead CTA.** A painted button with no `href`: no click in the deck, no annotation in the PDF. Put the `href` on the box **and** on its label row.
 - **Hand-built logos and rankings.** Three rows per logo with the name's x worked out from its aspect; rects computed into a bar ranking; the same data: URI pasted on nine slides. A `logo` row, `mark:'hbar'`, `deck.assets`.
-- **Text-only slides.** Three text rows and no graphic, or an icon standing in for one. `validate` warns; plan the graphic in Step 1, or mark a words slide `textOnly: true`.
 - **Monograms for real companies.** A listed company drawn as initials. Rerun `decklet-assets` with `--domain` or supply the file.
-- **A PDF nobody asked for.** See Step 6.
-- **Hardcoded counters.** `"3 / 9"` typed into a row. The footer master renders the counter.
 - **Font pickers / ad-hoc colours.** No per-row font families, no rainbow of hexes. Tokens and roles only; literal hex is for chart series.
 - **Walls of text.** More than ~60 Body words on a 16:9 slide, or Body wrapping past 3 lines. Split the slide.
 - **Network anything.** No webfonts, CDNs, remote images. Images and clips are data: URIs; fonts are installed or system stacks.

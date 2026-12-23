@@ -11,6 +11,7 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {create} from '../bin/create.mjs';
+import {blockOf} from '../lib/edits.mjs';
 import {withBrowser} from './helpers/browser.mjs';
 import {projects, withProject} from './helpers/projects.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -70,6 +71,42 @@ for (const bn of projects()) live(`saved dot (${bn}): hosted, green after load, 
   }, {timeout: 60000}); } finally { await new Promise(r => { s.child.on('exit', r); s.child.kill('SIGTERM'); }); }
 });
 
+for (const bn of projects()) live(`save (${bn}): on a hosted deck a press writes the file and downloads nothing; once the host is gone it downloads a copy (#84)`, async () => {
+  const dir = path.join(tmp, 'press-' + bn); fs.mkdirSync(dir); const f = path.join(dir, 'deck.html'); fs.writeFileSync(f, create(model()).html);
+  const s = await start(f), gone = new Promise(r => s.child.on('exit', r));
+  try { await withProject(pw, bn, async ({context}) => {
+    const p = await (await context()).newPage(); const files = []; p.on('download', d => files.push(d.suggestedFilename()));
+    const written = () => p.waitForFunction(() => document.getElementById('autosave').dataset.saved === 'file', null, {timeout: 4000});
+    await p.goto(s.origin + '/'); await written();
+    await edit(p, 'Pressed'); await p.click('#autosave'); await written();
+    assert.equal(blockOf(fs.readFileSync(f, 'utf8'), 'DECK').slides[0].els[0].text, 'Pressed', 'the press wrote the hosted file');
+    await p.click('#autosave'); await p.waitForTimeout(500);
+    assert.deepEqual(files, [], 'no press downloads a copy while the host answers');
+    s.child.kill('SIGTERM'); await gone;
+    await p.click('#autosave'); await p.waitForTimeout(400);
+    assert.deepEqual(files, [], 'the host is gone and nothing is waiting: the file has every edit, so nothing downloads');
+    await edit(p, 'Offline');
+    await p.waitForFunction(() => /⌘S downloads a copy$/.test(document.getElementById('autosave').getAttribute('aria-label')), null, {timeout: 5000});
+    const [d] = await Promise.all([p.waitForEvent('download', {timeout: 8000}), p.click('#autosave')]);
+    assert.match(d.suggestedFilename(), /^dot[ _]\d{4}-\d\d-\d\d[ _]\d\d-\d\d-\d\d\.html$/, 'the edit still has a way out, named with its date and time');
+  }, {timeout: 60000}); } finally { s.child.kill('SIGTERM'); await gone; }
+});
+
+for (const bn of projects()) live(`save (${bn}): a quick press keeps the host's label where storage is refused, and a host that never answers leaves a copy (#84)`, async () => {
+  const dir = path.join(tmp, 'hang-' + bn); fs.mkdirSync(dir); const f = path.join(dir, 'deck.html'); fs.writeFileSync(f, create(model()).html);
+  const s = await start(f), gone = new Promise(r => s.child.on('exit', r));
+  try { await withProject(pw, bn, async ({context}) => {
+    const ctx = await context(); await ctx.addInitScript(refuse); const p = await ctx.newPage();
+    await p.goto(s.origin + '/'); await p.waitForFunction(() => document.getElementById('autosave').dataset.saved === 'file', null, {timeout: 4000});
+    await edit(p, 'Quick'); await p.evaluate(() => saveFile()); await p.waitForTimeout(600);
+    assert.match(await p.getAttribute('#autosave', 'aria-label'), /^Saved to deck\.html/, 'the label timer of the edit does not overwrite the save');
+    await p.route('**/__decklet/file', () => {});
+    await edit(p, 'Held');
+    const [d] = await Promise.all([p.waitForEvent('download', {timeout: 12000}), p.click('#autosave')]);
+    assert.match(d.suggestedFilename(), /^dot/, 'the edit has a way out while the host hangs');
+  }, {timeout: 60000}); } finally { s.child.kill('SIGTERM'); await gone; }
+});
+
 for (const bn of projects()) live(`saved dot (${bn}): no host and no file handle, never green; the store tooltip says where the edits live and the way to the file`, async () => withProject(pw, bn, async ({context}) => {
   const name = `store-${bn}.html`, f = write(name);
   const ctx = await context(); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -79,10 +116,11 @@ for (const bn of projects()) live(`saved dot (${bn}): no host and no file handle
   assert.deepEqual([d0.saved, d0.shown], [null, false], 'no file is written, so no green');
   if (d0.route === 'store') {
     const fsa = await p.evaluate(() => FSA);
-    assert.match(d0.tip, fsa ? /^Saved in this browser only · \d\d:\d\d:\d\d · ⌘S links the file$/ : new RegExp(`^Saved in this browser only · \\d\\d:\\d\\d:\\d\\d · host it: node bin/serve\\.mjs ${name.replace('.', '\\.')}$`));
+    assert.match(d0.tip, fsa ? /^Saved in this browser only · \d\d:\d\d:\d\d · ⌘S links the file$/ : new RegExp(`^Saved in this browser only · \\d\\d:\\d\\d:\\d\\d · ⌘S downloads a copy · host it: node bin/serve\\.mjs ${name.replace('.', '\\.')}$`));
   }
   await edit(p, 'Edited'); await p.waitForTimeout(400);
   assert.deepEqual((await dot(p)).shown, false, 'an edit kept in this browser: still no green');
+  if (d0.route === 'store') assert.match(await p.getAttribute('#autosave', 'aria-label'), await p.evaluate(() => FSA) ? /⌘S writes them$/ : /⌘S downloads a copy$/, 'the label promises only what a press does here');
   assert.deepEqual(errs, []);
 }));
 
@@ -102,7 +140,7 @@ live('saved dot (chromium): the file-handle route goes green once the file is wr
     window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'handle.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
       getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}),
       createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})};
-    window.showOpenFilePicker = async () => [h];
+    window.showSaveFilePicker = async () => h;
   });
   const p = await ctx.newPage(); await p.goto(pathToFileURL(f).href); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => document.getElementById('autosave').dataset.state !== 'busy');

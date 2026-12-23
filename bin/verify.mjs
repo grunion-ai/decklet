@@ -21,6 +21,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {validate, linksOf, slideNo} from './validate.mjs';
 import {isMain} from '../lib/is-main.mjs';
+import {changedLines, changedSlides, lookDeck, lookLines, readSlides, smallType} from '../lib/look.mjs';
 
 export const modelOf = html => JSON.parse(html.match(/\/\*DECK\*\/([\s\S]*?)\/\*\/DECK\*\//)[1].replace(/<\\\/script/g, '</script'));
 
@@ -71,7 +72,7 @@ export function diagnosticsOf(res, deck) {
   return out;
 }
 
-export async function verify(file, {refs = null, out = null, threshold = 0.5, fuzz = '2%', strict = false, report = null, fonts = null, webkit = 'auto', slides = null, log = console.log} = {}) {
+export async function verify(file, {refs = null, out = null, threshold = 0.5, fuzz = '2%', strict = false, report = null, fonts = null, webkit = 'auto', slides = null, before = null, log = console.log} = {}) {
   const html = fs.readFileSync(file, 'utf8');
   const res = {file, contract: null, parity: [], engines: {}, ae: [], errors: [], warnings: [], skipped: []};
   // self-containment — the guarantee the whole engine rests on
@@ -80,6 +81,8 @@ export async function verify(file, {refs = null, out = null, threshold = 0.5, fu
   res.deck = {sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex'), id: deck.id || null, rev: deck.rev || null};
   const scope = slides ? scopeOf(deck, slides) : null;
   if (scope) res.scope = scope;
+  const prior = typeof before === 'string' ? modelOf(fs.readFileSync(before, 'utf8')) : before;
+  if (prior) res.moved = changedSlides(prior, deck);
   const v = validate(deck); res.contract = v; res.links = linksOf(deck); // every link, for a reviewer to check; an unresolved '#' is a contract error
   if (!v.ok) res.errors.push(`model contract: ${v.errors.length} errors`);
   res.warnings = fontWarnings(deck).map(w => w.msg);
@@ -105,6 +108,7 @@ export async function verify(file, {refs = null, out = null, threshold = 0.5, fu
       const W = deck.w, H = deck.h;
       const b = await browserType.launch(); const p = await b.newPage({viewport: {width: W + 100, height: H + 100}, deviceScaleFactor: 1});
       p.on('pageerror', e => pageErrors.push((primary ? '' : eng + ': ') + String(e)));
+      await p.addInitScript(() => { self.deckletTool = 1; });
       await p.goto(pathToFileURL(path.resolve(file)).href); await p.waitForTimeout(300);
       await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForTimeout(300); // verify the SHIPPED model, not a stale local edit
       await p.addStyleTag({content: '#canvas{transform:none!important;border:0!important;border-radius:0!important;position:absolute!important;left:0;top:0} .el{animation:none!important}'});
@@ -266,6 +270,7 @@ export async function verify(file, {refs = null, out = null, threshold = 0.5, fu
           res.ae.push({slide: n + 1, name, px: raw, pct: pct(raw), pctNoChrome: pct(noChrome), pctNoChromeNoConflict: pct(noBoth), conflictRows: geo.conflicts.length, pass: pct(noBoth) < threshold});
         }
       }
+      if (primary) { const seen = await p.evaluate(readSlides, scope); res.look = {slides: lookDeck(seen), small: smallType(seen)}; }
       await b.close();
       // the counter owns the corner: the same box on every slide that shows the footer. A slide that hides the footer (`hide`) draws
       // the pin and is exempt; `counter:0` draws none. A moved counter — a footer override with its own y, a slide-local nudge — fails parity.
@@ -293,8 +298,8 @@ export async function verify(file, {refs = null, out = null, threshold = 0.5, fu
 if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), o = {}; let file = null;
   for (let k = 0; k < a.length; k++) if (a[k].startsWith('--')) o[a[k].slice(2)] = a[k + 1] && !a[k + 1].startsWith('--') ? a[++k] : true; else file = a[k];
-  if (!file) { console.error('usage: node bin/verify.mjs deck.html [--refs dir] [--out dir] [--threshold 0.5] [--fuzz 2%] [--report model.report.json] [--fonts <css url, test-time only>] [--strict] [--webkit | --no-webkit] [--slides id,n,…] [--json]'); process.exit(2); }
-  const r = await verify(file, {slides: typeof o.slides === 'string' ? o.slides.split(',') : null, refs: o.refs, out: o.out, threshold: o.threshold ? +o.threshold : 0.5, fuzz: o.fuzz || '2%', strict: !!o.strict, report: o.report || null, fonts: o.fonts || null, webkit: o['no-webkit'] ? false : o.webkit ? true : 'auto', ...(o.json ? {log: () => {}} : {})}).catch(e => { if (/^no slide /.test(e.message)) { console.error(e.message); process.exit(2); } throw e; });
+  if (!file) { console.error('usage: node bin/verify.mjs deck.html [--refs dir] [--out dir] [--threshold 0.5] [--fuzz 2%] [--report model.report.json] [--fonts <css url, test-time only>] [--strict] [--webkit | --no-webkit] [--slides id,n,…] [--before last.html] [--json]'); process.exit(2); }
+  const r = await verify(file, {slides: typeof o.slides === 'string' ? o.slides.split(',') : null, refs: o.refs, out: o.out, threshold: o.threshold ? +o.threshold : 0.5, fuzz: o.fuzz || '2%', strict: !!o.strict, report: o.report || null, fonts: o.fonts || null, webkit: o['no-webkit'] ? false : o.webkit ? true : 'auto', before: typeof o.before === 'string' ? o.before : null, ...(o.json ? {log: () => {}} : {})}).catch(e => { if (/^no slide /.test(e.message)) { console.error(e.message); process.exit(2); } throw e; });
   if (o.json) { console.log(JSON.stringify({file, ok: r.ok, diagnostics: r.diagnostics}, null, 1)); process.exit(r.ok ? 0 : 1); }
   if (r.scope) console.log(`scope   slides ${r.scope.join(',')} of ${r.contract ? modelOf(fs.readFileSync(file, 'utf8')).slides.length : '?'} — a repair pass; hand off on a full run`);
   for (const m of r.contract.errors) console.error('ERROR   contract: ' + m);
@@ -305,6 +310,8 @@ if (isMain(import.meta.url)) {
   for (const s of r.parity) for (const m of s.occlusion || []) console.log(`occlusion ${m}`);
   for (const s of r.parity) if (s.crowding?.length) console.log(`crowding slide ${s.slide} ${s.name}: ${s.crowding.length} row(s) the scale changed now wrap/crowd differently — ${s.crowding.map(c => JSON.stringify(c.text)).join(', ')}`);
   for (const s of r.ae) console.log(`ae      slide ${s.slide} ${s.name}: ${s.skipped ? 'skipped (' + s.skipped + ')' : (s.pass ? 'PASS' : 'FAIL') + ` raw ${s.pct}% · chrome masked ${s.pctNoChrome}% · + ${s.conflictRows} snapped rows masked ${s.pctNoChromeNoConflict}% (pass column)`}`);
+  for (const l of r.look ? lookLines(r.look.slides, r.look.small) : []) console.log('look    ' + l);
+  for (const l of r.moved ? changedLines(r.moved) : []) console.log('since   ' + l);
   for (const m of r.skipped) console.log('skipped ' + m);
   for (const m of r.errors) console.error('FAIL    ' + m);
   console.log(r.ok ? 'VERIFY PASS' : 'VERIFY FAIL');

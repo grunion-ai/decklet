@@ -74,6 +74,14 @@
     "draft": {
       "type": "boolean"
     },
+    "viewOnly": {
+      "type": "boolean",
+      "description": "true opens the deck as a viewer on every device, with no editing"
+    },
+    "pptx": {
+      "type": "boolean",
+      "description": "true adds a Download PPTX button: one full-slide picture per slide"
+    },
     "styles": {
       "type": "object",
       "properties": {
@@ -709,7 +717,21 @@
             "logo-proof-wall",
             "logo-top-right-mark",
             "logo-top-right-lockup",
-            "logo-top-right-badge"
+            "logo-top-right-badge",
+            "status-rail",
+            "status-hero",
+            "status-title-block",
+            "status-title-strip",
+            "status-margin-notes",
+            "status-columns",
+            "status-filled",
+            "status-split",
+            "status-corner-lamp",
+            "status-stage-rail",
+            "status-trajectory",
+            "status-decision",
+            "status-owner-note",
+            "status-roster-rail"
           ],
           "description": "a library template (validate --templates)"
         },

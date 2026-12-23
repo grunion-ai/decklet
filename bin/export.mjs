@@ -24,6 +24,7 @@ export async function toPng(file, {out = null, scale = 1} = {}) {
   try {
     const p = await b.newPage({viewport: {width: 4000, height: 4000}, deviceScaleFactor: scale});
     const errors = []; p.on('pageerror', e => errors.push(String(e)));
+    await p.addInitScript(() => { self.deckletTool = 1; });
     await p.goto(pathToFileURL(path.resolve(file)).href); await p.waitForTimeout(300);
     await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForTimeout(300);
     const {W, H, names} = await p.evaluate(() => ({W, H, names: deck.slides.map((s, n) => s.name || `slide-${n + 1}`)}));

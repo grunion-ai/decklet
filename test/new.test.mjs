@@ -109,6 +109,16 @@ test('new: the numbers rung is a proportional template, not tiles marked textOnl
   assert.match(fs.readFileSync(path.join(dir, 'MANIFEST.md'), 'utf8'), /\| area-bubbles \|/, 'the manifest names the template as the shape');
 });
 
+test('new: no starter slide wears textOnly on a layout made for pictures; the before and after rung draws its two bars (#164)', () => {
+  for (const density of ['reading', 'speaker']) {
+    const {slides} = run(['--slides', '12', '--density', density]).model;
+    assert.deepEqual(slides.filter(s => s.textOnly).map(s => s.layout), ['process-steps', 'comparison', 'bullets'].filter(l => slides.some(s => s.layout === l)).sort((a, b) => slides.findIndex(s => s.layout === a) - slides.findIndex(s => s.layout === b)), density);
+    const change = slides.find(s => s.name === 'change');
+    assert.deepEqual([change.template, change.textOnly], ['delta-pair', undefined]);
+    assert.ok(change.fill.was > change.fill.now, 'two values the bars are drawn from');
+  }
+});
+
 test('new: MANIFEST.md is the coverage table docs/building.md asks for, with its columns, its two rules and empty rows', () => {
   const {dir} = run(['--slides', '8', '--density', 'reading']);
   const man = fs.readFileSync(path.join(dir, 'MANIFEST.md'), 'utf8');

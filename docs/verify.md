@@ -46,7 +46,9 @@ Every `validate` finding also lands in `diagnostics`, one per line of `errors` a
 | `template/` | template names and fill keys | `template/fill` |
 | `format/` | 16:9 cuts on another canvas | `format/stretched-layout` |
 | `density/` | density, word budgets, the foot band | `density/budget` |
-| `coverage/` | a slide with words and no graphic | `coverage/text-only` |
+| `coverage/` | a slide with words and no graphic, or `textOnly` on a layout made for pictures | `coverage/text-only`, `coverage/text-only-picture` |
+| `view/` | the view-only option | `view/only` |
+| `export/` | the PPTX download option | `export/pptx` |
 | `fit/` | text wider than its box, rows off the canvas | `fit/nowrap-width` (evidence `{need, have}`) |
 | `air/` | the gap gate: rows, arrow ends and the foot line | `air/gap` |
 | `logo/` | logo row props | `logo/plate` |
@@ -81,4 +83,5 @@ Every check the two tools run, and what passes:
 | engines | `verify` parity | every parity check passes in Chromium and in WebKit (macOS by default, `--webkit` forces, `--no-webkit` skips) |
 | font stack | `verify` | warning only: no role's stack leads with `ui-monospace`, `ui-sans-serif`, `ui-serif`, `ui-rounded` or `system-ui` |
 | page errors | `verify` | none, in either engine |
+| look | `verify` | advice only: `look` lines name slides that break a design rule ([design.md](design.md#what-verify-says-about-them)), and `--before` adds `since` lines |
 | AE | `verify --refs` | `< 0.5%` pixels at `-fuzz 2%` (set `--threshold`) |

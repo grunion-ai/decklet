@@ -27,7 +27,7 @@ const write = (name, html) => { const f = path.join(tmp, name); fs.writeFileSync
 const watch = p => { p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') p.errs.push('console: ' + m.text()); }); p.on('dialog', d => d.accept()); return p; };
 const settled = async p => { await p.waitForFunction(() => document.getElementById('autosave').dataset.state !== 'busy', null, {timeout: 4000}); return p.evaluate(() => document.getElementById('autosave').dataset.state); };
 const refuse = () => { for (const k of ['localStorage', 'indexedDB']) Object.defineProperty(window, k, {get() { throw new DOMException('The operation is insecure.', 'SecurityError'); }}); };
-const TABMSG = f => `This browser cannot save here. Edits survive reload in this tab only. Host it: node bin/serve.mjs ${f}`;
+const TABMSG = f => `This browser cannot save here. Edits survive reload in this tab only. ⌘S downloads a copy. Host it: node bin/serve.mjs ${f}`;
 const text0 = p => p.evaluate(() => deck.slides[0].els[0].text);
 
 for (const bn of projects()) live(`tab route (${bn}): storage refused, "Not saving" pill and banner, a reload restores the edit from window.name or history.state, another deck's copy is ignored`, async () => withProject(pw, bn, async ({context}) => { const f = write(`tab-${bn}.html`, create(model()).html), g = write(`other-${bn}.html`, create(model('Other one', 'Other two', 'other')).html);
@@ -98,7 +98,7 @@ const fsaMock = () => {
   const h = {kind: 'file', name: 'deck.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => { const f = window.__file; return {lastModified: f.lastModified, text: async () => f.text}; },
     createWritable: async () => { let buf = ''; return {write: async s => { buf += s; }, close: async () => { window.__writes.push(buf); window.__file = {text: buf, lastModified: window.__file.lastModified + 1}; }}; }};
-  window.showOpenFilePicker = async () => [h];
+  window.showSaveFilePicker = async () => h;
 };
 live('file route (chromium): the file changed on disk since the last write → no stale write; the page reads it, rebases, and writes both edits', async () => withBrowser(pw.chromium, async b => { const html = create(model()).html, f = write('fsa.html', html);
   const ctx = await b.newContext(); await ctx.addInitScript(fsaMock);
@@ -124,6 +124,18 @@ live('file route (chromium): the file changed on disk since the last write → n
   assert.equal(blockOf(w[2], 'DECK').rev, blockOf(agent, 'DECK').rev, 'written on top of the agent\'s version');
   assert.deepEqual(await p.evaluate(() => deck.slides.map(s => s.els[0].text)), ['Human edit two', 'Two, by the agent'], 'the page shows both');
   assert.equal(await p.evaluate(() => document.getElementById('autosave').dataset.state), 'ok');
+  assert.deepEqual(p.errs, []);
+}, {timeout: 60000}));
+
+for (const bn of projects()) live(`data address (${bn}): the deck names itself deck.html, and the save notice and the toast stay three lines tall`, async () => withProject(pw, bn, async ({context}) => {
+  const ctx = await context(); const p = watch(await ctx.newPage());
+  await p.goto('data:text/html;charset=utf-8,' + encodeURIComponent('<!doctype html>' + create(model()).html));
+  assert.equal(await settled(p), 'tab');
+  assert.deepEqual(await p.evaluate(() => [$('nosave').querySelector('span').textContent, $('autosave').dataset.tip, $('autosave').getAttribute('aria-label')]), [TABMSG('deck.html'), TABMSG('deck.html'), TABMSG('deck.html')]);
+  const tall = await p.evaluate(() => { const long = 'word<b>'.repeat(4000) + ' ' + 'x'.repeat(20000), nb = $('nosave'), t = $('toast'); nb.querySelector('span').textContent = long; nb.hidden = false; t.textContent = long; t.hidden = false; return [nb, t].map(e => Math.round(e.getBoundingClientRect().height)); });
+  assert.ok(tall.every(h => h > 0 && h <= 3 * 16 + 20), `three 16px lines at most, got ${tall}`);
+  await p.keyboard.press('ArrowRight');
+  assert.equal(await p.evaluate(() => i), 1, 'the next slide shows without a hash the browser would refuse');
   assert.deepEqual(p.errs, []);
 }, {timeout: 60000}));
 

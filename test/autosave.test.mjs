@@ -34,11 +34,11 @@ const until = (p, fn, ms = 2000) => p.waitForFunction(fn, null, {timeout: ms});
 test('0.9.0: no version history in the file — no VERSIONS marker, no history control; the save button is its own HUD button', () => {
   assert.ok(!tpl.includes('/*VERSIONS*/'), 'the VERSIONS marker is gone');
   assert.ok(!/id="vers"|#versmenu|versRender|function pin\(|function restore\(/.test(tpl), 'no history popover, pin or restore');
-  assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok" data-tip="[^"]+" aria-label="[^"]+"><svg [^]*?<\/svg><span id="savebad" role="status" hidden><\/span><\/button>/, 'save is a HUD button wearing the save glyph and its state badge');
+  assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok" data-tip="[^"]+" aria-label="[^"]+"><svg [^]*?<\/svg>[^]*?<span id="savebad" role="status" hidden><\/span><\/button>/, 'save is a HUD button wearing the save glyph and its state badge');
   assert.ok(tpl.indexOf('id="autosave"') < tpl.indexOf('id="addbtn"') && tpl.indexOf('class="spacer"') < tpl.indexOf('id="autosave"'), 'save state leads the right-hand cluster');
   assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'a tap on the dot is the ⌘S door (a phone has no ⌘)');
   assert.doesNotMatch(tpl, /pin\('⌘S'\)/, '⌘S pins nothing');
-  assert.ok(tpl.includes('then every edit writes itself'), 'the ⓘ popover says the file writes itself');
+  assert.ok(fs.readFileSync(new URL('../docs/editor.md', import.meta.url), 'utf8').includes('**The deck file writes itself:**'), 'docs/editor.md says the file writes itself');
 });
 
 test('write-back is continuous: every save schedules a trailing debounced write (WB=800); ⌘S, a hidden tab and pagehide flush it now', () => {
@@ -83,7 +83,7 @@ const fsaInit = () => { // File System Access, mocked: a granted handle whose wr
   window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'wb.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}),
     createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})};
-  window.showOpenFilePicker = async () => [h];
+  window.showSaveFilePicker = async () => h;
 };
 live('continuous write-back: the dot links the file once; a burst of edits is ONE write ~800 ms later, no ⌘S; a hidden tab writes at once', async () => {
   const b = await pw.chromium.launch(); const f = write('wb.html', create(model()).html);
@@ -131,7 +131,7 @@ for (const bn of projects()) live(`storage tier 3 (${bn}): nothing persists (Saf
   const p = watch(await ctx.newPage()); await p.goto(pathToFileURL(f).href);
   assert.equal(await settled(p), 'tab', 'amber "Not saving": nothing persists beyond this tab');
   assert.deepEqual(await p.evaluate(() => [TIER, route(), document.body.classList.contains('nostore'), $('savebad').hidden]), ['mem', 'tab', true, true], 'the pill says it in words; no badge');
-  assert.match(await p.getAttribute('#autosave', 'aria-label'), /^This browser cannot save here\. Edits survive reload in this tab only\. Host it: node bin\/serve\.mjs mem-[a-z]+\.html$/, 'the full sentence names the cause and the way out');
+  assert.match(await p.getAttribute('#autosave', 'aria-label'), /^This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\. Host it: node bin\/serve\.mjs mem-[a-z]+\.html$/, 'the full sentence names the cause and the way out');
   await p.evaluate(() => { snap(); slide().els[1].x = 7; save(); nav(1); nav(-1); });
   assert.equal(await p.evaluate(() => slide().els[1].x), 7, 'edits still hold in memory for the session');
   assert.deepEqual(p.errs, []);
