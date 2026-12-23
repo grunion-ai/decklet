@@ -1036,7 +1036,7 @@ function vsync(){
 }
 const vsettle=()=>{
   const x=vgo===null||!vstrip.children[vgo]?null:vstrip.children[vgo].offsetLeft;
-  if(x!==null&&vtry<4&&Math.abs(vstrip.scrollLeft-x)>2){vstrip.scrollTo({left:x,behavior:VRM.matches||vtry?'auto':'smooth'});vtry++;vT=setTimeout(vsettle,120);return}
+  if(x!==null&&vtry<4&&Math.abs(vstrip.scrollLeft-x)>1){vstrip.scrollTo({left:x,behavior:VRM.matches||vtry?'auto':'smooth'});vtry++;vT=setTimeout(vsettle,120);return}
   vtry=0;vgo=null;vfast=false;if(vnear()!==i&&vthumbs.hidden){i=vnear();render()}vhand=vtouch;vdots();vland();vrewind()};
 vstrip.addEventListener('scroll',()=>{if(vhand)vdots();clearTimeout(vT);vT=setTimeout(vsettle,120)},{passive:true});
 vstrip.addEventListener('scrollend',vland);
