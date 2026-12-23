@@ -1,6 +1,6 @@
 # Design rules
 
-How a deck should look, on any topic. Read this before the slide plan. The first build keeps these rules, so nobody has to ask for them.
+Fifteen rules for how a deck looks, on any topic. Read them before the slide plan. The first build keeps them, so nobody has to ask.
 
 ## Before drawing
 
