@@ -79,7 +79,7 @@ for (const name of projects(['chromium'])) {
       const dl = p.waitForEvent('download', {timeout: 4000});
       await p.click('#autosave');
       const d = await dl;
-      assert.equal(d.suggestedFilename(), 'Gym plan.html');
+      assert.match(d.suggestedFilename(), /^Gym plan \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.html$/, 'the copy says when it was made');
       assert.equal(blockOf(fs.readFileSync(await d.path(), 'utf8'), 'DECK').slides[0].els[1].text, 'web edit', 'the copy carries the edit');
       assert.deepEqual(await p.evaluate(() => window.__picks), [], 'no file dialog on a web page');
       assert.deepEqual(errs, []);

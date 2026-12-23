@@ -27,7 +27,7 @@ const write = (name, html) => { const f = path.join(tmp, name); fs.writeFileSync
 const watch = p => { p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') p.errs.push('console: ' + m.text()); }); p.on('dialog', d => d.accept()); return p; };
 const settled = async p => { await p.waitForFunction(() => document.getElementById('autosave').dataset.state !== 'busy', null, {timeout: 4000}); return p.evaluate(() => document.getElementById('autosave').dataset.state); };
 const refuse = () => { for (const k of ['localStorage', 'indexedDB']) Object.defineProperty(window, k, {get() { throw new DOMException('The operation is insecure.', 'SecurityError'); }}); };
-const TABMSG = f => `This browser cannot save here. Edits survive reload in this tab only. Host it: node bin/serve.mjs ${f}`;
+const TABMSG = f => `This browser cannot save here. Edits survive reload in this tab only. ⌘S downloads a copy. Host it: node bin/serve.mjs ${f}`;
 const text0 = p => p.evaluate(() => deck.slides[0].els[0].text);
 
 for (const bn of projects()) live(`tab route (${bn}): storage refused, "Not saving" pill and banner, a reload restores the edit from window.name or history.state, another deck's copy is ignored`, async () => withProject(pw, bn, async ({context}) => { const f = write(`tab-${bn}.html`, create(model()).html), g = write(`other-${bn}.html`, create(model('Other one', 'Other two', 'other')).html);
