@@ -131,7 +131,7 @@ for (const bn of projects()) live(`storage tier 3 (${bn}): nothing persists (Saf
   const p = watch(await ctx.newPage()); await p.goto(pathToFileURL(f).href);
   assert.equal(await settled(p), 'tab', 'amber "Not saving": nothing persists beyond this tab');
   assert.deepEqual(await p.evaluate(() => [TIER, route(), document.body.classList.contains('nostore'), $('savebad').hidden]), ['mem', 'tab', true, true], 'the pill says it in words; no badge');
-  assert.match(await p.getAttribute('#autosave', 'aria-label'), /^This browser cannot save here\. Edits survive reload in this tab only\. Host it: node bin\/serve\.mjs mem-[a-z]+\.html$/, 'the full sentence names the cause and the way out');
+  assert.match(await p.getAttribute('#autosave', 'aria-label'), /^This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\. Host it: node bin\/serve\.mjs mem-[a-z]+\.html$/, 'the full sentence names the cause and the way out');
   await p.evaluate(() => { snap(); slide().els[1].x = 7; save(); nav(1); nav(-1); });
   assert.equal(await p.evaluate(() => slide().els[1].x), 7, 'edits still hold in memory for the session');
   assert.deepEqual(p.errs, []);

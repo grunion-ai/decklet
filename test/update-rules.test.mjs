@@ -14,8 +14,8 @@ function rig(t, over = {}) {
     from: '0.14.0',
     check: async () => { calls.push('check'); if (io.down) throw new TypeError('fetch failed'); return io.latest; },
     pending: () => io.edits,
-    save: async () => { calls.push('save'); if (!io.refuse) io.edits = 0; return io.edits; },
-    update: async to => { calls.push('update ' + to); if (io.hang) return new Promise(() => {}); if (io.fail) throw io.fail; },
+    save: async () => { calls.push('save'); io.onSave?.(); if (!io.refuse) io.edits = 0; return io.edits; },
+    update: async to => { calls.push('update ' + to); if (io.hang) return new Promise(() => {}); await io.gate; if (io.fail) throw io.fail; },
     reload: () => { calls.push('reload'); },
     can: () => io.can,
     held: () => io.busy,
@@ -183,4 +183,30 @@ test('update run: asking while a background check is out shows Checking and gets
 test('update run: an agent\'s rewrite during a press never says Updated early', async t => {
   const r = rig(t, {latest: '0.15.0', hang: true}); await settle(); r.io.press(); await settle();
   r.api.rewrite(true, 'x'); r.api.rewrite(false, 'x'); assert.equal(r.label(), 'Updating');
+});
+
+test('update run: typing that starts during the last save holds the reload too, and what it left is saved', async t => {
+  const r = rig(t, {latest: '0.15.0'}); await settle();
+  r.io.onSave = () => { if (r.calls.filter(c => c === 'save').length === 2) r.io.busy = true; };
+  r.io.press(); await settle(); await r.tick(5000);
+  assert.ok(!r.calls.includes('reload'), 'someone is typing');
+  r.io.edits = 1; r.io.busy = false; await r.tick(600);
+  assert.deepEqual([r.calls, r.io.edits], [['check', 'save', 'update 0.15.0', 'save', 'save', 'reload'], 0]);
+});
+
+test('update run: a connection lost during an update ends that press, so nothing reloads until the next one', async t => {
+  let open; const r = rig(t, {latest: '0.15.0', gate: new Promise(ok => { open = ok; })}); await settle();
+  r.io.press(); await settle(); r.api.lost(); assert.equal(r.label(), 'Offline');
+  r.api.back(); await settle(); assert.equal(r.label(), 'Update');
+  open(); await settle(); await r.tick(5000);
+  assert.deepEqual([r.calls.includes('reload'), r.label(), r.io.note], [false, 'Update', null]);
+  r.io.press(); await settle(); assert.equal(r.calls.at(-1), 'reload');
+});
+
+test('update run: an update that waits for the connection asks again every minute and reads Offline until it has an answer', async t => {
+  const r = rig(t, {latest: '0.15.0'}); await settle();
+  r.io.fail = new TypeError('fetch failed'); r.io.press(); await settle(); assert.equal(r.label(), 'Offline');
+  r.io.down = true; const from = r.seen.length; await r.tick(MIN);
+  assert.deepEqual([r.calls.at(-1), new Set(r.seen.slice(from))], ['check', new Set(['Offline'])], 'it asked, and the button never blinked');
+  r.io.down = false; await r.tick(MIN); assert.equal(r.label(), 'Update');
 });

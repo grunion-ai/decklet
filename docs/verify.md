@@ -48,6 +48,7 @@ Every `validate` finding also lands in `diagnostics`, one per line of `errors` a
 | `density/` | density, word budgets, the foot band | `density/budget` |
 | `coverage/` | a slide with words and no graphic | `coverage/text-only` |
 | `view/` | the view-only option | `view/only` |
+| `export/` | the PPTX download option | `export/pptx` |
 | `fit/` | text wider than its box, rows off the canvas | `fit/nowrap-width` (evidence `{need, have}`) |
 | `air/` | the gap gate: rows, arrow ends and the foot line | `air/gap` |
 | `logo/` | logo row props | `logo/plate` |

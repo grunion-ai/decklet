@@ -181,7 +181,7 @@ live('hud: storage blocked (Safari on file://) — red, the copy sentence, and a
     await p.waitForFunction(() => document.getElementById('autosave').dataset.state !== 'busy');
     const s = await p.evaluate(() => ({state: $('autosave').dataset.state, tip: $('autosave').dataset.tip, full: $('autosave').getAttribute('aria-label'), badge: $('savebad').hidden ? null : $('savebad').textContent}));
     assert.equal(s.state, 'tab'); assert.equal(s.badge, null);
-    assert.equal(s.tip, 'This browser cannot save here. Edits survive reload in this tab only. Host it: node bin/serve.mjs blocked.html', 'the tooltip names the cause and the fix');
+    assert.equal(s.tip, 'This browser cannot save here. Edits survive reload in this tab only. ⌘S downloads a copy. Host it: node bin/serve.mjs blocked.html', 'the tooltip names the cause and the fix');
     assert.equal(s.full, s.tip, 'the full sentence is the same one');
     const copy = await p.evaluate(async () => { let blob = null; URL.createObjectURL = x => { blob = x; return 'blob:x'; }; HTMLAnchorElement.prototype.click = () => {};
       document.getElementById('autosave').click(); await new Promise(r => setTimeout(r, 200)); return blob ? (await blob.text()).slice(0, 200) : null; });
