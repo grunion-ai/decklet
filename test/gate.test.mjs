@@ -232,6 +232,7 @@ test('motion: rise · fade · pop · wipe are the whole vocabulary; unknown anim
     'print (beforeprint)': tpl.slice(tpl.indexOf("addEventListener('beforeprint'"), tpl.indexOf('\n', tpl.indexOf("addEventListener('beforeprint'"))),
     'contact sheet (sheetRender)': tpl.slice(tpl.indexOf('function sheetRender('), tpl.indexOf('function sheetKey(')),
     'PDF rasteriser (exportPdf)': tpl.slice(tpl.indexOf('async function exportPdf('), tpl.indexOf('const SPELLSET=')),
+    'touch viewer (vdraw)': tpl.slice(tpl.indexOf('const vdraw='), tpl.indexOf('\n', tpl.indexOf('const vdraw='))),
   };
   for (const [name, src] of Object.entries(settled)) assert.equal((src.match(/drawEls\([^)]*,false\)/g) || []).length, 1, name + ' draws un-animated, once');
   assert.equal((tpl.match(/drawEls\([^)]*,false\)/g) || []).length, Object.keys(settled).length, 'an un-animated drawEls site outside the named set: add it to `settled`');
