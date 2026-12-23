@@ -78,6 +78,10 @@
       "type": "boolean",
       "description": "true opens the deck as a viewer on every device, with no editing"
     },
+    "pptx": {
+      "type": "boolean",
+      "description": "true adds a Download PPTX button: one full-slide picture per slide"
+    },
     "styles": {
       "type": "object",
       "properties": {
