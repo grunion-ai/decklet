@@ -158,6 +158,21 @@ test('chart: an hbar datum logo as deck.assets "#id" validates clean end to end,
   assert.ok(deck.slides[0].els.some(e => e.img === '#xometry'), 'the datum logo survives expansion as an ordinary #id img row');
 });
 
+test('chart: a wordmark stands in for its hbar label, and when every datum has one the bars start 10px after the lead (#166)', () => {
+  const draw = data => { const row = {...BOX, chart: {...funding, lead: 110, data}}, names = data.map(d => d.label), rows = chartRows(row, roles);
+    return {g: hbarGeometry(row, roles), printed: rows.filter(r => names.includes(r.text)).map(r => r.text), alts: rows.filter(r => r.img && r.alt).map(r => r.alt).sort()}; };
+  const wide = funding.data.map(d => ({...d, logo: XOM, aspect: 4})), names = funding.data.map(d => d.label);
+  const all = draw(wide);
+  assert.deepEqual(all.printed, [], 'no name is printed beside its own wordmark');
+  assert.deepEqual(all.alts, [...names].sort(), 'the name stays as the alt text of the picture');
+  for (const d of all.g) { assert.equal(d.bar.x - (d.lead.x + d.lead.w), 10, 'no empty track between the logo and its bar'); assert.ok(d.label.w >= 0); }
+  const mixed = draw(wide.map((d, k) => k ? d : {...d, aspect: 1}));
+  assert.deepEqual(mixed.printed, [names[0]], 'a square logo keeps its printed name');
+  assert.equal(new Set(mixed.g.map(d => d.bar.x)).size, 1, 'every bar still starts on one zero line');
+  assert.ok(mixed.g[0].bar.x > all.g[0].bar.x, 'the label column stays while one datum needs it');
+  assert.deepEqual(draw(wide.map(({aspect, ...d}) => d)).printed.sort(), [...names].sort(), 'an unknown aspect keeps the name');
+});
+
 test('chart: a bar datum with a logo draws it under the bar, in the band reserved by lead, sized like a logo row', () => {
   const data = [{label: 'Zoo', value: 10}, {label: 'Vizcom', value: 52, logo: VIZ}, {label: 'Adam', value: 4}, {label: 'Backflip', value: 30}];
   const c = {mark: 'bar', data, lead: 40};

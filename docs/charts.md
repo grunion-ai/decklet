@@ -28,7 +28,7 @@ One row is one chart. `create` expands it into bars, lines, dots, labels and a b
 
 Any datum on `mark: 'bar'` or `mark: 'hbar'` (not `'line'`) can carry `logo` — a `data:` URI, or an asset `'#id'` another build step resolves; `chart.mjs` never inspects the value, it only places it — plus the optional `aspect` (width/height) and `plate` (`'auto'|'light'|'dark'|'none'|'any'`) that a [logo row](logo.md) takes. `chart.lead` must be set to a px width (hbar) or height (bar) to give the logo room; `validate` refuses a logo with no `lead`. The logo is sized and plated by the same geometry a logo row uses (`lib/logo.mjs`'s `logoGeom`), so a chart logo matches every other logo in the deck:
 
-- **hbar** draws the logo in the reserved lead box at the left of its row, beside the label.
+- **hbar** draws the logo in the reserved lead box at the left of its row, beside the label. A wordmark (`aspect` 3 or wider) already reads as the name, so it stands in for the label: the name is not printed again and stays as the picture's alt text. When every datum carries a wordmark, the label column goes and the bars start 10px after the lead. A logo with no `aspect` keeps its label.
 - **bar** draws the logo in a band under the category label, `lead` px tall, at each bar's own column.
 
 ```json
