@@ -25,14 +25,14 @@ const open = async (b) => {
 };
 
 test('hud: the buttons run navigate · save state · edit · file · view, in that order, with a divider between groups', () => {
-  const ids = [...hud.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]).filter(id => !['add-text', 'add-box', 'sadd'].includes(id));
+  const ids = [...hud.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]).filter(id => !['add-text', 'add-box', 'sadd', 'ask-update'].includes(id));
   assert.deepEqual(ids, ['prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'snap', 'spell', 'spellbad', 'pdf', 'grid-btn', 'fs', 'help', 'bug'], 'the spell count badge is a button of its own; save is ONE button, not two');
   assert.equal((hud.match(/class="sep"/g) || []).length, 3, 'three dividers = four groups after the spacer');
   assert.ok(hud.indexOf('class="spacer"') < hud.indexOf('id="autosave"'), 'the save-state button leads the right-hand cluster');
 });
 
 test('hud: every control names itself and its key on hover through data-tip, never the OS title delay', () => {
-  const btns = [...hud.matchAll(/<button [^>]*>/g)].map(m => m[0]).filter(b => !/id="(add-text|add-box|sadd)"/.test(b));
+  const btns = [...hud.matchAll(/<button [^>]*>/g)].map(m => m[0]).filter(b => !/id="(add-text|add-box|sadd|ask-update)"/.test(b));
   for (const b of btns) { assert.match(b, /data-tip="/, b.slice(0, 60)); assert.doesNotMatch(b, / title="/, b.slice(0, 60)); }
   assert.match(hud, /id="fs"[^>]*data-tip="Full screen · F"/);
   assert.match(hud, /id="grid-btn"[^>]*data-tip="Contact sheet · C"/);
@@ -132,7 +132,7 @@ live('hud: duplicate copies the slide whatever rows are selected; in the sheet i
 // a click runs saveFile(), which falls to saveCopy() when there is no file handle — so it is the only door now, and it wears
 // a real icon at the same footprint as its siblings, carrying its state in colour and a corner badge.
 test('hud: save is one button — a Lucide glyph the size of its siblings, state in colour and a corner badge, no second copy button', () => {
-  assert.match(hud, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok"[^>]*><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"[^>]*>[\s\S]*?data-mi="[^"]+"[\s\S]*?<\/svg><span id="savebad" role="status" hidden><\/span><\/button>/, 'the save glyph on the 24 grid, its motion part, and the count badge');
+  assert.match(hud, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok"[^>]*><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"[^>]*>[\s\S]*?data-mi="[^"]+"[\s\S]*?<\/svg>[\s\S]*?<span id="savebad" role="status" hidden><\/span><\/button>/, 'the save glyph on the 24 grid, its motion part, and the count badge');
   assert.doesNotMatch(tpl, /id="savecopy"|#savecopy|\$\('savecopy'\)/, 'the second button is gone — markup, CSS and handler');
   assert.match(tpl, /function saveCopy\(\)\{/, 'the copy itself stays: saveFile falls to it when there is no file handle');
   assert.match(tpl, /#autosave\[data-state=local\]\{color:#d29922\}/, 'amber: edits not in the file yet');

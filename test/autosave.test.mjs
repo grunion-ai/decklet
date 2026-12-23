@@ -34,7 +34,7 @@ const until = (p, fn, ms = 2000) => p.waitForFunction(fn, null, {timeout: ms});
 test('0.9.0: no version history in the file — no VERSIONS marker, no history control; the save button is its own HUD button', () => {
   assert.ok(!tpl.includes('/*VERSIONS*/'), 'the VERSIONS marker is gone');
   assert.ok(!/id="vers"|#versmenu|versRender|function pin\(|function restore\(/.test(tpl), 'no history popover, pin or restore');
-  assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok" data-tip="[^"]+" aria-label="[^"]+"><svg [^]*?<\/svg><span id="savebad" role="status" hidden><\/span><\/button>/, 'save is a HUD button wearing the save glyph and its state badge');
+  assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok" data-tip="[^"]+" aria-label="[^"]+"><svg [^]*?<\/svg>[^]*?<span id="savebad" role="status" hidden><\/span><\/button>/, 'save is a HUD button wearing the save glyph and its state badge');
   assert.ok(tpl.indexOf('id="autosave"') < tpl.indexOf('id="addbtn"') && tpl.indexOf('class="spacer"') < tpl.indexOf('id="autosave"'), 'save state leads the right-hand cluster');
   assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'a tap on the dot is the ⌘S door (a phone has no ⌘)');
   assert.doesNotMatch(tpl, /pin\('⌘S'\)/, '⌘S pins nothing');

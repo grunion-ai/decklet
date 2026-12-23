@@ -28,6 +28,9 @@ import path from 'node:path';
 import http from 'node:http';
 import {randomBytes, timingSafeEqual} from 'node:crypto';
 import {blockOf, splice} from '../lib/edits.mjs';
+import {engineOf} from '../lib/bug.mjs';
+import {newer} from '../lib/update/check.mjs';
+import {engineVersion, renew} from '../lib/update/engine.mjs';
 import {isMain} from '../lib/is-main.mjs';
 import {Worker} from 'node:worker_threads';
 
@@ -53,6 +56,12 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
   const revOf = html => { try { return blockOf(html, 'DECK').rev || ''; } catch { return ''; } };
   const authed = t => typeof t === 'string' && t.length === token.length && timingSafeEqual(Buffer.from(t), Buffer.from(token));
   const send = (res, code, body, type = 'application/json') => { res.writeHead(code, {'content-type': type, 'cache-control': 'no-store'}); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
+  const started = engineVersion(), engine = () => { try { return engineVersion(); } catch { return started; } };
+  const land = (next, cur, rev) => {
+    const hist = path.join(dir, '.decklet-history'), tmp = path.join(dir, `.${name}.${process.pid}.tmp`);
+    fs.mkdirSync(hist, {recursive: true}); fs.writeFileSync(path.join(hist, `${rev || 'norev'}-${Date.now()}.html`), cur);
+    fs.writeFileSync(tmp, next); last = next; fs.renameSync(tmp, file);
+  };
   const clients = new Set();
   const emit = (ev, data) => { const m = `event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`; for (const c of clients) c.write(m); };
   const body = (req, done) => { const c = []; req.on('data', x => c.push(x)); req.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(c).toString('utf8')); } catch {} done(b && typeof b === 'object' ? b : null); }); };
@@ -88,7 +97,7 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
     }
     if (!u.pathname.startsWith('/__decklet')) return send(res, 404, 'not found', 'text/plain');
     if (!authed(req.headers['x-decklet-token'])) return send(res, 403, {ok: false});
-    if (req.method === 'GET' && u.pathname === '/__decklet') return send(res, 200, {ok: true, rev: revOf(read()), name});
+    if (req.method === 'GET' && u.pathname === '/__decklet') return send(res, 200, {ok: true, rev: revOf(read()), name, engine: engine()});
     if (req.method === 'POST' && u.pathname === '/__decklet/heartbeat') return body(req, b => {
       if (!b || !Number.isInteger(b.pending) || b.pending < 0) return send(res, 400, {ok: false});
       human.pending = b.pending; if (b.pending) human.at = Date.now(); send(res, 200, {ok: true});
@@ -111,6 +120,13 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
       send(res, ...(flags ? [200, {ok: true, flags}] : [503, {ok: false, reason: 'no dictionary'}]));
     });
     if (req.method === 'POST' && u.pathname === '/__decklet/checkin') { release(); return send(res, 200, {ok: true, lease: null}); }
+    if (req.method === 'POST' && u.pathname === '/__decklet/update') {
+      const cur = read(), rev = revOf(cur);
+      if (lease) return send(res, 423, {ok: false, lease: pub()});
+      if (req.headers['if-match'] !== rev) return send(res, 412, {ok: false, rev});
+      try { if (newer(engineOf(cur) ?? '0.0.0', engine())) land(renew(cur), cur, rev); } catch (err) { console.error(`update failed: ${err.message}`); return send(res, 500, {ok: false}); }
+      return send(res, 200, {ok: true, rev, engine: engine()});
+    }
     if (req.method !== 'PUT' || u.pathname !== '/__decklet/file') return send(res, 404, {ok: false});
     body(req, async b => {
       const lang = b && b.model && typeof b.model === 'object' && (b.model.lang || 'en');
@@ -120,9 +136,8 @@ export function serve(file, {port = 0, guard = 60000, spell = true} = {}) {
       if (req.headers['if-match'] !== rev) return send(res, 412, {ok: false, rev});
       if (!b || typeof b.model !== 'object' || !Array.isArray(b.log)) return send(res, 400, {ok: false});
       if (lease) return send(res, 423, {ok: false, lease: pub()}); // checked out: the page's journal keeps the edit for checkin
-      const next = splice(cur, b.model, b.log, sp), hist = path.join(dir, '.decklet-history'), tmp = path.join(dir, `.${name}.${process.pid}.tmp`);
-      fs.mkdirSync(hist, {recursive: true}); fs.writeFileSync(path.join(hist, `${rev || 'norev'}-${Date.now()}.html`), cur);
-      fs.writeFileSync(tmp, next); last = next; fs.renameSync(tmp, file);
+      const next = splice(cur, b.model, b.log, sp);
+      land(next, cur, rev);
       human.pending = 0; human.at = Date.now(); // the PUT carries every entry the page had: acknowledged
       send(res, 200, {ok: true, rev: revOf(next)});
     });
