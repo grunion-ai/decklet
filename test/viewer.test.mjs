@@ -243,13 +243,16 @@ for (const [label, eng, ctx, viewOnly] of MOTION) live(`viewer motion (${label})
     assert.deepEqual(await bar(p, 0), ['fade', 'running', 1], 'slide 1 has played its entrance');
     assert.deepEqual(await bar(p, 1), ['fade', 'paused', 0], 'slide 2 waits at its first frame');
     const started = n => p.evaluate(n => document.getAnimations().some(a => vstrip.children[n].contains(a.effect.target) && a.animationName === 'fade' && a.playState === 'running'), n);
+    const landed = n => p.evaluate(n => new Promise(done => { const pg = vstrip.children[n], tick = () => pg.classList.contains('on') ? done(Math.abs(vstrip.scrollLeft - n * vstrip.clientWidth)) : requestAnimationFrame(tick); tick(); }), n);
     await p.evaluate(() => nav(1));
-    assert.equal(await started(1), true, 'entering slide 2 starts its entrance');
+    assert.equal(await started(1), false, 'the entrance waits while slide 2 slides in');
+    assert.ok((await landed(1)) < 2, 'the entrance starts once slide 2 has landed');
     await p.waitForTimeout(1300);
     assert.deepEqual(await bar(p, 1), ['fade', 'running', 1], 'slide 2 has played its entrance');
     assert.deepEqual(await bar(p, 0), ['fade', 'paused', 0], 'slide 1 is back at its first frame once it is off screen');
     await p.evaluate(() => nav(-1));
-    assert.equal(await started(0), true, 'going back replays slide 1');
+    assert.equal(await started(0), false, 'the replay waits while slide 1 slides back');
+    assert.ok((await landed(0)) < 2, 'going back replays slide 1 once it has landed');
     await p.waitForTimeout(1300);
     assert.deepEqual(await bar(p, 0), ['fade', 'running', 1]);
     await p.evaluate(() => vslides.click());
