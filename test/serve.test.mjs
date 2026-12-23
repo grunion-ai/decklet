@@ -222,7 +222,7 @@ test('without a dictionary the endpoint says checking is unavailable (503) and a
 
 test('the SSE stream says `changed` with the new rev for a write that is not its own PUT, and nothing for its own', async () => {
   const f = deckFile(), s = await start(f);
-  const events = []; const es = http.get({host: '127.0.0.1', port: s.port, path: '/__decklet/events?t=' + s.token, headers: {host: `127.0.0.1:${s.port}`}}, res => {
+  const events = []; const es = http.get({host: '127.0.0.1', port: s.port, path: '/__decklet/events?p=one&t=' + s.token, headers: {host: `127.0.0.1:${s.port}`}}, res => {
     assert.equal(res.headers['content-type'], 'text/event-stream'); res.setEncoding('utf8'); let buf = '';
     res.on('data', c => { buf += c; let k; while ((k = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, k); buf = buf.slice(k + 2); const ev = m.match(/^event: (.+)$/m), da = m.match(/^data: (.+)$/m); if (ev) events.push({event: ev[1], data: JSON.parse(da[1])}); } });
   });
@@ -230,9 +230,12 @@ test('the SSE stream says `changed` with the new rev for a write that is not its
   try {
     await wait(200);
     const rev = blockOf(fs.readFileSync(f, 'utf8'), 'DECK').rev, e = edited(f);
-    assert.equal((await put(s, {model: e.model, log: e.log}, {rev})).status, 200);
+    const from = page => fetch(`http://127.0.0.1:${s.port}/__decklet/file`, {method: 'PUT', headers: {'content-type': 'application/json', 'x-decklet-token': s.token, 'x-decklet-page': page, 'if-match': rev}, body: JSON.stringify({model: e.model, log: e.log})});
+    assert.equal((await from('one')).status, 200);
     await wait(500);
     assert.deepEqual(events, [], 'our own PUT is not news');
+    assert.equal((await from('two')).status, 200); await wait(300);
+    assert.deepEqual(events.map(x => [x.event, JSON.parse(x.data.model).slides]), [['saved', e.model.slides]], 'what another page saved is'); events.length = 0;
     const next = create(model('Two, rebuilt'), {from: f}).html, nrev = blockOf(next, 'DECK').rev;   // the agent: create --from
     fs.writeFileSync(f, next);
     for (let k = 0; k < 40 && !events.length; k++) await wait(50);
