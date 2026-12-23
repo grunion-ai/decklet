@@ -1,0 +1,86 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {create} from '../bin/create.mjs';
+import {engineVersion, renew} from '../lib/update/engine.mjs';
+import {serve} from '../bin/serve.mjs';
+import {blockOf, putBlock} from '../lib/edits.mjs';
+import {engineOf} from '../lib/bug.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-update-'));
+const model = () => ({w: 960, h: 540, title: 'update', slides: [{els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'One'}]}, {els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Two </script> kept'}]}]});
+const style = {tokens: {bg: '#101820', accent: '#ff8800'}};
+const edited = () => putBlock(create(model(), {style}).html, 'LOG', [{t: '2026-12-01T00:00:00Z', s: 'a', r: 'b', key: 'text', from: 'x', to: 'y', rev: 'r1'}]);
+const aged = html => html.replace(/\/\*ENGINE\*\/'[^']*'/, "/*ENGINE*/'0.1.0'").replace(/\/\*UPDATE\*\/[\s\S]*?\/\*\/UPDATE\*\//, '/*UPDATE*//*/UPDATE*/').replace('#hud .spacer{flex:1}', '#hud .spacer{flex:2}');
+let n = 0;
+const onDisk = html => { const d = path.join(tmp, 'd' + ++n); fs.mkdirSync(d); const f = path.join(d, 'deck.html'); fs.writeFileSync(f, html); return f; };
+const saved = f => { const d = path.join(path.dirname(f), '.decklet-history'); return fs.existsSync(d) ? fs.readdirSync(d) : []; };
+
+test('update engine: an editable deck carries the shared files byte for byte, and a view-only deck carries none of them', () => {
+  const html = create(model()).html, closed = create(model(), {viewOnly: true}).html;
+  for (const f of ['rules.js', 'button.js', 'button.css']) {
+    const src = read('lib/update/' + f).trim();
+    assert.ok(html.includes(src), f + ' rides in the deck'); assert.ok(!closed.includes(src), f + ' stays out of a view-only deck');
+  }
+  assert.match(closed, /\/\*UPDATE\*\/\/\*\/UPDATE\*\//); assert.match(closed, /\/\*UPDATECSS\*\/\/\*\/UPDATECSS\*\//);
+  assert.match(read('template.html'), /\/\*UPDATE\*\/\/\*\/UPDATE\*\//, 'the template holds the empty marker, so the files have one source');
+});
+
+test('update engine: renew puts the same deck on this engine, with its look, model, edits, key and flagged words untouched', () => {
+  const now = edited(), old = aged(now);
+  assert.notEqual(old, now); assert.equal(engineOf(old), '0.1.0');
+  const next = renew(old);
+  assert.equal(next, now, 'byte for byte the file this engine would have written');
+  assert.deepEqual(blockOf(next, 'DECK'), blockOf(old, 'DECK')); assert.deepEqual(blockOf(next, 'LOG'), blockOf(old, 'LOG'));
+  assert.match(next, /--accent:#ff8800/); assert.equal(engineOf(next), engineVersion());
+});
+
+test('update engine: a view-only deck stays without the button when it is renewed', () => {
+  const closed = create(model(), {viewOnly: true}).html;
+  assert.equal(renew(aged(closed)), closed);
+});
+
+test('update route: the probe names the engine this server would install', async () => {
+  const s = await serve(onDisk(edited()), {spell: false});
+  try {
+    const j = await (await fetch(s.url + '__decklet', {headers: {'x-decklet-token': s.token}})).json();
+    assert.equal(j.engine, engineVersion());
+  } finally { await s.close(); }
+});
+
+test('update route: it renews an older deck once, keeps the file it replaced, and refuses strangers, stale pages and a deck an agent holds', async () => {
+  const old = aged(edited()), f = onDisk(old), rev = blockOf(old, 'DECK').rev, s = await serve(f, {spell: false});
+  const post = (p, headers = {}, body) => fetch(s.url + '__decklet/' + p, {method: 'POST', headers: {'x-decklet-token': s.token, 'content-type': 'application/json', ...headers}, body: body && JSON.stringify(body)});
+  try {
+    assert.equal((await post('update', {'x-decklet-token': 'nope', 'if-match': rev})).status, 403);
+    const stale = await post('update', {'if-match': 'older'}); assert.deepEqual([stale.status, (await stale.json()).rev], [412, rev]);
+    await post('checkout', {}, {by: 'Claude'}); assert.equal((await post('update', {'if-match': rev})).status, 423); await post('checkin', {}, {});
+    assert.equal(fs.readFileSync(f, 'utf8'), old, 'nothing refused has touched the file'); assert.deepEqual(saved(f), []);
+    const ok = await post('update', {'if-match': rev}); assert.deepEqual([ok.status, await ok.json()], [200, {ok: true, rev, engine: engineVersion()}]);
+    assert.equal(fs.readFileSync(f, 'utf8'), edited()); assert.equal(saved(f).length, 1);
+    assert.equal(fs.readFileSync(path.join(path.dirname(f), '.decklet-history', saved(f)[0]), 'utf8'), old);
+    assert.equal((await post('update', {'if-match': rev})).status, 200); assert.equal(saved(f).length, 1, 'a second press writes nothing');
+  } finally { await s.close(); }
+});
+
+test('update route: two pages pressing together get one renewal', async () => {
+  const old = aged(edited()), f = onDisk(old), rev = blockOf(old, 'DECK').rev, s = await serve(f, {spell: false});
+  try {
+    const press = () => fetch(s.url + '__decklet/update', {method: 'POST', headers: {'x-decklet-token': s.token, 'if-match': rev}});
+    assert.deepEqual((await Promise.all([press(), press()])).map(r => r.status), [200, 200]);
+    assert.equal(saved(f).length, 1); assert.equal(fs.readFileSync(f, 'utf8'), edited());
+  } finally { await s.close(); }
+});
+
+test('update route: a file it cannot renew stays as it was', async () => {
+  const broken = '<html><head></head><body>const ENGINE=/*ENGINE*/\'0.1.0\'/*/ENGINE*/</body></html>', f = onDisk(broken), s = await serve(f, {spell: false});
+  try {
+    const r = await fetch(s.url + '__decklet/update', {method: 'POST', headers: {'x-decklet-token': s.token, 'if-match': ''}});
+    assert.equal(r.status, 500); assert.equal(fs.readFileSync(f, 'utf8'), broken); assert.deepEqual(saved(f), []);
+  } finally { await s.close(); }
+});
