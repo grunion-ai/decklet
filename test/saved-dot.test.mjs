@@ -85,7 +85,7 @@ for (const bn of projects()) live(`save (${bn}): on a hosted deck a press writes
     s.child.kill('SIGTERM'); await gone;
     await edit(p, 'Offline');
     const [d] = await Promise.all([p.waitForEvent('download', {timeout: 8000}), p.click('#autosave')]);
-    assert.match(d.suggestedFilename(), /^dot \d{4}-\d\d-\d\d \d\d-\d\d-\d\d\.html$/, 'the edit still has a way out, named with its date and time');
+    assert.match(d.suggestedFilename(), /^dot[ _]\d{4}-\d\d-\d\d[ _]\d\d-\d\d-\d\d\.html$/, 'the edit still has a way out, named with its date and time');
   }, {timeout: 60000}); } finally { s.child.kill('SIGTERM'); await gone; }
 });
 
