@@ -8,7 +8,7 @@ A logo row draws a company logo and its name as one row. You state the logo colu
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `logo` | none | The image as a `data:` URI. `''` or `null` draws a monogram chip instead. |
+| `logo` | none | The image as a `data:` URI, or `'#id'` naming one in `deck.assets`. `''` or `null` draws a monogram chip instead. |
 | `name` | none | The text beside the logo. Optional. |
 | `x`, `y`, `h` | none | The row's origin and the height of the logo column. `h` is required. |
 | `col` | `2 × h` | The logo column's width. Give every row in a list the same `col` so the names align. The field is `col` because `slot` already binds a layout slot. |
@@ -19,6 +19,8 @@ A logo row draws a company logo and its name as one row. You state the logo colu
 | `role` | `Body` | The type role of the name. |
 | `w` | none | The whole row's width. With `w` set, a long name wraps, and later lines run down from the first. Without it, the name stays on one line. |
 | `alt` | `<name> logo` | The image's alt text. |
+| `entity` | none | The company in `deck.entities` this logo stands for, by name or alias. Without it `validate` reads the asset id, then `alt`, then `name`. |
+| `placeholder` | none | `placeholder: '<name>'` marks a row as a stand-in logo. `validate` fails on it, unless the model says `draft: true` at its top level, the mark of a sample sheet: one warning then names every stand-in. Never ship a deck with `draft`. |
 
 ## Geometry
 
@@ -42,7 +44,7 @@ The manifest's `plate` names the background a logo needs. `dark` gets a dark chi
 
 ## What validate checks
 
-- `logo` must be a `data:` URI or empty. `h` must be positive. `col`, `gap` and `aspect` must be numbers in range. `plate` must be one of the five words.
+- `logo` must be a `data:` URI, an `'#id'` in `deck.assets`, or empty. `h` must be positive. `col`, `gap` and `aspect` must be numbers in range. `plate` must be one of the five words.
 - A row with no logo, no monogram and no name is an error, because the chip would have nothing to draw.
 - **The gap gate** measures the row from `x` to the end of the name. It estimates the name's width from the role unless `w` is set. Two stacked logo rows need `styles.gap` px between them. A text row laid over a name is a collision, because a logo row does not shelter text the way a card does.
 - **The coverage gate** counts a logo row as the slide's visual. A monogram chip counts too. With `deck.entities` set, a company named within 120 px of a logo row passes.

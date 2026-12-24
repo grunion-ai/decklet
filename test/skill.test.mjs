@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {CGAP} from '../lib/connector.mjs';
+import {GAP} from '../lib/logo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -48,7 +50,7 @@ test('skill: SKILL.md keeps the authoring rules the split must not take with it'
   assert.match(doc, /A template carries its own density and \*\*overrides the deck's\*\*/, 'DENSITY states the override (U7.2)');
   assert.match(doc.slice(doc.indexOf('## TEMPLATE LIBRARY')), /is \*\*reading\*\*/, 'TEMPLATE LIBRARY says which templates are reading (U7.2)');
   assert.match(doc, /\| `slides` \|/, 'the formats table shows the supported format');
-  assert.ok(/[Ee]ight more are \*\*experimental\*\*/.test(doc), 'and names the experimental rest in one line');
+  assert.ok(/[Nn]ine more are \*\*experimental\*\*/.test(doc), 'and names the experimental rest in one line');
   assert.ok(!/^## (CHART ROW|CONNECTORS|GIFS AND IMAGES)/m.test(doc), 'the moved sections are gone from SKILL.md');
   assert.match(doc, /an animated GIF plays as-is/, 'the GIF rule folded into GRAPHICS');
 });
@@ -142,4 +144,13 @@ test('skill: v0.13.0 routes summaries and numbers to graphics and hands off HTML
   assert.match(doc, /foot is one line/, 'the one-line foot is documented');
   assert.match(doc, /HTML file only[^\n]*PDF only when (asked|the human asks)/, 'hand-off is the HTML file; a PDF only when asked');
   assert.match(doc, /129 finished slides/, 'the template count is current');
+});
+
+test('skill: the sentences a blind reader misread say what the code does', () => {
+  const doc = read('SKILL.md'), editor = read('docs/editor.md'), row = name => doc.split('\n').find(l => l.startsWith(`| \`${name}\` |`));
+  assert.ok(row('gap').includes(`\`10\`; connector row \`styles.gap\`, else ${CGAP}; logo row ${GAP}`), 'gap names its default for each kind of row');
+  assert.match(row('chart'), /`hbar` alone[^.]*`sort`[^.]*`highlight: true` on one datum/, 'highlight sits on one datum, and like sort works on hbar alone');
+  for (const [name, text] of [['SKILL.md', doc], ['docs/editor.md', editor]]) assert.doesNotMatch(text, /`rise` \([^)]*default/, `${name}: a row with no anim does not move`);
+  assert.match(doc, /`node bin\/serve\.mjs deck\.html --checkout --by <[^>]+>`[^.]*read-only[^.]*exit 1[^.]*retry[^\n]*`--checkin`/, 'checkout is one sentence in the contract');
+  for (const [name, text] of [['SKILL.md', doc], ['docs/editor.md', editor]]) for (const l of text.split('\n').filter(l => /^node bin\/create\.mjs .*--from deck\.html/.test(l))) assert.match(l, /--style/, `${name}: a rebuild without --style loses the look`);
 });
