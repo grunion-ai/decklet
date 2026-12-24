@@ -206,7 +206,7 @@ body.present #update{display:none}
 #tb .sw.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
 @media (max-width:480px){#tb .seg{flex-wrap:wrap}} /* a phone: the eight roles and the swatches wrap inside the toolbar, never past the screen edge */
 /* contact sheet: the slide manager — 3 across, rows scroll, live thumbnails; ← Back (top-left) closes to the current slide */
-#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:24px;-webkit-user-select:none;user-select:none}
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;overflow-anchor:none;padding:24px;-webkit-user-select:none;user-select:none}
 #sheet-back{display:block;margin-bottom:16px;font:12px ui-monospace,Menlo,monospace}
 body.dragging,#canvas.dragging{-webkit-user-select:none;user-select:none}
 #sheet[hidden]{display:none}
