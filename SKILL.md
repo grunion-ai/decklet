@@ -72,15 +72,14 @@ Read [docs/design.md](docs/design.md) first: fifteen rules for how a deck looks.
 
 ### Step 2 — model rows
 Discipline, in order of importance:
-- **Role discipline.** Every text row has a `role` (or a `slot` whose layout slot has one). A row never sets `font`, `size`, `lh`, `ls` or `mono` — the validator rejects it. Rows may set `weight`, `color`, `tt`, `italic`, `align`.
+- **Role discipline.** Every text row has a `role` (or a `slot` whose layout slot has one). A row never sets `font`, `size`, `lh`, `ls` or `mono`: the validator rejects it, the engine ignores it. Rows may set `weight`, `color`, `tt`, `italic`, `align`.
 - **Slot discipline.** Supertitle and title geometry lives in `layouts.<name>`; the slide row is `{slot:'title', text:'…'}` with no x/y/w. Define one layout per slide family (`title`, `content`; add `section`, `two-col` as needed).
 - **Master discipline.** Anything that appears on every slide (footer, rule, mark) is a `master` row, once (§ MASTER layer). Exactly one master row has `footer:1` and carries the page counter (§ MASTER layer): `{id:'foot', footer:1, right: 60, y: 506, w:'auto', role:'Label', nowrap:1}`. Never type `3 / 9` into a row.
 - **Text-fit.** A label that must stay on one line gets `nowrap:1` and enough `w` (≈ `cw` × size × chars — the role's measured glyph width, 0.46 for the neutral sans, 0.69 for the mono Label), or `w:'auto'` to hug. Chips/pills: `w:'auto'` + `p:'chip'` (+ `bg`/`bd`/`radius`); one that sits on a right edge takes `right:` instead of `x`. Body copy gets a `w` that yields ≤ 3 lines at the role's size.
 - **Charts are rows.** A bar or line chart is one `chart` row that `create` expands into bars, lines, dots and `Label` rows with the drawing rules applied — write the data, not the geometry. A ranking is `mark:'hbar'`; a datum may carry a `logo`.
 - **Images are assets.** `node bin/assets.mjs logo "Xometry" --out assets/` (also `shot <url>`, `monogram <name>`) writes the file and its `{aspect, plate}` into `assets/manifest.json`. Put each file once in `deck.assets` and name it `'#id'` wherever it appears. A logo with its name is one `logo` row ([docs/logo.md](docs/logo.md)); a list template takes one per item (`m1…mn`).
-- **Follow, don't guess.** A row after an auto-width row takes `after:'<rowId>'`: x is that row's rendered right edge plus `gap` (10).
 - **Cards are painted, not nested.** A card is a painted rect — `{x,y,w,h,bg,bd,radius}` — with text rows drawn over it at their own canvas x/y, each moving alone. Put the paint row first (row order is z-order).
-- **Colour.** Use `var(--accent)`, `var(--fg)`, `var(--muted)`, `var(--line)`, `var(--card)` so a style swap re-themes the deck; literal hex only for chart series.
+- **Colour.** Use `var(--accent)`, `var(--fg)`, `var(--muted)`, `var(--line)`, `var(--card)` so a style swap re-themes the deck.
 
 ### Step 3 — validate (no browser)
 ```
@@ -104,23 +103,21 @@ node bin/verify.mjs deck.html                      # 3. verify the result
 ```
 `--from` inherits the deck id and the slide/row ids and replays every logged edit onto the new build. Full flow: [docs/editor.md](docs/editor.md#revising-an-edited-deck).
 
-**The deck names itself.** `--title` wins, else the model's `title`, else `decklet`. Write one short, human name: it becomes the browser tab and the `⤓`/`⌘S` filenames.
-
 ### Step 5 — verify (mandatory)
 ```
 node bin/verify.mjs deck.html [--refs shots/] [--out verify-out/] [--threshold 0.5] [--strict] [--before last.html]
 ```
 - **Contract** — always.
-- **Air** — always, in `validate`, with no browser: the `gap` gate below. It refuses the layout before it exists; parity measures what actually rendered.
-- **Layout parity** — always (needs Playwright): no text row overflows its box, every `nowrap` row renders one line, imported rows render their source line count, every element is inside the canvas, **no painted row is drawn through a text row**, zero page errors.
-  Five collision shapes fail it: **ink through text**; **text straddling a container**; **an arrow head inside a fill** (aim at the edge with `to:`); **text over text**; **text under paint** (occlusion — reorder `els`, paint first). Containment is not collision, and `over:1` opts a row out of all five. Ink is a rule (one side ≤ 4px or 6:1) or a dot (≤ 12px): a logo plate beside its name is neither, so it never needs `over:1`.
-- **AE pixel diff** — when `--refs` exists (needs ImageMagick): `< 0.5%` of pixels differ at 2% fuzz. AE alone passes wrapped labels; parity is what catches them — that is why parity is not optional.
+- **Air**, always, in `validate`, with no browser: the `gap` gate below.
+- **Layout parity**, always (needs Playwright): no text row overflows its box, every `nowrap` row renders one line, every element is inside the canvas, **no painted row is drawn through a text row**, zero page errors.
+  Five collision shapes fail it: **ink through text**; **text straddling a container**; **an arrow head inside a fill** (aim at the edge with `to:`); **text over text**; **text under paint** (occlusion — reorder `els`, paint first). Containment is not collision, and `over:1` opts a row out of all five. Ink is a rule (one side ≤ 4px or 6:1) or a dot (≤ 12px).
+- **AE pixel diff**, with `--refs` only: [docs/verify.md](docs/verify.md).
 
 Fix the model; re-run to `VERIFY PASS`, attach `verify-out/results.json`.
 
 **`look` lines are advice.** Each names a slide that breaks a design rule and never fails the deck. Fix them, then open every PNG. On a revision `--before last.html` lists the slides that changed.
 
-**When the engine is wrong** (verify fails on a layout the model declares cleanly, a control misbehaves, a PDF does not match the slide): `node bin/bug.mjs deck.html --category looks --desc "what happened" --tool verify --log verify.log` prints a prefilled mail to decklet@grunion.ai, never the deck's words ([docs/editor.md](docs/editor.md#reporting-a-bug)). Say so in the hand-off rather than working around the engine.
+**When the engine is wrong**, report it and say so in the hand-off rather than working around it: `node bin/bug.mjs deck.html --category looks --desc "what happened"` prints a mail that never holds the deck's words ([docs/editor.md](docs/editor.md#reporting-a-bug)).
 
 ### Step 6 — hand-off notes for the human editor
 Hand off the HTML file only: make a PDF only when the human asks for one (the deck writes its own with ⤓). Say, in this order:
@@ -131,7 +128,7 @@ Hand off the HTML file only: make a PDF only when the human asks for one (the de
 5. When the receipt's `update.noticeRequired` is true, mention the update once; never install.
 
 ### Hosting the deck for editing
-Default: do not host. Chrome and Edge on `file://` write the file after one ⌘S ("Allow on every visit"). Host with `node bin/serve.mjs deck.html` when the person edits in Safari, Firefox or an embedded browser pane, when you will rebuild while it is open, or when edits must survive refresh and close. Give them the printed URL. To rebuild while their page is open, run `node bin/serve.mjs deck.html --checkout --by <your name>` first (their page goes read-only; exit 1 means edits are still saving, so retry), then Step 4's `--from`, then `--checkin`: the page takes your version with their edits on top. Stop the server when the session ends. Browser pane and details: [docs/editor.md](docs/editor.md#hosting).
+Default: do not host. Chrome and Edge on `file://` write the file after one ⌘S ("Allow on every visit"). Host with `node bin/serve.mjs deck.html` when the person edits in Safari, Firefox or an embedded browser pane, when you will rebuild while it is open, or when edits must survive refresh and close. Give them the printed URL. Before you rebuild while their page is open, check the deck out: [docs/editor.md](docs/editor.md#hosting).
 
 ---
 
@@ -143,16 +140,16 @@ Top level:
 | `w`, `h` | number | from `format`, in `validate` as in `create` | `960`, `540` — name `format` or both; a model naming neither is an error |
 | `format` | enum | `slides` | `"carousel"` |
 | `page` | `letter`\|`a4` | from format | set by create |
-| `title` | string | `decklet` | `"Q3 update"` — tab title + `⤓`/`⌘S` filename; `--title` overwrites it |
-| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag; names in `entities` pass already; case-blind; the editor's Ignore appends here |
+| `title` | string | `decklet` | one short, human name, `"Q3 update"`: the browser tab and the `⤓`/`⌘S` filenames; `--title` overwrites it |
+| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag; names in `entities` pass already; case-blind |
 | `counter` | `0` | on | `0` draws no page counter anywhere — canvas, print, PDF. For a letter or a one-page document, where `1 / 1` is noise |
 | `lang` | BCP 47 tag | `en` | `"de"` — the dictionary the browser's spellcheck uses on the canvas; optional |
 | `id` | string | content hash, by create | the deck's identity: the browser's storage namespace, kept across versions by `--from` |
-| `rev` | string | content hash, by create | this build; the browser trusts a stored working copy only when its `rev` matches the file's |
+| `rev` | string | content hash, by create | names this build ([docs/editor.md](docs/editor.md#persistence-honestly)) |
 | `styles.roles` | `{Role: treatment}` | template neutral | see STYLE CONTRACT |
 | `styles.margin` | number | `round(w × 0.06)` | content inset chrome sits on: the footer counter's right edge = `w − margin` |
 | `styles.pad` | `{token: css}` | `{chip:'3px 8px', pill:'5px 12px'}` | `p:'chip'` on a row |
-| `styles.gap` | number | `4` | the air every row owes its neighbours, in px; `validate` fails two declared boxes closer than this (see VERIFY → Air) |
+| `styles.gap` | number | `4` | the air every row owes its neighbours, in px; `validate` fails two declared boxes closer than this (see VERIFY → Air). Raise it for a roomier deck |
 | `slots` | `{slot: geometry}` | `{}` | deck-scope slots under every layout (`{supertitle:{x:60,y:52,w:840,role:'Supertitle'}}`) |
 | `layouts` | `{name: {slot: geometry}}` | `{}` | `{content:{title:{x:60,y:76,w:840,role:'H1'}}}` |
 | `master` | row[] with `id` | `[]` | `[{id:'foot',footer:1,…}]` |
@@ -168,7 +165,7 @@ Row — every prop optional; a row is whatever its props make it:
 | prop | type | default | meaning |
 |---|---|---|---|
 | `x`,`y` | number | `0` | top-left, model px |
-| `right` | number | — | the row's right edge N px from the canvas right edge; x is derived at render from the measured width, so a `w:'auto'` chip needs no guessed x. Exclusive with `x`. An editor drag writes `right`, so the anchor survives edits |
+| `right` | number | — | the row's right edge N px from the canvas right edge; x is derived at render from the measured width, so a `w:'auto'` chip needs no guessed x. Exclusive with `x` |
 | `w` | number \| `'auto'` | `0` | width; `'auto'` hugs content |
 | `h` | number | content | height; required for bar/tile/box-with-height |
 | `slot` | string | — | inherit geometry + role from the layout/deck slot; own x/y/w/h are overrides |
@@ -194,15 +191,12 @@ Row — every prop optional; a row is whatever its props make it:
 | `tile` | 1 | — | filled card chrome (card bg, hairline, centred, flex-centred vertically) |
 | `bar` | 1 | — | bar: square corners; needs `h` + `bg` |
 | `line` | `[x2,y2]` | — | straight line from (x,y) to (x2,y2); `h` = thickness (3), `bg` = colour |
-| `curve` | `[c1x,c1y,c2x,c2y,x2,y2]` | — | cubic bezier connector from (x,y); absolute coords like `line`; `h` = thickness, `bg` = colour |
-| `arrow` | `start`\|`end`\|`both` | — | arrow head on a `line` or a `curve` — never hand-build one out of three lines. **The head IS the terminus:** its tip lands on the stated end point and the stroke is shortened to make room, so a connector draws exactly as long as it was authored |
+| `arrow` | `start`\|`end`\|`both` | — | arrow head on a `line` or a `curve`; its tip lands on the stated end point |
 | `to`, `from` | row id \| row index | — | terminate a connector **against another row**: the engine clips where the stroke crosses that row's box and backs off `gap`. Aim at the target, never a hand-computed standoff. Prefer an id; indices shift |
 | `gap` | number | `10` | the air `to:`/`from:` leaves between the tip and the target's border, or `after:` leaves after the named row. `0` is flush (situational — K1) |
 | `after` | row id | none | x = the named row's **rendered** right edge + `gap`; y = its top unless stated. A `line` is translated whole. Exclusive with `x` (box rows) and `right`. For a chip or arrow after auto-width text |
-| `style` | `arrow`\|`dashed`\|`blocked` | none | a **connector row**: `{from, to, style, gap}` routes between the two rows' rendered boxes with `gap` of air at both ends (default `styles.gap`, else 6); `blocked` draws a midpoint marker. `validate` fails an arrow end that touches a painted box; `butt: 1` marks a stroke meant to butt a frame |
-| `head` | `triangle`\|`chevron`\|`dot`\|`bar` | `triangle` | what is drawn at the arrow ends. `arrow` says *which* ends, `head` says *what* — centred on the stroke axis by construction |
-| `dash` | `1` \| `[on,off]` | — | dashed stroke, **quantised to the run** so it always begins and ends on a whole dash (measured along arc length on a curve). Keeps its head |
-| `waive` | 1 | — | this connector breaks a shape rule on purpose — `validate` stays quiet about it (the `over:1` of connector geometry) |
+| `style` | `arrow`\|`dashed`\|`blocked` | none | a **connector row** (see GRAPHICS); its `gap` defaults to `styles.gap`, else 6, and `blocked` draws a midpoint marker |
+| `curve`, `head`, `dash`, `waive`, `butt` | | | a bent stroke, the head's shape, dashes, two exemptions: [docs/connectors.md](docs/connectors.md#props) |
 | `over` | 1 | — | declares a deliberate overlay: `validate`'s gap gate and `verify`'s collision check leave this row (and what it crosses) alone |
 | `href` | url \| `#slide` | — | http/https/mailto, or **into the deck**: `'#7'` (1-based) or `'#<slide id>'`; `validate` fails a `#` that names no slide. Put it on a painted button **and** its label ([docs/editor.md](docs/editor.md)) |
 | `donut` | 0–100 | — | ring, `w` = diameter, `color` = fill |
@@ -210,16 +204,16 @@ Row — every prop optional; a row is whatever its props make it:
 | `svg` | string | — | inline SVG markup (no script, no external href) |
 | `icon` | name | — | any Lucide icon name (see GRAPHICS; `--icons` lists them) — expands to an `svg` row at create, `color` paints it |
 | `img` | data: URI \| `'#id'` | — | image; `fit` (default `contain`, never stretched; `cover`/`fill` opt in), `pos` = object-position |
-| `logo` | data: URI \| `'#id'` \| `''` | none | a **logo row**: `{logo, name, x, y, h, col, gap, plate, aspect, monogram}`. The logo is contain-fit in a `col`-wide column (default `2×h`), `name` starts at `x + col + gap` whatever the logo's shape, `plate` (`light`/`dark`/`none`, from the manifest) paints its chip, `''` draws a monogram. Same `col` down a list and the names align ([docs/logo.md](docs/logo.md)) |
+| `logo` | data: URI \| `'#id'` \| `''` | none | a **logo row**: `{logo, name, x, y, h, col, gap, plate, aspect, monogram}`. `name` starts at `x + col + gap` whatever the logo's shape (`col` defaults to `2×h`), `plate` (`light`/`dark`/`none`, from the manifest) paints its chip, `''` draws a monogram. Same `col` down a list and the names align ([docs/logo.md](docs/logo.md)) |
 | `alt` | string | — | what the row shows, for a reader who cannot see it — an `img`, an `svg`, a chart's rows. Model-only today |
-| `anim` | `rise`\|`fade`\|`pop`\|`wipe` | — | entrance motion on slide entry, staggered 120 ms in model order (see MOTION) |
+| `anim` | `rise`\|`fade`\|`pop`\|`wipe` | — | entrance motion (see MOTION) |
 | `chart` | `{mark, data, …}` | — | a `bar`, `hbar` (ranked, `sort`, one `highlight`, `lead` px) or `line` chart drawn into this row's x/y/w/h at create time; a bar or hbar datum may carry `logo`/`aspect`/`plate` ([docs/charts.md](docs/charts.md)) |
 | `css` | string | — | raw CSS escape hatch — validator warns |
 | `override` | masterId | — | partial row: only the props it carries replace the master's on this slide |
 | `footer` | 1 | — | master only: the page counter renders with this row (§ MASTER layer) |
 | `id` | string | — | master only, unique |
 
-Resolution order for any row: slot geometry ← master row (for `override` rows) ← the row's own props ← role treatment. The role fills whatever the row left unset **and always wins** `font`/`size`/`lh`/`ls` — a row can never change family, size, leading or tracking.
+Resolution order for any row: slot geometry ← master row (for `override` rows) ← the row's own props ← role treatment. The role fills whatever the row left unset **and always wins** `font`/`size`/`lh`/`ls`.
 
 ## STYLE CONTRACT (`style.json`)
 ```json
@@ -241,33 +235,23 @@ Resolution order for any row: slot geometry ← master row (for `override` rows)
 }
 ```
 - `tokens` → CSS custom properties on `:root`. `bg` is the editor chrome behind the slide; `card` is the slide surface; `box` the outlined-box fill; `sel` the selection colour.
-- The eight roles are the whole type system — exactly these names: `Title` (display headline for cover/closing slides), `Supertitle` (kicker), `H1` (content-slide title), `H2`, `Body`, `Caption`, `Label` (mono, uppercase — chips, axis labels, footer), `Stat`. No H3, no Subtitle. One allowance: **`Stat2`**, an optional ninth role for the KPI tile; a style that omits it gets `Stat` at **0.6**, derived only when a row asks for it. A role is a complete treatment: `font`, `size`, `weight`, `lh`, `ls`, `color`, optional `tt`. One font and one size per role — never two sizes of "Body". A row may add `weight`, `color`, `tt`, `italic`; it can never carry `font`, `size`, `lh`, `ls` or `mono` (the validator rejects it, the engine ignores it).
+- The eight roles are the whole type system — exactly these names: `Title` (display headline for cover/closing slides), `Supertitle` (kicker), `H1` (content-slide title), `H2`, `Body`, `Caption`, `Label` (mono, uppercase — chips, axis labels, footer), `Stat`. No H3, no Subtitle. One allowance: **`Stat2`**, an optional ninth role for the KPI tile; a style that omits it gets `Stat` at **0.6**, derived only when a row asks for it. A role is a complete treatment: `font`, `size`, `weight`, `lh`, `ls`, `color`, optional `tt`. One font and one size per role — never two sizes of "Body".
 - `margin` is the content inset the chrome sits on (footer counter's right edge, default 6% of `w`). Set it to match your layouts' left edge.
-- `gap` is the air every row owes its neighbours (default 4px, the offset the chart library itself uses between a bar and its value). Raise it for a roomier deck; `validate` enforces it on declared boxes.
 - `cw` on a role is the measured average glyph width in em. `validate` sizes `w:'auto'` rows and line counts with it; without it a blanket 0.55 runs ~20% off. Measure it with `node bin/measure-cw.mjs <style.json> --write`.
 - The model's own `styles.roles` win over `style.json` per role; a model with no roles inherits the template's neutral scale.
 
 ## LAYOUTS (slots)
 - `layouts.<name>.<slot> = {x, y, w, h?, role}`; a slide opts in with `layout:'<name>'`.
-- `slots.<slot>` (deck scope) applies under every layout — use it for a supertitle shared by all.
-- A slotted row may carry local x/y/w/h overrides; edit the slot in the model to move every slide at once.
+- Edit the slot in the model to move every slide at once.
 - Conventional slot names: `supertitle`, `title`, `body`, `body2`. Conventional layouts: `title` (cover), `content`, `section`.
 - A slot may carry any row treatment besides geometry and role — `tile:1`, `bg`, `p:'chip'`, `align`, `nowrap`, `italic`, even `line` — and the engine spreads it onto the bound row. A roleless slot with `h` is paint or media: `{slot:'rule'}` alone draws it.
 
 ## LAYOUT LIBRARY
 
-Fifty-four named layouts ship with the engine (`lib/layouts.mjs`), in the same shape as a `layouts` entry. Name one on a slide the deck does not define and `create` merges it into `deck.layouts`, scaled from its 960×540 cut to the canvas (1600×900 = ×1.67). `node bin/validate.mjs --layouts` prints it: name, group, density, use and every slot's box (`x y w h`).
+Fifty-four named layouts ship with the engine (`lib/layouts.mjs`), in the same shape as a `layouts` entry. Name one on a slide the deck does not define and `create` merges it into `deck.layouts`, scaled from its 960×540 cut to the canvas (1600×900 = ×1.67). `node bin/validate.mjs --layouts` prints it by group (openers, chrome, text, visuals, modern, numbers, diagrams, plans, closers): name, density, use and every slot's box (`x y w h`).
 Read that instead of inventing geometry: each layout prints a `free:` band where a free row goes. A slide may mix library slots with free rows, a deck-defined layout of the same name wins, and a slotted row still takes its own x/y/w/h.
 
-- **openers** — `cover` · `agenda` · `section` · `cover-agenda-rail` · `cover-contents-column` · `cover-agenda-strip` · `cover-front-page` · `cover-contents-page` · `cover-decision` · `cover-title-block` · `cover-presenter-panel` · `cover-margin-notes` · `cover-purpose-ask-footer` · `cover-description-column` · `cover-description-headline` · `cover-fact-ledger` · `cover-description-card` · `cover-ask-sticker` · `cover-three-bands` · `cover-section-rows` · `cover-two-anchors` · `cover-framed`
-- **chrome** — `content` · `title`
-- **text** — `statement` · `fact` · `quote` · `two-cols` · `two-cols-header` · `bullets` · `memo` · `letter` · `brief-sheet`
-- **visuals** — `image-left` · `image-right`
-- **modern** — `bento-grid` · `image-hero-overlay` · `image-split` · `annotated-shot` · `three-up-cards` · `dashboard-composite` · `table-insight` · `proof-strip` · `team-grid`
-- **numbers** — `kpi-grid` · `kpi-grid-4` · `stat` · `chart` · `comparison`
-- **diagrams** — `process-steps` · `diagram`
-- **plans** — `timeline`
-- **closers** — `cta` · `end`
+The table below routes most of them. The rest are the chrome, `content` and `title`; the frame of a figure, `diagram`; and the modern group: `bento-grid`, `image-hero-overlay`, `image-split`, `annotated-shot`, `three-up-cards`, `dashboard-composite`, `table-insight`, `proof-strip`, `team-grid`.
 
 The corner is the counter's: `COUNTER` (`lib/layouts.mjs`, `{right: 60, y: 466, w: 96, h: 74}` on 960×540) is kept clear by every library slot, and a deck's own rows owe it the same air. Delta chips are `Label` on a `chip` pad, coloured `var(--ok, var(--accent))`, or `var(--bad, var(--accent))` when falling.
 
@@ -317,18 +301,12 @@ Route by content before you reach for a tile: an executive summary is `exec-summ
 The starting rungs: `bullet-page` (a title and five points on `bullets`, a dot each), `image-bullets` (a photo and three points on `image-left`), `process-flow-3` · `-4` · `-5` (one block-arrow shape whose box width falls out of the count — 251, 180, 138), and `stat-row-3` (three numbers at **speaker** density, where the other numbers templates are reading).
 Tiers: **core** (in 4+ surveyed catalogs), **standard** (consulting catalogs), **fringe** (dataviz literature, rare on slides). Categories: Narrative · Numbers · Comparison · Frameworks · Process · Charts · Modern · Figures · Status.
 
-**Figures** are the figure kinds as templates — `figure-decision`, `figure-flow`, `figure-before-after`, `figure-data-model`, `figure-states`, `figure-release`, `figure-boundaries`, `figure-boundaries-6`, `figure-tree`, `figure-layers` — each the rows `diagramSlide()` makes from a spec on the `diagram` layout, reading density, with a caption stating the claim.
+**Figures**, `figure-decision` to `figure-layers`, are the figure kinds as templates: [docs/figures.md](docs/figures.md).
 
 The speaker-density templates are the covers, dividers, quotes, statements, hero numbers, the donut and gauge, the cycle and the tree; everything with a table, a grid or a series is **reading**. `--templates` prints each one's density.
 
 ## Status templates
-Fourteen templates report where one thing stands ([docs/status.md](docs/status.md)): `status-rail`, `status-hero`, `status-title-block`, `status-title-strip`, `status-margin-notes`, `status-columns`, `status-filled`, `status-split`, `status-corner-lamp`, `status-stage-rail`, `status-trajectory`, `status-decision`, `status-owner-note`, and `status-roster-rail` for many. A lamp state is a value key (`0` not started, `1` green, `2` amber, `3` red) and the status word is a text key. Lamp colours are the optional tokens `ok`, `warn`, `stop` and `idle`, with `on-status` for ink on a coloured ground. The same keys serve three subjects:
-
-| | Project | Program | System |
-|---|---|---|---|
-| Unit | projects | workstreams under one outcome | components and layers |
-| Status means | delivery against plan | a roll-up: critical path, outcome date | health now: up, degraded, down |
-| Cells carry | phase, weekly history, due date | tranche, dependencies, a not-started lamp | a 30-day strip, last incident, version |
+Fourteen templates report where one thing stands ([docs/status.md](docs/status.md)): `status-rail`, `status-hero`, `status-title-block`, `status-title-strip`, `status-margin-notes`, `status-columns`, `status-filled`, `status-split`, `status-corner-lamp`, `status-stage-rail`, `status-trajectory`, `status-decision`, `status-owner-note`, and `status-roster-rail` for many. A lamp state is a value key (`0` not started, `1` green, `2` amber, `3` red) and the status word is a text key. Lamp colours are the optional tokens `ok`, `warn`, `stop` and `idle`, with `on-status` for ink on a coloured ground. The same keys serve a Project, a Program and a System: [docs/status.md](docs/status.md#project-program-system).
 
 ## DENSITY
 A template carries its own density and **overrides the deck's** on the slide that names it (`create` copies it across unless the slide states one); set the slide's `density` to take the deck's back.
@@ -340,23 +318,21 @@ Two densities, in `lib/layouts.mjs` (`DENSITY`), so "dense" and "fluffy" build t
 The dense chrome is four optional slots (`DENSE`): `subtitle` (H2 at regular weight, muted, `nowrap`: parity fails a wrap), `note`, `source` and `legend`. **The slide foot is one line:** the engine seats `source` on the footer's baseline at the left margin and `legend` on the same line left of the deck name (`foot: 'left'|'right'`; a row with its own `y` opts out), and `validate` warns on any other text row between the content bottom (`FOOT.y`, 472 on 960×540) and the footer. `note` has no generic seat: a layout with a visual names a caption position under or beside it, the rest drop it, and binding a dropped `note` is an error. At reading density a summary or number slide is capped at 60 words. A reading slide binds at least one; a speaker slide none. **The counting rule:** a *point* is a text row whose slot is not `supertitle/title/subtitle/note/source/legend/caption/number` and role not Supertitle/Title/H1/Caption/Label; the word cap counts every text row, chrome included; over budget `validate` lists what it counted.
 ## GRAPHICS
 Five kinds of picture, one rule each. Colour is always a token; nothing loads from the network.
-- **Icons** — `{icon: 'factory', x, y, w: 24, h: 24, color: 'var(--accent)'}`. The set is all of Lucide (ISC), 2,147 names (`node bin/validate.mjs --icons`); `create` inlines the svg and `color` paints it. One icon per point, on the 24 grid (24/32/40 px), centred on its label's first line with an 8px gutter. An icon says what the label says, never a second idea or a filled emoji, and it is decoration: it never counts as the slide's graphic.
+- **Icons** — `{icon: 'factory', x, y, w: 24, h: 24, color: 'var(--accent)'}`. The set is all of Lucide (ISC), 2,147 names (`node bin/validate.mjs --icons`); `create` inlines the svg and `color` paints it. One icon per point, on the 24 grid (24/32/40 px), centred on its label's first line with an 8px gutter. An icon says what the label says, never a second idea or a filled emoji.
 - **Glyphs** — a number in a circle, a letter chip, a status dot: rows, not images. A step glyph is a `dot` (or a `radius:'50%'` box) with a `Label` centred in it (`valign:'middle'`); a status dot is a 10px `bg` circle in `var(--ok)`/`var(--bad)`. Group the glyph with its text.
-- **Logos** — one `logo` row per company: file and `plate` from `decklet-assets`, the file in `deck.assets`, the row naming `'#id'`. A landscape slide carries five to sixteen; give each list one `col` and one `h`. In a template it is a media key, in a chart a datum's `logo`.
-- **Images and GIFs** — `img` is a data: URI or `'#id'` (an animated GIF plays as-is), explicit `w`/`h`, `contain` by default (`fit:'cover'` to crop), never behind text unless a tint band (`bg` with `op`) sits between. A photograph wants one per slide; screenshots and logos run several. The budget scales with the deck: ~100 KB an image and ~1 MB a file for a talk, several MB for a landscape or competitive deck, where the asset table keeps a repeated logo to one copy. `decklet-assets shot <url> --crop x,y,w,h` writes a webp. Photographs carry `image-left`/`image-right`/`image-hero-overlay`/`image-split`; a screenshot gets `annotated-shot` with callout rows.
+- **Logos**: one `logo` row per company (Step 2). A landscape slide carries five to sixteen; give each list one `col` and one `h`. In a template it is a media key, in a chart a datum's `logo`.
+- **Images and GIFs** — `img` is a data: URI or `'#id'` (an animated GIF plays as-is), explicit `w`/`h`, `contain` by default (`fit:'cover'` to crop), never behind text unless a tint band (`bg` with `op`) sits between. A photograph wants one per slide; screenshots and logos run several. The budget scales with the deck: ~100 KB an image and ~1 MB a file for a talk, several MB for a landscape or competitive deck, where the asset table keeps a repeated logo to one copy. Photographs carry `image-left`/`image-right`/`image-hero-overlay`/`image-split`; a screenshot gets `annotated-shot` with callout rows. A clip, a short GIF of the thing working, beats a screenshot: [docs/assets.md](docs/assets.md#clips).
 - **Figures** — nodes, connectors, timelines, trees as rows, so every box and edge stays editable. Build one with `diagramSlide(spec, {supertitle, title, caption})` from `@grunion/decklet/diagram`, or `diagramRows(spec, frame)` for a free frame, which routes the connectors: [docs/figures.md](docs/figures.md). An `svg` row is for a fill the engine has no primitive for (a Sankey ribbon), never for text or a whole figure.
-- **Clips** — a short cropped GIF of a real interaction (`docs/record-clips.mjs`), ≤ 3 s, ≤ 48 colours, ~10 fps; the same inline rule. A clip of the thing working beats a screenshot of it.
 
-**Charts** are one `chart` row that `create` expands into bars, lines, dots and labels (bars from zero, one explicit max, direct value labels, no legend); `mark:'hbar'` ranks with a logo per datum: [docs/charts.md](docs/charts.md). **Connectors** between two rows are one connector row, `{from, to, style: 'arrow'|'dashed'|'blocked', gap}`: the engine routes it on the rendered boxes and leaves `gap` of air at both ends, so never hand-place a line that touches its boxes. `diagramRows()` routes a figure's connectors to the same rules (orthogonal runs, 96px S-curve channels, 2.5px or heavier); for any other stroke read [docs/connectors.md](docs/connectors.md) first.
+**Connectors** between two rows are one connector row, `{from, to, style: 'arrow'|'dashed'|'blocked', gap}`: the engine routes it on the rendered boxes and leaves `gap` of air at both ends, so never hand-place a line that touches its boxes. `validate` fails an arrow end on a painted box. `diagramRows()` routes a figure's connectors to the same rules (orthogonal runs, 96px S-curve channels, 2.5px or heavier); for any other stroke read [docs/connectors.md](docs/connectors.md) first.
 
 ## MASTER layer
 - Drawn under every slide, in array order, identically — chrome is deck-wide and never varies per layout. Rows need a unique `id`.
-- A slide hides one with `hide:['id']`; overrides one with a **partial** row carrying `override:'id'` plus only the props that change — everything else keeps reading from the master (the editor creates these when a human edits chrome on one slide; "Apply to all slides" merges them back).
+- A slide hides one with `hide:['id']`; overrides one with a **partial** row carrying `override:'id'` plus only the props that change. Everything else keeps reading from the master.
 - Exactly one `footer:1` row, anchored to the content edge: **right-anchored** when it declares `right` (snapped to `w − styles.margin`) or its centre sits past W/2, **left-anchored** otherwise. `w:'auto'` suits both. **The corner is the counter's:** a right-anchored row carries `· n / N` inline; a left-anchored row keeps its text at the left and the counter sits alone in the corner on the same top. Either way the counter's right edge is `w − margin` on every slide, and `verify` fails parity when it moves (a slide that hides the footer gets the pin). With no footer row the counter renders as a pin at the same margin.
 
 ## MOTION (`anim`)
-Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), `pop` (marks of 24px or less), `wipe` (bars, lines, rules). Anything else is an error in `validate`. Still text never sits on a row that animates. **Entry only:** animated rows enter in model order, staggered 120 ms, and only when a slide is *entered* — print, the contact sheet, the ⤓ PDF and `verify` all draw the settled frame, and `prefers-reduced-motion: reduce` turns every anim off, so a deck reads exactly the same standing still. When to animate: [docs/editor.md](docs/editor.md#motion).
-
+Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), `pop` (marks of 24px or less), `wipe` (bars, lines, rules). Anything else is an error in `validate`. Still text never sits on a row that animates. **Entry only:** animated rows enter in model order when a slide is *entered*; print, the contact sheet, the ⤓ PDF and `verify` all draw the settled frame. Timing, reduced motion and when to animate: [docs/editor.md](docs/editor.md#motion).
 
 ## VERIFICATION thresholds
 [docs/verify.md](docs/verify.md#thresholds) lists every check with its pass criterion. The two that stop a hand-off are `validate --strict` at 0 errors and 0 warnings, and `verify` printing `VERIFY PASS`.
@@ -371,7 +347,6 @@ Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), 
 - **Hand-built arrows.** Three `line` rows for one head, a centre coordinate for a target, a flush end on a box. A connector row, or `arrow:'end'` with `to:`.
 - **A dead CTA.** A painted button with no `href`: no click in the deck, no annotation in the PDF. Put the `href` on the box **and** on its label row.
 - **Hand-built logos and rankings.** Three rows per logo with the name's x worked out from its aspect; rects computed into a bar ranking; the same data: URI pasted on nine slides. A `logo` row, `mark:'hbar'`, `deck.assets`.
-- **Monograms for real companies.** A listed company drawn as initials. Rerun `decklet-assets` with `--domain` or supply the file.
 - **Font pickers / ad-hoc colours.** No per-row font families, no rainbow of hexes. Tokens and roles only; literal hex is for chart series.
 - **Walls of text.** More than ~60 Body words on a 16:9 slide, or Body wrapping past 3 lines. Split the slide.
 - **Network anything.** No webfonts, CDNs, remote images. Images and clips are data: URIs; fonts are installed or system stacks.

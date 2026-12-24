@@ -27,6 +27,19 @@ slide, and one of its ends must sit within 1px of that dot's box: `validate` err
 | **Fan-out** | two S-curves from one edge, or straight diagonals / elbows when the geometry is orthogonal | a **shared stub** — a segment that feeds a point two connectors leave from, even with matched tangents *(warned)*. Two curves straight off one point, with nothing feeding it, is fine |
 | **Entry** | enter the target on the face the connector comes from | top-edge entry, or a back-edge return to the side it left |
 
+## Props
+
+The props a hand-drawn stroke takes beside `line`, `to`, `from` and `gap`, which [SKILL.md](../SKILL.md)'s MODEL CONTRACT defines:
+
+| prop | type | default | meaning |
+|---|---|---|---|
+| `curve` | `[c1x,c1y,c2x,c2y,x2,y2]` | — | cubic bezier connector from (x,y); absolute coords like `line`; `h` = thickness, `bg` = colour |
+| `arrow` | `start`\|`end`\|`both` | — | arrow head on a `line` or a `curve` — never hand-build one out of three lines. **The head IS the terminus:** its tip lands on the stated end point and the stroke is shortened to make room, so a connector draws exactly as long as it was authored |
+| `head` | `triangle`\|`chevron`\|`dot`\|`bar` | `triangle` | what is drawn at the arrow ends. `arrow` says *which* ends, `head` says *what* — centred on the stroke axis by construction |
+| `dash` | `1` \| `[on,off]` | — | dashed stroke, **quantised to the run** so it always begins and ends on a whole dash (measured along arc length on a curve). Keeps its head |
+| `waive` | 1 | — | this connector breaks a shape rule on purpose — `validate` stays quiet about it (the `over:1` of connector geometry) |
+| `butt` | 1 | — | marks a stroke meant to butt a frame |
+
 `dash` and `head` are engine features, not hand-work: never fake a dash with a `repeating-linear-gradient` on `bg` (it
 cannot know the run length, so the last dash is sliced, and it silently eats the head), and never mock a dot or bar
 terminator out of extra rows (they land off centre).
