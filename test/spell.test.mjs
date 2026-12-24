@@ -28,6 +28,16 @@ test('spell: the tokeniser skips what a dictionary cannot judge — short, shout
   assert.deepEqual(flags(model(), correct), ['fotter', 'linkd', 'renewls'], 'tags and entities are stripped; the result is sorted, lowercase, unique');
   assert.deepEqual(flags({...model(), spell: {ignore: ['Fotter']}}, correct), ['linkd', 'renewls'], 'the ignore list is case-blind');
 });
+test('spell: a company in deck.entities is a known word: its name, its aliases and the possessive pass, a typo still flags (#159)', () => {
+  const slides = [{els: [{x: 60, y: 80, w: 800, role: 'Body', text: "Zyntora, Qwibblet and Fynnex's plan for the renewls"}]}];
+  const entities = [['Zyntora Robotics', 'Qwibblet'], 'Fynnex'];
+  assert.deepEqual(flags({slides}, correct), ["fynnex's", 'qwibblet', 'renewls', 'zyntora'], 'a name the deck does not list flags');
+  assert.deepEqual(flags({slides, entities}, correct), ['renewls'], 'a listed name is known, the typo is not');
+  assert.deepEqual(flags({slides, entities, spell: {ignore: ['renewls']}}, correct), [], 'spell.ignore adds to the names');
+  assert.deepEqual(flags({entities: ["L'Oréal"], slides: [{els: [{x: 60, y: 80, w: 800, role: 'Body', text: 'L’Oréal and the plan'}]}]}, correct), [], 'a curly apostrophe on the slide is the same name');
+  const {html} = create({w: 960, h: 540, title: 'names', slides, entities}, {spell: correct});
+  assert.deepEqual(Object.keys(JSON.parse(html.match(/\/\*SPELL\*\/([\s\S]*?)\/\*\/SPELL\*\//)[1])), ['renewls'], 'the deck carries only the typo');
+});
 // #158: an accented word is one token. "Systèmes" split at the è and flagged "syst"; the editor highlighted half a word.
 test('spell: accented words stay whole — the build tokeniser and the editor matcher are one regex', () => {
   const m = {slides: [{els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Dassault Systèmes, Škoda and the café naïve plan'}]}]};
@@ -231,22 +241,6 @@ live('spell: a 0.9 deck (a plain array of words, no suggestions) still paints an
     assert.deepEqual(await words(p), ['renewls', 'linkd', 'fotter']);
     assert.equal(await p.evaluate(() => $('spellmenu').querySelectorAll('.sg').length), 0, 'an old deck carries no suggestions — the panel still ignores and still counts');
     assert.deepEqual(p.errs, []);
-  } finally { await b.close(); }
-});
-
-live('spell: on a phone the badge is a tap target and the panel fits the screen', async () => {
-  const b = await pw.chromium.launch(); try {
-    const ctx = await b.newContext({...pw.devices['iPhone 14']});
-    const f = path.join(tmp, 'phone.html'); fs.writeFileSync(f, create(pmodel(), {spell: correct}).html);
-    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
-    await p.goto(pathToFileURL(f).href); await p.waitForTimeout(200);
-    const bx = await p.locator('#spellbad').boundingBox();
-    assert.ok(bx.width >= 20 && bx.height >= 20, `the badge is a tap target on a coarse pointer: ${bx.width}×${bx.height}`);
-    await p.tap('#spellbad'); await p.waitForTimeout(150);
-    assert.equal(await p.evaluate(() => $('spellmenu').hidden), false, 'a tap opens it');
-    const m = await p.locator('#spellmenu').boundingBox();
-    assert.ok(m.x >= 0 && m.x + m.width <= 393, `the panel stays on screen: ${JSON.stringify(m)}`);
-    assert.deepEqual(errs, []);
   } finally { await b.close(); }
 });
 

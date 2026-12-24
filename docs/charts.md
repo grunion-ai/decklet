@@ -3,7 +3,7 @@
 One row is one chart. `create` expands it into bars, lines, dots, labels and a baseline — ordinary rows you can then drag, retype or delete. Linked from [SKILL.md](../SKILL.md)'s GRAPHICS.
 
 
-`{x, y, w, h, chart: {mark: 'bar'|'line'|'hbar', data: [{label, value, compare?, muted?, text?, logo?, aspect?, plate?}], lead?: px, encoding?: {max, min}, annotations?: [{at, text}], source?}}` — or `{slot:'chart', chart:{…}}` on the `chart` library layout. `create` expands it into the ordinary rows you would otherwise hand-build (bars, `line` segments, dot rects, `Label` rows), so the deck stays hand-editable and the runtime draws no charts; `validate` refuses a chart with fewer than two points, a non-numeric value, or no numbers at all — no numbers, no chart. The drawing rules are baked in and are the rules a reviewer holds a hand-built chart to:
+`{x, y, w, h, chart: {mark: 'bar'|'line'|'hbar', data: [{label, value, compare?, muted?, text?, logo?, alt?, aspect?, plate?}], lead?: px, encoding?: {max, min}, annotations?: [{at, text}], source?}}` — or `{slot:'chart', chart:{…}}` on the `chart` library layout. `create` expands it into the ordinary rows you would otherwise hand-build (bars, `line` segments, dot rects, `Label` rows), so the deck stays hand-editable and the runtime draws no charts; `validate` refuses a chart with fewer than two points, a non-numeric value, or no numbers at all — no numbers, no chart. The drawing rules are baked in and are the rules a reviewer holds a hand-built chart to:
 
 - **Bars start at zero.** Every bar stands on the baseline; `encoding.min` is honoured on a line only (a rate hovering at 58–66 need not be plotted from zero).
 - **Bars are square.** A bar in every form (`bar`, `hbar`, a `compare` series, a template's bars) has square corners at both ends. A style that wants rounding sets `radius` on the row as one number, which rounds all four corners; one end alone is never rounded.
@@ -28,7 +28,7 @@ One row is one chart. `create` expands it into bars, lines, dots, labels and a b
 
 Any datum on `mark: 'bar'` or `mark: 'hbar'` (not `'line'`) can carry `logo` — a `data:` URI, or an asset `'#id'` another build step resolves; `chart.mjs` never inspects the value, it only places it — plus the optional `aspect` (width/height) and `plate` (`'auto'|'light'|'dark'|'none'|'any'`) that a [logo row](logo.md) takes. `chart.lead` must be set to a px width (hbar) or height (bar) to give the logo room; `validate` refuses a logo with no `lead`. The logo is sized and plated by the same geometry a logo row uses (`lib/logo.mjs`'s `logoGeom`), so a chart logo matches every other logo in the deck:
 
-- **hbar** draws the logo in the reserved lead box at the left of its row, beside the label.
+- **hbar** draws the logo in the reserved lead box at the left of its row, beside the label. A wordmark that spells the label stands in for it: `aspect` 3 or wider, an asset id or an `alt` that matches the label (`'#leo-ai'` for Leo AI), and at least 14px tall in the lead box. The name is not printed again and stays as the picture's alt text. When every row qualifies, the label column goes and the bars start 10px after the lead. Any other logo keeps its label, so three products that share one company mark stay readable.
 - **bar** draws the logo in a band under the category label, `lead` px tall, at each bar's own column.
 
 ```json

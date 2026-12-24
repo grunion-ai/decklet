@@ -41,6 +41,7 @@ git clone https://github.com/grunion-ai/decklet && cd decklet
 node bin/validate.mjs examples/explainer/model.json
 node bin/create.mjs --model examples/explainer/model.json --out deck.html --title decklet
 open deck.html
+node bin/finalize.mjs examples/explainer/model.json --out deck.html
 node bin/bug.mjs deck.html --category looks --desc "chips wrap" --log verify.log   # a prefilled bug mail: [ISSUE] subject, engine, format, size, node + OS; never the deck's words
 ```
 
@@ -97,7 +98,7 @@ node bin/assets.mjs logo "Xometry" --out assets/                    # a logo fil
 - **Single file.** Model + renderer + editor in one `.html`; nothing is fetched at runtime.
 - **Zero network.** No webfonts, CDNs or remote images; images are data: URIs. The gate greps for it.
 - **Editable.** Drag, ⌘-multi-select, marquee select (drag a window on empty canvas), double-click to retype, corner-nib resize, point nibs on connectors, floating role/mark/colour toolbar (B/I/U/S, sub/sup, the deck's own swatches; ⌘B/⌘I/⌘U), undo that survives reload, contact sheet with grab-and-drag reordering.
-- **Human edits are never lost.** Every edit autosaves in the browser — localStorage, IndexedDB where that is refused, memory as the last resort — on a desktop, a phone or inside an iframe, and every window of the same browser showing the deck picks it up live. Every edit lands in the in-file log and, once the deck file is linked (⌘S or the dot, Chrome/Edge, asked once), is written into the file by itself. `create --from` replays the log onto the next version, human wins, conflicts flagged. `bin/edits.mjs` prints the log for an agent. Version history is not decklet's job: it moved to weave (0.9.0).
+- **Human edits are never lost.** Every edit autosaves in the browser — localStorage, IndexedDB where that is refused, memory as the last resort — on a desktop or inside an iframe, and every window of the same browser showing the deck picks it up live. Every edit lands in the in-file log and, once the deck file is linked (⌘S or the dot, Chrome/Edge, asked once), is written into the file by itself. `create --from` replays the log onto the next version, human wins, conflicts flagged. `bin/edits.mjs` prints the log for an agent. Version history is not decklet's job: it moved to weave (0.9.0).
 - **Motion, honestly.** Four entrance anims — `rise`, `fade`, `pop`, `wipe` — staggered 120 ms on slide *entry* only. `prefers-reduced-motion` turns them off, and print, the contact sheet, the PDF and `verify` all draw the settled frame, so motion can never change what is measured or exported.
 - **Brand-true.** Eight text roles (Title, Supertitle, H1, H2, Body, Caption, Label, Stat) are the only source of font/size/leading; rows cannot override them. Chrome is one deck-wide master layer on a `margin` token. Tokens re-theme every deck.
 - **PDF.** `⤓` writes a true slide-sized PDF inside the file (foreignObject → canvas → JPEG → PDF, zero dependencies); `⌘P` is the paper path with named Letter/A4 pages (Safari-safe), one page per slide. Safari's in-file raster path is unconfirmed — it falls back to print.
@@ -131,7 +132,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | `carousel` 1:1 / `carousel-4x5` | experimental | sizing, editing, PDF work; per-card PNG export via `bin/export.mjs --png` |
 | `document-letter` / `document-a4` | experimental | page = canvas, print zoom 1; text does not flow across pages |
 | `slides-4x3` · `story` 9:16 · `document-letter-landscape` · `document-a4-landscape` · `poster-a3` | experimental | sizing, editing, PDF work; **library layouts and templates are cut for 16:9 and stretch here** — `validate` warns per slide; draw free rows until aspect-aware composition (ROADMAP D2) |
-| drag / multi-select / resize / undo | supported | undo history persisted per deck; connectors get point nibs |
+| drag / multi-select / resize / undo | supported | undo history persisted per deck (a reload brings back the newest steps that fit 2 MB); connectors get point nibs |
 | save button (state at a glance) | supported | one Lucide save glyph: calm saved · amber + count not in the file yet · red + ! nothing persists · pulse while writing; a click writes the file, or downloads a copy where the browser blocks storage |
 | autosave · edit log · write-back | supported | localStorage → IndexedDB → memory; live across windows of one browser; in-file `/*LOG*/`; the linked file rewrites itself (Chrome/Edge), `create --from` migrates. No version history in the file since 0.9.0 (weave) |
 | inline text editing + B/I/U/S + colour runs | supported | stored as `html` on the row |
@@ -145,14 +146,18 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | ranked bars | supported | `chart` `mark:'hbar'`: label column, sort, highlight, a logo per row |
 | row placement after a row | supported | `after:'<rowId>'` puts x at the named row's rendered right edge plus a gap |
 | entrance motion | supported | `anim`: `rise`\|`fade`\|`pop`\|`wipe`, 120 ms stagger on slide entry, respects reduced-motion, never in print/PDF/parity |
+| design advice | supported | fifteen design rules for any topic ([docs/design.md](docs/design.md)); `verify` prints a `look` line where a slide breaks one a machine can measure, and never fails on it |
 | animated GIF clips | supported | `img` data: URI plays as-is; `docs/record-clips.mjs` films them from the deck and writes them back into the model |
-| contact sheet (select, reorder, dup, delete) | supported | 3-across live thumbnails; pointer-drag reorder (mouse + touch), also in present mode |
+| contact sheet (select, reorder, dup, delete) | supported | 3-across live thumbnails; pointer-drag reorder, also in present mode |
 | fullscreen presentation | supported | F / ⛶, hover-peek HUD (pinned while a menu or the sheet is open) |
-| PDF | supported | ⤓ → slide-sized PDF written in-file (Chromium verified; Safari unconfirmed → print fallback); ⌘P → paper, Letter/A4 named sizes |
+| phone and tablet viewer | supported | a touch screen opens the deck as a viewer: swipe strip, tap zones, progress bubbles, slide thumbnails, full screen, Export to HTML or PDF; editing needs a mouse or a trackpad |
+| view-only deck | supported | `"viewOnly": true` or `create --view-only` opens the viewer on every device, with no editing |
+| PDF | supported | ⤓ → slide-sized PDF drawn in the file in every browser: each slide fully built, rows in their stacking order, every link kept, text as pixels; `bin/pdf.mjs deck.html` writes the vector PDF headless (text stays text, fonts embed); ⌘P → paper, Letter/A4 named sizes |
 | HTML pages → model | supported | `bin/import-html.mjs` (Playwright) |
 | spellcheck · suggestions | supported | the build's dictionary flags the words (optional peer); the editor washes and underlines them on every slide in every engine, the badge opens a panel of them with the build's suggestions, a pick rewrites the row, `spell.ignore` silences a name |
 | validate / verify | supported | parity mandatory, AE optional |
-| PPTX / Google Slides export | no | out of scope |
+| PPTX download | trial, off by default | `"pptx": true` or `create --pptx` adds Download PPTX: one picture per slide, the same pixels as the PDF button, no editable text |
+| Google Slides export | no | out of scope |
 | presenter view, notes | roadmap | |
 
 ## Repo map
@@ -161,14 +166,16 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 deck.html            the engine + the explainer deck (built from examples/explainer)
 template.html        the engine with an empty model — create.mjs fills it
 bin/new.mjs          a starter model + MANIFEST.md — validate/verify clean before you edit it
-bin/validate.mjs     model contract, pure Node
+bin/validate.mjs     model contract, pure Node; --suggest names the layouts that fit a slide's content
 bin/create.mjs       model (+style) → deck.html; format presets
-bin/verify.mjs       parity + AE + contract proof (Playwright optional)
+bin/verify.mjs       parity + AE + contract proof (Playwright optional); --slides measures named slides only
+bin/finalize.mjs     validate, create and verify with one style; writes a receipt, --check tests it against the deck's bytes
+schemas/             JSON Schema for model.json and style.json, built from the engine's constants
 bin/import-html.mjs  finished HTML pages → model.json (Playwright)
 bin/bug.mjs          a prefilled bug report (mailto) — the deck's bug button and dialog use the same builder
 bin/assets.mjs       decklet-assets: a company name to a logo file, a URL to a screenshot, a monogram; writes manifest.json
 SKILL.md             the agent authoring skill
-docs/                the references it links: building.md, editor.md, verify.md, charts.md, connectors.md, figures.md, examples.md, import-html.md, assets.md, logo.md
+docs/                the references it links: design.md, building.md, editor.md, verify.md, charts.md, connectors.md, figures.md, examples.md, import-html.md, assets.md, logo.md
 llms.txt             machine summary
 examples/            explainer, quarterly-update, launch-carousel, one-pager (brief → model + style)
 test/gate.test.mjs   engine + validator + create + import + live proofs

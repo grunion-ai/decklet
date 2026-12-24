@@ -28,11 +28,11 @@ const stem = density ? `library-${density}` : 'candidates';
 // ── the kinds, in deck order, and which template / layout ids belong to each
 export const KINDS = [
   { id: 'title', name: 'Title & section', note: 'Covers, dividers and the bare title chrome.',
-    templates: ['cover-hero', 'cover-split', 'section-numeral'], layouts: ['cover', 'title', 'section', 'content'] },
+    templates: ['cover-hero', 'cover-split', 'section-numeral'], layouts: ['cover', 'cover-agenda-rail', 'cover-contents-column', 'cover-agenda-strip', 'cover-front-page', 'cover-contents-page', 'cover-decision', 'cover-title-block', 'cover-presenter-panel', 'cover-margin-notes', 'cover-purpose-ask-footer', 'cover-description-column', 'cover-description-headline', 'cover-fact-ledger', 'cover-description-card', 'cover-ask-sticker', 'cover-three-bands', 'cover-section-rows', 'cover-two-anchors', 'cover-framed', 'title', 'section', 'content'] },
   { id: 'agenda', name: 'Agenda', note: 'What the deck covers.', templates: ['agenda-ruled'], layouts: ['agenda'] },
   { id: 'concept', name: 'Concept', note: 'Claims, comparisons, frameworks, cards: the slide that carries an argument.',
     templates: ['bullet-page', 'exec-summary', 'statement', 'three-up-cards', 'bento-grid', 'two-col-compare', 'pros-cons', 'benchmark-table', 'harvey-balls', 'scorecard-grid', 'two-by-two', 'swot', 'temple', 'venn-3', 'pyramid-layers', 'value-chain', 'table-panel', 'table-insight', 'proof-strip', 'team-grid', 'quad-growth-share', 'quad-effort-impact', 'quad-risk-heat', 'quad-stakeholder', 'quad-movement', 'quad-where-we-play', 'quad-conceptual', 'quad-nine-box', 'quad-with-panel'],
-    layouts: ['bullets', 'statement', 'two-cols', 'two-cols-header', 'comparison'] },
+    layouts: ['bullets', 'statement', 'two-cols', 'two-cols-header', 'comparison', 'memo', 'letter', 'brief-sheet'] },
   { id: 'chrome', name: 'Chrome', note: 'Where the header, the footer and the page counter sit.',
     templates: ['chrome-foot-band', 'chrome-hairline-foot', 'chrome-header-kicker', 'chrome-side-rail', 'chrome-tabs', 'chrome-dots', 'chrome-brand-bar', 'chrome-none'], layouts: [] },
   { id: 'mark', name: 'Logo & icons', note: 'Where a mark goes, and where an icon earns its place. Every mark here is a stand-in.',
@@ -48,6 +48,8 @@ export const KINDS = [
     templates: ['process-flow-3', 'process-flow-4', 'process-flow-5', 'vertical-steps', 'cycle-loop', 'funnel-stages'], layouts: ['process-steps'] },
   { id: 'figures', name: 'Figures', note: 'The figure kinds as rows — decision, flow, before / after, data model, states, release, boundaries (five nodes, then seven across three zones), tree, layers — and the bare frame.',
     templates: ['figure-decision', 'figure-flow', 'figure-before-after', 'figure-data-model', 'figure-states', 'figure-release', 'figure-boundaries', 'figure-boundaries-6', 'figure-tree', 'figure-layers'], layouts: ['diagram'] },
+  { id: 'status', name: 'Status', note: 'Where a project, a program or a system stands: lamps, stoplights, stage bars and the one decision.',
+    templates: ['status-rail', 'status-hero', 'status-title-block', 'status-title-strip', 'status-margin-notes', 'status-columns', 'status-filled', 'status-split', 'status-corner-lamp', 'status-stage-rail', 'status-trajectory', 'status-decision', 'status-owner-note', 'status-roster-rail'], layouts: [] },
   { id: 'timeline', name: 'Timeline', note: 'Dated events on a spine, lanes on a month grid.', templates: ['timeline-horizontal', 'gantt-lanes'], layouts: ['timeline'] },
   { id: 'image', name: 'Image', note: 'A photo or a screenshot carries the slide.', templates: ['image-hero-overlay', 'image-split', 'image-bullets', 'annotated-shot'], layouts: ['image-left', 'image-right'] },
   { id: 'end', name: 'End', note: 'The ask, then thanks.', templates: ['closing-cta'], layouts: ['cta', 'end'] },
@@ -90,6 +92,9 @@ const TEXT = {
   subtitle: 'One line under the title that says what the slide shows.', note: 'A note for the reader who has no speaker in the room.', source: 'Source · where the numbers came from', legend: '● this year  ● last year',
   // openers
   'cover.supertitle': 'Board update', 'cover.title': 'Tallyline, third quarter', 'cover.body': 'Forty new accounts, a second data center, and the first profitable month in September.', 'cover.caption': 'Board pack · October 2026',
+  'cover-agenda-rail.rail-label': 'Agenda', 'cover-agenda-rail.total': '30 minutes', 'cover-agenda-rail.supertitle': 'Product review', 'cover-agenda-rail.title': 'Relay, week twelve', 'cover-agenda-rail.body': 'Decide which of the two retry designs ships in the next release.', 'cover-agenda-rail.caption': 'Presented by the platform team · for engineering leads',
+  'cover-contents-column.column-label': 'In this deck', 'cover-contents-column.supertitle': 'Field trial', 'cover-contents-column.title': 'Fieldsense on twenty farms', 'cover-contents-column.body': 'What the trial measured, what it cost and what comes next.',
+  'cover-agenda-strip.supertitle': 'Quarterly review', 'cover-agenda-strip.title': 'Stride, third quarter', 'cover-agenda-strip.body': 'Agree the three bets for the winter season.',
   'title.supertitle': 'Part three', 'title.title': 'The close, rebuilt',
   'section.number': '04', 'section.title': 'Go-to-market', 'section.body': 'Channels, pricing and the three accounts worth a visit.',
   'content.supertitle': 'Field notes', 'content.title': 'A title over an empty canvas', 'content.subtitle': 'The rows of the slide go here; this chrome is all the layout gives.', 'content.note': 'Bind only the chrome you need.', 'content.source': 'Source · your own', 'content.legend': '',
@@ -124,6 +129,17 @@ const TEXT = {
 };
 const ITEMS = ['Where we are', 'What shipped', 'What it cost', 'What is next', 'Questions'];
 const STEPS = ['Kickoff', 'Discover', 'Design', 'Hand over'];
+const MINUTES = [5, 8, 7, 5, 5];
+const PANEL_FOOT = ['cover-agenda-rail', 'cover-contents-column', 'cover-agenda-strip', 'cover-front-page', 'cover-contents-page', 'cover-decision', 'cover-title-block', 'cover-presenter-panel', 'cover-margin-notes', 'cover-purpose-ask-footer', 'cover-description-column', 'cover-description-headline', 'cover-fact-ledger', 'cover-description-card', 'cover-ask-sticker', 'cover-three-bands', 'cover-section-rows', 'cover-two-anchors', 'cover-framed', 'memo', 'letter', 'brief-sheet'];
+const REVIEWED = { supertitle: 'Close review', title: 'Tallyline close review', tagline: 'The month-end close in four days', description: 'Tallyline matches every payment on the day it arrives, so the month-end close starts with a clean ledger.',
+  purpose: 'Decide whether to roll out to both subsidiaries.', ask: 'Approve the rollout', decision: 'Approve the rollout to both subsidiaries', 'decision-label': 'Decision asked today', meta: '30 minutes', masthead: 'Tallyline',
+  greeting: 'Before we meet,', name: 'The finance systems team', presenter: 'R. Vance', 'presenter-label': 'Presenter', 'avatar-label': 'RV', caption: 'For the finance leads',
+  'contents-label': 'Contents', 'about-label': 'About', 'purpose-label': 'Purpose', 'ask-label': 'Asking for', 'title-label': 'Subject' };
+const FACTS = [['Purpose', 'Decide on the rollout'], ['Decision asked', 'Approve the rollout'], ['Length', '30 min'], ['Presenter', 'R. Vance'], ['Audience', 'Finance leads'], ['Sheet', '1 of 11']];
+const NOTES = [['Purpose', 'Decide on the rollout.'], ['Decision asked', 'Approve both subsidiaries.'], ['Length', '30 minutes, five sections'], ['Presenter', 'R. Vance']];
+const FIELDS = [['To', 'Finance leads'], ['From', 'The finance systems team'], ['Re', 'Tallyline close review'], ['Purpose', 'Decide on the rollout']];
+const PAIRED = { fact: FACTS, note: NOTES, field: FIELDS };
+const PAGES = [2, 4, 7, 9, 11];
 const EVENTS = ['Code freeze', 'Beta out', 'Review passed', 'In the store'];
 const DATES = ['Mar', 'May', 'Jun', 'Jul'];
 const KPIS = {   // per layout, so the two grids speak for two companies
@@ -147,6 +163,11 @@ const fill = (name) => {
     let m;
     if ((m = /^n(\d)$/.exec(slot))) return { slot, text: '0' + m[1] };
     if ((m = /^item(\d)$/.exec(slot))) return { slot, text: ITEMS[m[1] - 1] };
+    if ((m = /^section(\d)$/.exec(slot))) return { slot, text: ITEMS[m[1] - 1] };
+    if ((m = /^time(\d)$/.exec(slot))) return { slot, text: `${MINUTES[m[1] - 1]} min` };
+    if ((m = /^page(\d)$/.exec(slot))) return { slot, text: sl.w < 60 ? String(PAGES[m[1] - 1]) : `Slide ${PAGES[m[1] - 1]}` };
+    if ((m = /^(fact|note|field)(\d)(-label)?$/.exec(slot))) return { slot, text: PAIRED[m[1]][m[2] - 1][m[3] ? 0 : 1] };
+    if (REVIEWED[slot] && TEXT[`${name}.${slot}`] == null && PANEL_FOOT.includes(name)) return { slot, text: REVIEWED[slot] };
     if ((m = /^step(\d)$/.exec(slot))) return { slot, text: STEPS[m[1] - 1] };
     if ((m = /^t(\d)$/.exec(slot))) return { slot, text: DATES[m[1] - 1] };
     if ((m = /^e(\d)$/.exec(slot))) return { slot, text: EVENTS[m[1] - 1] };
@@ -227,7 +248,8 @@ const marked = t => Object.fromEntries(t.media.map((_, i) => ['m' + (i + 1), MAR
 const tslide = (t) => ({ name: t.id, layout: t.layout || undefined, hide: FULL_BLEED.includes(t.id) ? ['foot'] : undefined, textOnly: t.textOnly,
   ...(MARKS[t.id] ? { template: t.id, layout: undefined, fill: marked(t) } : {}),
   els: [...(MARKS[t.id] ? [] : scale(bind(t), 1)), ...(FULL_BLEED.includes(t.id) ? [] : [foot('template', t.id, t)])] });
-const lslide = (n) => ({ name: `layout-${n}`, layout: n, textOnly: WORDS.includes(n) || undefined, hide: FULL_BLEED.includes(n) ? ['foot'] : undefined, els: [...fill(n), ...(FULL_BLEED.includes(n) ? [] : [foot('layout', n)])] });
+const footless = (n) => FULL_BLEED.includes(n) || PANEL_FOOT.includes(n);
+const lslide = (n) => ({ name: `layout-${n}`, layout: n, textOnly: WORDS.includes(n) || undefined, hide: footless(n) ? ['foot'] : undefined, els: [...fill(n), ...(footless(n) ? [] : [foot('layout', n)])] });
 const index = [];
 const slides = [];
 for (const [i, k] of KINDS.entries()) {

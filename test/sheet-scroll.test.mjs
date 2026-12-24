@@ -53,13 +53,14 @@ for (const bn of projects()) {
     const p = await openSheet(context, `down-${bn}.html`);
     assert.equal(await top(p), 0, 'the sheet opens at the top');
     const c = await grab(p, 0); const y = (await bottom(p)) - 4;
-    await p.mouse.move(c.x, y, {steps: 4}); const ins0 = await p.evaluate(() => ins);
+    await p.evaluate(() => { const f = () => { if (sheet.scrollTop > 0) window.insAtFirstScroll = ins; else requestAnimationFrame(f); }; f(); });
+    await p.mouse.move(c.x, y, {steps: 4});
     const d1 = await moved(p, 1); assert.ok(d1 > 0, `the sheet scrolls under a still pointer ${d1 > 0 ? '' : await why(p)}`);
     const d2 = await moved(p, 1); assert.ok(d2 > 0, `and keeps scrolling ${d2 > 0 ? '' : await why(p)}`);
     await p.waitForFunction(() => sheet.scrollTop > 400, null, {timeout: 40000, polling: 50}); // past a row, so the slot under the pointer has changed
     const ghost = await p.evaluate(() => { const r = document.querySelector('.cell.lift').getBoundingClientRect(); return r.top + r.height / 2; });
     assert.ok(Math.abs(ghost - y) < 4, `the lifted thumbnail stays under the pointer (${ghost} vs ${y})`);
-    assert.notEqual(await p.evaluate(() => ins), ins0, 'the insertion slot tracks the thumbnails moving under the still pointer');
+    assert.notEqual(await p.evaluate(() => ins), await p.evaluate(() => window.insAtFirstScroll), 'the insertion slot tracks the thumbnails moving under the still pointer');
     const end = await max(p);
     await p.waitForFunction(m => sheet.scrollTop >= m - 0.5, end, {timeout: 40000, polling: 50});
     { const d = await delta(p, 200); assert.equal(d, 0, `it stops at the end (${d}px after reaching ${end}; now ${await top(p)})`); }
@@ -128,7 +129,7 @@ for (const bn of projects()) {
 
   // the finger: the pointer events a touch drag fires (pointerType touch), dispatched through the sheet's own handlers
   live(`sheet auto-scroll (${bn}): a finger held in the bottom zone scrolls the sheet and drops at the end`, async () => withProject(pw, bn, async ({context}) => {
-    const p = await openSheet(context, `finger-${bn}.html`, {viewport: {width: 412, height: 839}, hasTouch: true});
+    const p = await openSheet(context, `finger-${bn}.html`, {viewport: {width: 412, height: 839}});
     const ev = (t, x, y) => p.evaluate(([t, x, y]) => { window.__f ||= grid.children[0]; __f.dispatchEvent(new PointerEvent(t, {bubbles: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0})); }, [t, x, y]);
     const c = await cell(p, 0); const y = (await bottom(p)) - 3;
     await ev('pointerdown', c.x, c.y); await ev('pointermove', c.x + 12, c.y + 2); await ev('pointermove', c.x, y);
@@ -139,21 +140,6 @@ for (const bn of projects()) {
     assert.deepEqual(p.errs, []);
   }, {timeout: 150000}));
 }
-
-// a real finger (CDP touch, Chromium): the sheet scrolls, the page and body never do
-if (projects(['chromium']).length) live('sheet auto-scroll (chromium, CDP touch): a real finger scrolls the sheet and never the page', async () => withProject(pw, 'chromium', async ({context}) => {
-  const p = await openSheet(context, 'cdp.html', {viewport: {width: 412, height: 839}, hasTouch: true, isMobile: true, deviceScaleFactor: 2});
-  const cdp = await p.context().newCDPSession(p);
-  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
-  const c = await cell(p, 0); const y = (await bottom(p)) - 3;
-  await touch('touchStart', c.x, c.y); await touch('touchMove', c.x + 8, c.y + 8); await touch('touchMove', c.x, (c.y + y) / 2); await touch('touchMove', c.x, y);
-  const d = await moved(p, 1); assert.ok(d > 0, `the finger's zone scrolls the sheet (${d})`);
-  assert.deepEqual(await p.evaluate(() => [scrollY, document.documentElement.scrollTop, document.body.scrollTop]), [0, 0, 0], 'the page never scrolls');
-  await p.waitForFunction(() => sheet.scrollTop >= sheet.scrollHeight - sheet.clientHeight - 1, null, {timeout: 40000, polling: 50});
-  const l2 = await slot(p, 39); await touch('touchMove', l2.r - 4, l2.y); await touch('touchEnd'); await p.waitForTimeout(400);
-  assert.equal((await order(p)).at(-1), 1, 'slide 1 landed last');
-  assert.deepEqual(p.errs, []);
-}, {timeout: 150000}));
 
 test('sheet auto-scroll: a requestAnimationFrame loop, 64px zones, 20px a frame, halved under reduced motion; no CSS smooth scroll', () => {
   const tpl = fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8');

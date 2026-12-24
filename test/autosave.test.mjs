@@ -34,11 +34,11 @@ const until = (p, fn, ms = 2000) => p.waitForFunction(fn, null, {timeout: ms});
 test('0.9.0: no version history in the file — no VERSIONS marker, no history control; the save button is its own HUD button', () => {
   assert.ok(!tpl.includes('/*VERSIONS*/'), 'the VERSIONS marker is gone');
   assert.ok(!/id="vers"|#versmenu|versRender|function pin\(|function restore\(/.test(tpl), 'no history popover, pin or restore');
-  assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok" data-tip="[^"]+" aria-label="[^"]+"><svg [^]*?<\/svg><span id="savebad" role="status" hidden><\/span><\/button>/, 'save is a HUD button wearing the save glyph and its state badge');
+  assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok" data-tip="[^"]+" aria-label="[^"]+"><svg [^]*?<\/svg>[^]*?<span id="savebad" role="status" hidden><\/span><\/button>/, 'save is a HUD button wearing the save glyph and its state badge');
   assert.ok(tpl.indexOf('id="autosave"') < tpl.indexOf('id="addbtn"') && tpl.indexOf('class="spacer"') < tpl.indexOf('id="autosave"'), 'save state leads the right-hand cluster');
   assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'a tap on the dot is the ⌘S door (a phone has no ⌘)');
   assert.doesNotMatch(tpl, /pin\('⌘S'\)/, '⌘S pins nothing');
-  assert.ok(tpl.includes('then every edit writes itself'), 'the ⓘ popover says the file writes itself');
+  assert.ok(fs.readFileSync(new URL('../docs/editor.md', import.meta.url), 'utf8').includes('**The deck file writes itself:**'), 'docs/editor.md says the file writes itself');
 });
 
 test('write-back is continuous: every save schedules a trailing debounced write (WB=800); ⌘S, a hidden tab and pagehide flush it now', () => {
@@ -57,7 +57,7 @@ test('storage is a tier chain — localStorage → IndexedDB → memory — and 
   assert.match(tpl, /let TIER=LS\?'local':'mem';/); assert.match(tpl, /indexedDB\.open\('decklet',2\)/, 'one db, bumped to v2 for the kv store');
   assert.match(tpl, /for\(const s of \['h','kv'\]\)if\(!r\.result\.objectStoreNames\.contains\(s\)\)r\.result\.createObjectStore\(s\)/, 'the handle store and the kv store');
   assert.match(tpl, /async function idbLoad\(\)/); assert.match(tpl, /if\(LS\)settle\(\);else\{autosave\('busy','Loading…'\);idbLoad\(\)\.then\(settle\)\}/, 'the deck draws from DECK first, the IndexedDB copy lands after');
-  assert.match(tpl, /new BroadcastChannel\(NS\)/); assert.match(tpl, /addEventListener\('storage',e=>\{if\(e\.key===KEY\)receive/);
+  assert.match(tpl, /new BroadcastChannel\(NS\)/); assert.match(tpl, /addEventListener\('storage',e=>\{if\(e\.key===KEY\)\{receive/);
   const recv = tpl.slice(tpl.indexOf('function receive(m){'), tpl.indexOf('const slide=()=>'));
   assert.ok(!/store\.set\(|LS\.setItem|localStorage\.setItem|tell\(/.test(recv), 'receive() writes nothing and tells no one: ' + recv);
   assert.match(recv, /commitEdit\(\)/, 'an edit in flight is committed on top of what was heard');
@@ -83,7 +83,7 @@ const fsaInit = () => { // File System Access, mocked: a granted handle whose wr
   window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'wb.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}),
     createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})};
-  window.showOpenFilePicker = async () => [h];
+  window.showSaveFilePicker = async () => h;
 };
 live('continuous write-back: the dot links the file once; a burst of edits is ONE write ~800 ms later, no ⌘S; a hidden tab writes at once', async () => {
   const b = await pw.chromium.launch(); const f = write('wb.html', create(model()).html);
@@ -131,7 +131,7 @@ for (const bn of projects()) live(`storage tier 3 (${bn}): nothing persists (Saf
   const p = watch(await ctx.newPage()); await p.goto(pathToFileURL(f).href);
   assert.equal(await settled(p), 'tab', 'amber "Not saving": nothing persists beyond this tab');
   assert.deepEqual(await p.evaluate(() => [TIER, route(), document.body.classList.contains('nostore'), $('savebad').hidden]), ['mem', 'tab', true, true], 'the pill says it in words; no badge');
-  assert.match(await p.getAttribute('#autosave', 'aria-label'), /^This browser cannot save here\. Edits survive reload in this tab only\. Host it: node bin\/serve\.mjs mem-[a-z]+\.html$/, 'the full sentence names the cause and the way out');
+  assert.match(await p.getAttribute('#autosave', 'aria-label'), /^This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\. Host it: node bin\/serve\.mjs mem-[a-z]+\.html$/, 'the full sentence names the cause and the way out');
   await p.evaluate(() => { snap(); slide().els[1].x = 7; save(); nav(1); nav(-1); });
   assert.equal(await p.evaluate(() => slide().els[1].x), 7, 'edits still hold in memory for the session');
   assert.deepEqual(p.errs, []);
@@ -159,6 +159,27 @@ for (const bn of projects()) live(`two windows (${bn}): an edit in one shows in 
   await until(A, () => deck.slides[0].els[0].text === 'typed in B');
   assert.deepEqual(await A.evaluate(() => [slide().els[1].x, slide().els[1].y, log.length]), [123, 250, 3], 'A converged; three entries, every one of them once');
   assert.deepEqual(await B.evaluate(() => [log.length, canvas.querySelector('.el[contenteditable="true"]')]), [3, null], 'B: same log, the edit committed');
+  await until(A, () => JSON.parse(localStorage.getItem(KEY)).slides[0].els[0].text === 'typed in B');
   assert.deepEqual(JSON.parse(await A.evaluate(() => localStorage.getItem(KEY))).slides[0].els.map(e => [e.text, e.x, e.y]).slice(0, 2), [['typed in B', 60, 80], ['body one', 123, 250]], 'the store has both windows\' edits');
+  assert.deepEqual([...A.errs, ...B.errs], []);
+}));
+for (const bn of projects()) live(`two windows (${bn}): an older save landing after an edit on top of it never replaces that edit in the store`, async () => withProject(pw, bn, async ({context}) => {
+  const url = `http://127.0.0.1:${server.address().port}/late-${bn}.html`; const ctx = await context();
+  const A = watch(await ctx.newPage()); await A.goto(url); await A.evaluate(() => localStorage.clear()); await A.reload(); await settled(A);
+  const B = watch(await ctx.newPage()); await B.goto(url); await settled(B);
+  await B.evaluate(() => { sel.clear(); sel.add(0); render(); edit(0); }); await B.keyboard.type('typed in B');
+  await A.evaluate(() => { snap(); slide().els[1].y = 250; save(); window.__older = [localStorage.getItem(KEY), localStorage.getItem(LKEY)]; });
+  await until(B, () => deck.slides[0].els[1].y === 250);
+  await until(A, () => deck.slides[0].els[0].text === 'typed in B');
+  await until(A, () => JSON.parse(localStorage.getItem(KEY)).slides[0].els[0].text === 'typed in B');
+  const count = p => p.evaluate(() => { window.__sets = 0; const o = Storage.prototype.setItem; Storage.prototype.setItem = function (...a) { if (this === localStorage) window.__sets++; return o.apply(this, a); }; });
+  await count(B);
+  await A.evaluate(() => { localStorage.setItem(KEY, window.__older[0]); localStorage.setItem(LKEY, window.__older[1]); });
+  await until(A, () => JSON.parse(localStorage.getItem(KEY)).slides[0].els[0].text === 'typed in B');
+  await until(A, () => JSON.parse(localStorage.getItem(LKEY)).length === 2);
+  assert.deepEqual(JSON.parse(await A.evaluate(() => localStorage.getItem(KEY))).slides[0].els.map(e => [e.text, e.y]).slice(0, 2), [['typed in B', 80], ['body one', 250]], 'the store has both windows\' edits again');
+  assert.equal(await B.evaluate(() => window.__sets), 2, 'B wrote the model and the log once each');
+  await A.reload(); await settled(A);
+  assert.equal(await A.evaluate(() => slide().els[0].text), 'typed in B', 'a reload keeps the words');
   assert.deepEqual([...A.errs, ...B.errs], []);
 }));

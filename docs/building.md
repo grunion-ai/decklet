@@ -5,6 +5,8 @@ must-include, put a five-year series in a bullet list, or print a number the bri
 that closes that gap: a coverage manifest written before the model, then a mandatory second pass over the rendered
 PNGs. Step 5 of [SKILL.md](../SKILL.md) is where it hangs.
 
+A model `bin/new.mjs` writes starts with `"$schema"` pointing at `schemas/model.schema.json`, so an editor completes props and flags a bad enum (an unknown template, anim or format) while you type. The schema holds structure and enums only; `validate` still owns fit, air, density and coverage. `style.json` has `schemas/style.schema.json`. Both are written from the engine's own constants by `node schemas/build.mjs`, and test/schema.test.mjs fails when they drift.
+
 ## Why the loop exists
 
 Thirty decks — five briefs, seven setups — were built blind and scored against a hand-built reference deck for the
@@ -58,7 +60,8 @@ Zero errors and zero warnings, against the same `--style` you will pass to `crea
 Run it once and **read the spell flags it prints**. Under the flag line `create` prints the line to paste —
 `spell: {"ignore": ["tallyline", "qoq"]}`, the same words lowercased as `spell.ignore` matches them. Paste it into the
 model, drop back anything that is a real typo, and rebuild — a red underline under a customer's name is the first thing
-a human sees.
+a human sees. A company listed in `entities` is a known word already, aliases and possessive included, so it never
+appears in that line. A word in `spell.ignore` covers its possessive too.
 
 ## 5. `verify --strict`
 
@@ -81,10 +84,13 @@ the JSON.
 it). No invented specifics: no "fourth straight quarter", no "GAAP basis", no figure the brief does not give. Edges in
 a figure point the way the brief says, with the brief's labels. Every must-include is present.
 
+*Design* — every `look` line `verify` printed is fixed, and each slide keeps the fifteen rules of
+[design.md](design.md), the ones no line can measure included.
+
 *Chrome and copy* —
 
-- No slide at reading density leaves its **lower 40% empty**. Deepen the tiles, bind the note or source slot, or move
-  content down.
+- No slide at reading density leaves its **lower 40% empty**. Make the drawing bigger until 30 to 50 px are left above
+  the footer; never add words to fill the space.
 - No slide at speaker density carries a paragraph.
 - Cover, footer and supertitle do not say the same thing three times.
 - **No orphaned last word.** A label ending on a lone "it." or "overnight." gets rewritten to fit its line; a title

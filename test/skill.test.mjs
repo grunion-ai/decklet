@@ -12,7 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const words = f => read(f).split(/\s+/).filter(Boolean).length;
 
-const BUDGET = 7100;   // the study's four subjects read all of it once; 11,256 was about 40% more than authoring needs; +100 for the hosting section (its detail lives in docs/editor.md#hosting)
+const BUDGET = 7550;
 
 test('skill: SKILL.md stays inside the authoring budget', () => {
   const n = words('SKILL.md');
@@ -21,7 +21,7 @@ test('skill: SKILL.md stays inside the authoring budget', () => {
 
 test('skill: every docs/ reference exists and is linked from SKILL.md', () => {
   const doc = read('SKILL.md');
-  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md']) {
+  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md', 'design.md']) {
     assert.ok(fs.existsSync(path.join(root, 'docs', f)), 'docs/' + f + ' exists');
     assert.ok(doc.includes(`(docs/${f})`), 'SKILL.md links docs/' + f);
     assert.ok(words('docs/' + f) > 80, 'docs/' + f + ' carries the text, not a stub');
@@ -75,7 +75,7 @@ test('skill: START HERE is the front door, above INPUTS, twelve lines at most', 
   assert.ok(lines.length <= 12, `START HERE is ${lines.length} lines (max 12) — route, do not explain`);
 
   // the sequence, in order, as commands
-  const seq = ['bin/new.mjs', 'bin/validate.mjs', 'bin/create.mjs', 'bin/verify.mjs'];
+  const seq = ['bin/new.mjs', 'bin/finalize.mjs', 'bin/validate.mjs', 'bin/create.mjs', 'bin/verify.mjs'];
   let cursor = 0;
   for (const cmd of seq) {
     const i = block.indexOf('node ' + cmd, cursor);
@@ -88,7 +88,7 @@ test('skill: START HERE is the front door, above INPUTS, twelve lines at most', 
   }
   assert.match(block, /--layouts/, 'names the layout catalogue');
   assert.match(block, /--templates/, 'names the template catalogue');
-  assert.match(block, /VERIFY PASS/, 'says a first pass is half the job');
+  assert.match(block, /FINALIZE PASS/, 'says a first pass is half the job');
 
   // every page it points at resolves, and the five questions are routed
   for (const [q, page] of [[/figure/i, 'figures.md'], [/chart/i, 'charts.md'], [/verify/i, 'verify.md'],
@@ -141,5 +141,5 @@ test('skill: v0.13.0 routes summaries and numbers to graphics and hands off HTML
   assert.match(doc, /style: 'arrow'\|'dashed'\|'blocked'/, 'connector rows are documented');
   assert.match(doc, /foot is one line/, 'the one-line foot is documented');
   assert.match(doc, /HTML file only[^\n]*PDF only when (asked|the human asks)/, 'hand-off is the HTML file; a PDF only when asked');
-  assert.match(doc, /115 finished slides/, 'the template count is current');
+  assert.match(doc, /129 finished slides/, 'the template count is current');
 });

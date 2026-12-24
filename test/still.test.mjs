@@ -114,6 +114,17 @@ for (const engine of projects(['chromium', 'webkit'])) live(`${engine}: with scr
   assert.ok(ink > .005, 'the preview is not blank: ' + ink);
 }));
 
+for (const engine of projects(['chromium', 'webkit', 'firefox'])) live(`${engine}: with script blocked by the viewer, the copy's markup never shows as text`, async () => withProject(pw, engine, async ({context}) => {
+  const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline' data:; img-src data:; font-src data:">`;
+  const ctx = await context({viewport: {width: 800, height: 600}}); const p = await ctx.newPage();
+  await p.goto('data:text/html;charset=utf-8,' + encodeURIComponent('<!doctype html>' + csp + create(model()).html));
+  assert.equal(await p.locator('#canvas .el').count(), 0, 'the deck script did not run');
+  assert.ok((await p.locator('#canvas noscript').textContent()).includes('class="still"'), 'the parser kept the copy as text');
+  const seen = await p.locator('body').innerText();
+  assert.ok(!seen.includes('class=') && !seen.includes('<div'), 'no markup is on screen: ' + seen.slice(0, 200));
+  assert.deepEqual(await p.locator('#canvas noscript').evaluate(n => n.getClientRects().length), 0, 'the copy takes no box');
+}));
+
 for (const engine of projects(['chromium', 'webkit'])) live(`${engine}: with script on, #canvas holds only live rows, the copy never painted, and the slide matches a build without the copy`, async () => withProject(pw, engine, async ({context}) => {
   const html = create(model()).html, f = write(`on-${engine}.html`, html);
   const bare = write(`bare-${engine}.html`, html.replace(/<div id="canvas"><noscript>[\s\S]*?<\/noscript><\/div>/, '<div id="canvas"></div>'));
@@ -136,7 +147,7 @@ live('write-back: an edit to slide 1 saved through the file handle carries the n
   const f = write('wb.html', create(model()).html);
   const ctx = await context(); await ctx.addInitScript(() => { window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'wb.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
     getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}),
-    createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})}; window.showOpenFilePicker = async () => [h]; });
+    createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})}; window.showSaveFilePicker = async () => h; });
   const p = await ctx.newPage(); await p.goto(pathToFileURL(f).href); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => document.getElementById('autosave').dataset.state !== 'busy');
   await p.click('#autosave'); await p.waitForFunction(() => window.__writes.length === 1);
