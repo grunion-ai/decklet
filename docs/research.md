@@ -20,7 +20,7 @@ Keep one file beside the model, `research.md`, with a row for every figure the d
 | Area 51 | a customer | name | | |
 
 - **One row per figure, on one line.** The check reads line by line.
-- **Where** is the link, and **Retrieved** is the day you read it, as `YYYY-MM-DD`. Three words stand in for the link, each in a cell of its own: `brief` for a number the person gave you, `derived` for one you worked out, with the arithmetic beside it, and `name` for a number inside a name.
+- **Where** is the link, and **Retrieved** is the day you read it, as `YYYY-MM-DD`. Three words stand in for the link, each in a cell of its own: `brief` for a number the person gave you, in the request or in a file they sent, `derived` for one you worked out, with the arithmetic beside it, and `name` for a number inside a name.
 - **Any spelling matches.** `$1.2M`, `1.2 million` and `1,200,000` are one figure. `$10-15M` is two, `$10M` and `$15M`. `40%` and `40` are two. A minus sign does not count, so `-3.2%` finds `3.2%`.
 - **A rounded number is its own figure.** If the source says 61.8% and the slide says 62%, write both in the row.
 

@@ -42,7 +42,7 @@ All commands run from the repo root with plain Node ≥ 22. Installed as a Claud
 
 ### 1. Content — anything
 Outline, markdown, meeting notes, a transcript, a spreadsheet, a brief; finished HTML pages: [docs/import-html.md](docs/import-html.md). You distil it; nothing is pasted verbatim. One idea per slide. Numbers become marks drawn to scale, lists become rows on hairlines, sequences become steps joined by arrows, comparisons become the same rows in two columns.
-**Keep `research.md` beside the model:** a row per figure with its document, link and retrieval date. Name it in the model as `research`, and `validate` warns on every figure a slide shows that it does not list ([docs/research.md](docs/research.md)). A source line names the document, never a category.
+**Keep `research.md` beside the model:** a row per figure with its document, link and retrieval date. A number the person gave you says `brief` where the link goes, one you worked out `derived`. Name the file in the model as `research`, and `validate` warns on every figure a slide shows that it does not list ([docs/research.md](docs/research.md)). A source line names the document, never a category.
 
 ### 2. Format — one of
 | format | canvas (model px) | print page | status |

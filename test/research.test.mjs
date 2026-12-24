@@ -63,7 +63,7 @@ test('research: a row needs a link and a date outside the link, or the cell brie
   const told = rest => report([{text: 'Fuel rose 41%'}], row('41%', rest));
   for (const rest of ['fuel | Weekly prices | https://example.com/a | 2026-12-20', 'fuel | Client | brief | ', '0.2 + 0.21 | derived | | ', 'fuel | Weekly prices, https://example.com/a, 2026-12-20']) assert.deepEqual(told(rest), CLEAN, rest);
   for (const rest of ['fuel | Weekly prices | https://example.com/a | ', 'fuel | Weekly prices | | 2026-12-20', 'fuel | Pew issue brief | | ', 'fuel | Weekly prices | https://example.com/2026-12-20/a | ', 'fuel | derived demand study | | '])
-    assert.deepEqual(told(rest), {...CLEAN, incomplete: ['slides[0]: 41% has no link and retrieval date in research.md (line 1)']}, rest);
+    assert.deepEqual(told(rest), {...CLEAN, incomplete: ['slides[0]: 41% has no link and retrieval date in research.md (line 1): add them, or put brief (the person gave it) or derived (you worked it out) in a cell of its own']}, rest);
 });
 
 test('research: a chart is read by its values, compare series, labels and annotations, and a falling value matches its row (#151)', () => {
