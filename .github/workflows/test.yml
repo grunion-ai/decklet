@@ -20,7 +20,7 @@ jobs:
       - timeout-minutes: 10
         run: |
           npm i -D playwright
-          for limit in 3 240 240; do
+          for limit in 240 240; do
             if timeout -k 5 $limit npx playwright install --with-deps chromium webkit firefox; then exit 0; fi
             sudo pkill -9 apt-get || true
             sudo pkill -9 dpkg || true
