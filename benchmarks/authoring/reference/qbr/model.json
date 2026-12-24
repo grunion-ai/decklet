@@ -1,0 +1,224 @@
+{
+ "title": "Support, third quarter",
+ "format": "slides",
+ "density": "reading",
+ "slides": [
+  {
+   "name": "cover",
+   "layout": "cover",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Quarterly business review"
+    },
+    {
+     "slot": "title",
+     "text": "Support answered faster in Q3."
+    },
+    {
+     "slot": "body",
+     "text": "More tickets, shorter waits and a smaller backlog with the same 22 agents."
+    },
+    {
+     "slot": "caption",
+     "text": "Third quarter against second quarter"
+    }
+   ]
+  },
+  {
+   "name": "tickets",
+   "layout": "chart",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Volume"
+    },
+    {
+     "slot": "title",
+     "text": "Tickets rose by 1,500 in the quarter."
+    },
+    {
+     "slot": "chart",
+     "chart": {
+      "mark": "hbar",
+      "data": [
+       {
+        "label": "Q2",
+        "value": 16900,
+        "text": "16,900"
+       },
+       {
+        "label": "Q3",
+        "value": 18400,
+        "text": "18,400"
+       }
+      ]
+     }
+    },
+    {
+     "slot": "takeaway",
+     "text": "The team took 18,400 tickets, up from 16,900. Headcount stayed at 22 agents, so each agent closed more of them."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  },
+  {
+   "name": "response",
+   "layout": "chart",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Speed"
+    },
+    {
+     "slot": "title",
+     "text": "The median first response fell by 55 minutes."
+    },
+    {
+     "slot": "chart",
+     "chart": {
+      "mark": "bar",
+      "data": [
+       {
+        "label": "Q2",
+        "value": 185,
+        "text": "3h05m"
+       },
+       {
+        "label": "Q3",
+        "value": 130,
+        "text": "2h10m"
+       }
+      ]
+     }
+    },
+    {
+     "slot": "takeaway",
+     "text": "A customer waited 2h10m for a first answer, down from 3h05m. Customer satisfaction rose from 88% to 91% over the same months."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  },
+  {
+   "name": "backlog",
+   "layout": "chart",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Backlog"
+    },
+    {
+     "slot": "title",
+     "text": "The backlog closed the quarter at 640."
+    },
+    {
+     "slot": "chart",
+     "chart": {
+      "mark": "bar",
+      "data": [
+       {
+        "label": "Q2",
+        "value": 1120,
+        "text": "1,120"
+       },
+       {
+        "label": "Q3",
+        "value": 640,
+        "text": "640"
+       }
+      ]
+     }
+    },
+    {
+     "slot": "takeaway",
+     "text": "Open tickets at quarter end dropped from 1,120 to 640 while new tickets kept rising."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  },
+  {
+   "name": "self-serve",
+   "layout": "chart",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Self-serve"
+    },
+    {
+     "slot": "title",
+     "text": "The help centre now answers 27% of questions."
+    },
+    {
+     "slot": "chart",
+     "chart": {
+      "mark": "bar",
+      "data": [
+       {
+        "label": "Before the rewrite",
+        "value": 18,
+        "text": "18%"
+       },
+       {
+        "label": "After the rewrite",
+        "value": 27,
+        "text": "27%"
+       }
+      ]
+     }
+    },
+    {
+     "slot": "takeaway",
+     "text": "Self-serve deflection rose from 18% to 27% after the help-centre rewrite, so fewer customers had to write in."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  },
+  {
+   "name": "goals",
+   "layout": "bullets",
+   "textOnly": true,
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Next quarter"
+    },
+    {
+     "slot": "title",
+     "text": "Three goals for Q4."
+    },
+    {
+     "slot": "b1",
+     "text": "Bring the median first response under 2 hours, from 2h10m today."
+    },
+    {
+     "slot": "b2",
+     "text": "Lift customer satisfaction to 92%, one point above Q3."
+    },
+    {
+     "slot": "b3",
+     "text": "Launch chat for enterprise accounts."
+    },
+    {
+     "slot": "note",
+     "text": "All three rest on the same 22 agents and on the help centre taking the simple questions."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  }
+ ]
+}
