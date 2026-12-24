@@ -47,6 +47,7 @@ Every `validate` finding also lands in `diagnostics`, one per line of `errors` a
 | `format/` | 16:9 cuts on another canvas | `format/stretched-layout` |
 | `density/` | density, word budgets, the foot band | `density/budget` |
 | `coverage/` | a slide with words and no graphic, or `textOnly` on a layout made for pictures | `coverage/text-only`, `coverage/text-only-picture` |
+| `source/` | figures and source lines against the model's research file ([research.md](research.md)) | `source/unlisted` |
 | `view/` | the view-only option | `view/only` |
 | `export/` | the PPTX download option | `export/pptx` |
 | `fit/` | text wider than its box, rows off the canvas | `fit/nowrap-width` (evidence `{need, have}`) |

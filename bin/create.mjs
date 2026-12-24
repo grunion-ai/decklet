@@ -43,7 +43,7 @@ function inheritIds(deck, prev) {
 }
 
 export function create(model, {style = null, format, space, title, template, from = null, spell = null, viewOnly = false, pptx = false} = {}) {
-  const {$schema, ...rest} = model, deck = structuredClone(rest);
+  const {$schema, research, ...rest} = model, deck = structuredClone(rest);
   if (viewOnly) deck.viewOnly = true;
   if (pptx) deck.pptx = true;
   const prevHtml = from ? fs.readFileSync(from, 'utf8') : null, prev = prevHtml ? blockOf(prevHtml, 'DECK') : null;

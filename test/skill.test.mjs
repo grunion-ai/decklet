@@ -21,7 +21,7 @@ test('skill: SKILL.md stays inside the authoring budget', () => {
 
 test('skill: every docs/ reference exists and is linked from SKILL.md', () => {
   const doc = read('SKILL.md');
-  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md', 'design.md']) {
+  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md', 'design.md', 'research.md']) {
     assert.ok(fs.existsSync(path.join(root, 'docs', f)), 'docs/' + f + ' exists');
     assert.ok(doc.includes(`(docs/${f})`), 'SKILL.md links docs/' + f);
     assert.ok(words('docs/' + f) > 80, 'docs/' + f + ' carries the text, not a stub');
