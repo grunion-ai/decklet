@@ -300,6 +300,12 @@ test('chart: value labels on a line stay inside the chart and never cover each o
   assert.deepEqual(said(series(24, k => k % 6 === 0 || k === 23)), [], 'labels on the points that matter');
 });
 
+test('chart: a season or a fiscal year on the axis is not a page counter, and a typed counter still is (harness#1137)', () => {
+  const said = text => validateModel({w: 960, h: 540, slides: [{els: [{x: 60, y: 60, w: 200, role: 'Label', text}]}]}).diagnostics.filter(d => d.code === 'contract/hardcoded-counter').length;
+  for (const text of ['2022/23', '2023/24', '24/7', '5/1']) assert.equal(said(text), 0, text);
+  for (const text of ['3 / 9', '1/12', '12/12']) assert.equal(said(text), 1, text);
+});
+
 live('live: chart rows render with parity and zero page errors, and the expanded rows drag like any other row', async () => {
   const m = {w: 960, h: 540, slides: [
     {name: 'bars', layout: 'chart', els: [{slot: 'title', text: 'Renewals by month'}, {slot: 'chart', chart: bars}, {slot: 'takeaway', text: 'Up every month.'}]},
