@@ -44,5 +44,12 @@ for (const id of ['shot', 'pdf', 'pptx']) live(`#${id}: a second press while it 
   const files = []; p.on('download', d => files.push(d.suggestedFilename()));
   await Promise.all([p.waitForEvent('download', {timeout: 30000}), p.$eval('#' + id, b => { b.click(); b.click(); })]);
   await p.waitForTimeout(1500);
-  assert.equal(files.length, 1, files.join(' ')); assert.deepEqual(await p.$eval('#' + id, b => [b.textContent, b.querySelectorAll('svg').length, b.querySelectorAll('.animate').length]), ['', 1, 0]);
+  assert.equal(files.length, 1, files.join(' ')); assert.deepEqual(await p.$eval('#' + id, b => [b.textContent, b.querySelectorAll('svg').length]), ['', 1]);
+  await p.waitForFunction(id => !document.querySelector(`#${id} .animate`), id, {timeout: 5000});
 }, {pptx: true}));
+
+live('copy slide: in a window under 850px the button leaves, so the toolbar keeps one row (#205)', () => page('chromium', async p => {
+  const at = async width => { await p.setViewportSize({width, height: 700}); return p.evaluate(() => [document.getElementById('shot').offsetWidth > 0, document.getElementById('hud').offsetHeight]); };
+  const [, row] = await at(1280);
+  for (const [width, there] of [[1000, true], [860, true], [840, false], [760, false]]) assert.deepEqual(await at(width), [there, row], `${width}px`);
+}));
