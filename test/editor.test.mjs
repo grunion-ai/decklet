@@ -65,6 +65,17 @@ live('the toolbar offers at most eight colours: roles first, then the text colou
   assert.ok(!shown.includes('#00ff02'), 'a run background is not a text colour');
   assert.deepEqual(p.errs, []); } finally { await b.close(); }
 });
+live('the swatches keep their places while you use them, and a master row recoloured on one slide keeps its colour in the row', async () => {
+  const text = (id, color) => ({id, x: 60, y: 100, w: 300, role: 'Body', text: id, color});
+  const m = {...model({slides: [{els: [text('a', '#ff0000'), text('b', '#ff0000'), text('c', '#0000ff'), text('d', '#0000ff'), text('e', undefined), text('f', undefined), {override: 'mark', color: '#00aa55'}]}]}), master: [{id: 'mark', x: 60, y: 500, w: 200, role: 'Label', text: 'Mark'}]};
+  const b = await pw.chromium.launch(); try {
+  const p = await fresh(b, write('swatch-places.html', create(m).html));
+  const row = id => p.evaluate(id => { sel.clear(); sel.add(slide().els.findIndex(e => e.id === id)); render(); return [...document.querySelectorAll('#tb-colors .sw')].map(s => s.dataset.color); }, id);
+  const before = await row('e'), at = before.indexOf('#0000ff'); assert.ok(at >= 0 && before.includes('#ff0000') && before.includes('#00aa55'), before.join(' '));
+  for (const id of ['e', 'f']) { assert.deepEqual(await row(id), before); await p.locator('#tb-colors .sw').nth(at).click(); assert.equal(await p.evaluate(id => slide().els.find(e => e.id === id).color, id), '#0000ff', id); }
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
+  assert.doesNotMatch(fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8'), /\(\?<[!=]/, 'Safari before 16.4 cannot read a lookbehind, and one leaves the whole deck blank');
+});
 live('an inline mark on a multi-line row keeps its line breaks: italic, a colour run, a reload, a deck already carrying html with a newline', async () => {
   // any mark moves a row from text to html, and the newline travels into html as a literal \n. text rows pre-wrap on a \n
   // and html rows did not, so the committed row collapsed onto one line. The fault sits on the shared text → html path.
