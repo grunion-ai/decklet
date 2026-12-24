@@ -67,7 +67,7 @@ Sizes in `roles` are **model pixels** for the chosen canvas: 960-wide ×1, 1600-
 ## PROCESS
 
 ### Step 0 — the words, before any layout
-Write the copy first, in `copy.md` beside the model: one section per slide with its title, words, proof and source. Put it through the prose check in [docs/writing.md](docs/writing.md), or give this step to your host's copy agent. Plan only once it passes.
+Before you fill the model that `bin/new.mjs` wrote, write `copy.md` beside it: one section per slide with its title, words, proof and source. Put it through the prose check in [docs/writing.md](docs/writing.md), or give this step to your host's copy agent. Plan only once it passes.
 
 ### Step 1 — slide plan (write it down before any JSON)
 Read [docs/design.md](docs/design.md) first: fifteen rules for how a deck looks. For each slide: `name · layout or template · supertitle · title · visual · body elements (kind + count)`. **The visual is one non-text thing per slide** (a logo group, an image, a chart, a figure, a proportional mark), and the plan names the graphic per slide. An icon is decoration, not the visual; so are a chip, one bar, a lone logo and a Stat row. `validate` warns on any slide of three or more text rows whose graphic covers under ~8% of the content box, templates and layouts included; a slide that is words on purpose sets `textOnly: true` (covers, sections, statements, quotes, agendas and closers are words by kind). Route an executive summary and market numbers to their graphic templates (TEMPLATE LIBRARY), never to a row of stat tiles.
