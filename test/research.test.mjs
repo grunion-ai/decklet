@@ -61,4 +61,10 @@ test('research: validate and finalize read the file beside the model, a missing 
   const {research, ...without} = deck([{text: 'Fuel rose 41%'}]); assert.deepEqual(validateModel(without).warnings, [], 'no research key, no check');
 });
 
+test('research: SKILL.md asks for the file and links the guide, which names every finding (#151)', () => {
+  const skill = fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8'), guide = fs.readFileSync(path.join(root, 'docs/research.md'), 'utf8');
+  assert.match(skill.slice(skill.indexOf('## INPUTS'), skill.indexOf('## PROCESS')), /research\.md[\s\S]*\(docs\/research\.md\)/);
+  for (const code of ['source/file-missing', 'source/unlisted', 'source/entry-incomplete', 'source/category']) assert.ok(guide.includes(code), code);
+});
+
 test.after(() => fs.rmSync(tmp, {recursive: true, force: true}));
