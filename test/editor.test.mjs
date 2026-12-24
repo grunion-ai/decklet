@@ -65,6 +65,14 @@ live('the toolbar offers at most eight colours: roles first, then the text colou
   assert.ok(!shown.includes('#00ff02'), 'a run background is not a text colour');
   assert.deepEqual(p.errs, []); } finally { await b.close(); }
 });
+live('the swatches ask the browser once per colour, however many rows wear it', async () => {
+  const m = model({slides: Array.from({length: 10}, () => ({els: Array.from({length: 40}, (_, i) => ({x: 60, y: 10 * i, w: 200, role: 'Body', text: 'row', color: ['#ff0000', '#0000ff', '#00aa55'][i % 3]}))}))});
+  const b = await pw.chromium.launch(); try {
+  const p = await fresh(b, write('swatch-speed.html', create(m).html));
+  const asked = await p.evaluate(() => { const real = window.getComputedStyle; let n = 0; window.getComputedStyle = (...a) => { n++; return real(...a); }; const list = deckColors(); window.getComputedStyle = real; return [n, list.length]; });
+  assert.ok(asked[0] <= 20 && asked[1] >= 4, `${asked[0]} questions for ${asked[1]} swatches on 400 rows`);
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
+});
 live('the swatches keep their places while you use them, and a master row recoloured on one slide keeps its colour in the row', async () => {
   const text = (id, color) => ({id, x: 60, y: 100, w: 300, role: 'Body', text: id, color});
   const m = {...model({slides: [{els: [text('a', '#ff0000'), text('b', '#ff0000'), text('c', '#0000ff'), text('d', '#0000ff'), text('e', undefined), text('f', undefined), {override: 'mark', color: '#00aa55'}]}]}), master: [{id: 'mark', x: 60, y: 500, w: 200, role: 'Label', text: 'Mark'}]};

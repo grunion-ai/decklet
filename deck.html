@@ -1288,7 +1288,7 @@ function edit(k){
 const tb=$('tb');
 const SWATCH_MAX=8;
 const deckColors=()=>{
-  const key=c=>{canvas.style.color=c;return getComputedStyle(canvas).color};
+  const seen=new Map(),key=c=>{if(!seen.has(c)){canvas.style.color='';canvas.style.color=c;seen.set(c,getComputedStyle(canvas).color)}return seen.get(c)};
   const roles=Object.values(deck.styles&&deck.styles.roles||{}).map(r=>r.color).filter(Boolean);
   const rows=[...(deck.master||[]),...deck.slides.flatMap(s=>s.els||[])].filter(e=>e.text||e.html||e.override);
   const used=rows.flatMap(e=>[e.color,...[...(e.html||'').matchAll(/(?:^|[^-\w])color:\s*([^;"']+)/g)].map(m=>m[1].trim())]).filter(Boolean);
