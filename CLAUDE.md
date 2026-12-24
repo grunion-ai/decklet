@@ -19,11 +19,11 @@ A slide engine for agents: the deck is a JSON model, the renderer is the editor,
 
 ## Test
 
-- Suite: `npm test` (runs `node --test test/**/*.test.mjs`; live browser tests skip when Playwright is absent)
+- Suite: `npm test` (runs `node --test --test-force-exit test/**/*.test.mjs`; live browser tests skip when Playwright is absent)
 - Live proofs: `npm run test:live`
 - Narrow the browser projects for a local run: `DECKLET_PROJECTS=chromium,firefox`
 - Brand assets: `node --test brand/build-logos.test.mjs`
-- CI gate: `.github/workflows/test.yml`, job `gate`, on every pull request and every push to `main`. It runs `npm i -D playwright && npx playwright install --with-deps chromium webkit firefox`, then `node --test test/**/*.test.mjs`.
+- CI gate: `.github/workflows/test.yml`, job `gate`, on every pull request and every push to `main`. It runs `npm i -D playwright` and `npx playwright install --with-deps chromium webkit firefox` (tried again when a package mirror is slow), then `node --test --test-force-exit test/**/*.test.mjs`.
 - Rules the gate holds (CONTRIBUTING.md):
   - Every behaviour change comes with a test.
   - The eight text roles stay the only type scale.

@@ -15,14 +15,18 @@ test('test.yml: the gate job has a timeout-minutes cap', () => {
   assert.match(jobMatch[1], /^\s*timeout-minutes:\s*\d+/m, 'gate job missing timeout-minutes');
 });
 
-test('test.yml: the playwright install step has a timeout-minutes cap', () => {
-  const lines = yml.split('\n');
-  const idx = lines.findIndex(l => /playwright install/.test(l));
-  assert.ok(idx !== -1, 'playwright install step not found');
-  // the step is a `- run: ...` block; a sibling `timeout-minutes:` line lives
-  // right above or below it, indented at the same level as `run:`.
-  const window = lines.slice(Math.max(0, idx - 2), idx + 2).join('\n');
-  assert.match(window, /timeout-minutes:\s*\d+/, 'playwright install step missing timeout-minutes');
+const steps = yml.split(/^      - /m), install = steps.find(s => /playwright install/.test(s));
+test('test.yml: the playwright install step has a timeout-minutes cap, and a slow mirror gets a second try inside it', () => {
+  assert.ok(install, 'playwright install step not found');
+  assert.match(install, /^timeout-minutes: \d+$/m, 'playwright install step missing timeout-minutes');
+  const tries = install.match(/for limit in ([\d ]+); do/)[1].trim().split(' ').map(Number);
+  assert.ok(tries.length >= 2 && tries.reduce((a, b) => a + b) < 60 * +install.match(/timeout-minutes: (\d+)/)[1], `${tries} seconds fit the step's own cap`);
+  assert.match(install, /exit 1\s*$/, 'an install that never lands fails here, not in the tests');
+});
+
+test('test.yml and npm test end on their own: a failed test that leaves a browser open cannot hold the run', () => {
+  const runs = [...yml.matchAll(/node --test.*/g), ...fs.readFileSync(path.join(root, 'package.json'), 'utf8').matchAll(/node --test[^"]*/g)].map(m => m[0]);
+  assert.equal(runs.length, 3); for (const run of runs) assert.match(run, /--test-force-exit/, run);
 });
 
 test('test.yml: a new push to a pull request cancels the run it replaces, and main runs finish', () => {
