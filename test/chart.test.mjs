@@ -280,6 +280,8 @@ test('chart: a label is as wide as its number, so a chart of any size passes the
     const {warnings, errors} = validateModel({w, h, density: 'reading', slides: [sized(mark, max)]});
     assert.deepEqual([...errors, ...warnings].filter(x => !/^slides\[0\]: text only/.test(x)), [], `${mark} to ${max} at ${w}`);
   }
+  const loss = {...sized('line', 900), els: sized('line', 900).els.map(r => r.chart ? {...r, chart: {mark: 'line', encoding: {min: -2000000, max: 100}, data: r.chart.data.map(d => ({...d, value: -1500, text: '-1.5K'}))}} : r)};
+  assert.deepEqual(validateModel({w: 960, h: 540, density: 'reading', slides: [loss]}).warnings.filter(x => /wider/.test(x)), [], 'the low end of the scale counts too');
   const labels = mark => max => chartRows({...BOX, chart: sized(mark, max).els[1].chart}, roles).filter(r => r.role === 'Label');
   for (const mark of ['bar', 'line', 'hbar']) assert.deepEqual(labels(mark)(900).map(r => r.w), labels(mark)(90).map(r => r.w), mark + ': short numbers keep one geometry');
   const gutter = max => { const rows = chartRows({...BOX, chart: sized('bar', max).els[1].chart}, roles), scale = rows.find(r => r.role === 'Label'); return [scale.x, scale.x + scale.w, rows[0].x]; };
