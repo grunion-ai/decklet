@@ -115,6 +115,17 @@ for (const bn of projects()) {
     assert.deepEqual(p.errs, []);
   }, {timeout: 150000}));
 
+  live(`sheet auto-scroll (${bn}): Escape leaves the sheet where it is, five times over, while the thumbnails slide back (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+    const p = await openSheet(context, `back-${bn}.html`), y = (await bottom(p)) - 2;
+    for (let n = 1; n <= 5; n++) {
+      await p.evaluate(() => { sheet.scrollTop = 0; }); const c = await grab(p, 0); await p.mouse.move(c.x, y, {steps: 2});
+      await p.waitForFunction(() => sheet.scrollTop > 400, null, {timeout: 20000, polling: 20});
+      await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.cell.lift')); const at = await top(p);
+      await p.waitForTimeout(300); assert.equal(await top(p), at, `time ${n}`); await p.mouse.up();
+    }
+    assert.deepEqual(p.errs, []);
+  }, {timeout: 150000}));
+
   live(`sheet auto-scroll (${bn}): a wheel scroll mid-drag moves the drop target under a still pointer`, async () => withProject(pw, bn, async ({context}) => {
     const p = await openSheet(context, `wheel-${bn}.html`);
     const c = await grab(p, 0); const mid = await cell(p, 4);
@@ -148,4 +159,5 @@ test('sheet auto-scroll: a requestAnimationFrame loop, 64px zones, 20px a frame,
   assert.match(tpl, /requestAnimationFrame\(asTick\)/);
   assert.match(tpl, /sheet\.addEventListener\('scroll',/, 'a wheel or trackpad scroll re-runs the drop target');
   assert.doesNotMatch(tpl, /scroll-behavior:\s*smooth/);
+  assert.match(tpl, /#sheet\{[^}]*overflow-anchor:none/, 'the browser never moves the sheet by itself: Safari 27.2 followed a thumbnail as it slid back after Escape (harness#1114)');
 });

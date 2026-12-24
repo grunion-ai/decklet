@@ -4,13 +4,18 @@ on:
     branches: [claude/sheet-scroll-flake-1114-a4a6]
 jobs:
   probe:
+    strategy:
+      fail-fast: false
+      matrix: { css: [fixed, before] }
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm i -D playwright && npx playwright install --with-deps webkit
         timeout-minutes: 10
-      - run: node tmp-flake/ramp.mjs 15 webkit
-      - run: for i in 1 2 3 4 5 6; do node tmp-flake/ramp.mjs 25 webkit > out$i.txt 2>&1 & done; wait; cat out*.txt
+      - if: matrix.css == 'before'
+        run: sed -i 's/overflow-anchor:none;//' template.html
+      - run: |
+          for i in $(seq 1 20); do DECKLET_PROJECTS=webkit node --test --test-force-exit test/sheet-scroll.test.mjs > out.txt 2>&1 && echo "run $i pass" || { echo "run $i FAIL"; grep -E "^not ok|!==|time [0-9]" out.txt | head -6; }; done
