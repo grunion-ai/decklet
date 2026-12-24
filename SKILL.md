@@ -25,7 +25,7 @@ You produce a **model** (JSON). The toolchain produces a **deck** (one `.html` f
 `node bin/validate.mjs --layouts` prints every slot box and free band, `--templates` every fill key, `--suggest "<content>"` the five that fit.
 A first `FINALIZE PASS` is half the job — the second pass is [docs/building.md](docs/building.md).
 
-- how a deck should look, read before the plan → [docs/design.md](docs/design.md)
+- before the plan: the words → [docs/writing.md](docs/writing.md); how a deck should look → [docs/design.md](docs/design.md)
 - a figure → [docs/figures.md](docs/figures.md); a chart → [docs/charts.md](docs/charts.md)
 - logos, screenshots, the asset table → [docs/assets.md](docs/assets.md), [docs/logo.md](docs/logo.md)
 - what `verify` measures → [docs/verify.md](docs/verify.md)
@@ -67,10 +67,10 @@ Sizes in `roles` are **model pixels** for the chosen canvas: 960-wide ×1, 1600-
 ## PROCESS
 
 ### Step 0 — the words, before any layout
-Write the copy first, in `copy.md` beside the model: one section per slide with its title, its proof and its source. Put it through the prose check in [docs/writing.md](docs/writing.md), or give this step to your host's copy agent. Plan only once it passes.
+Write the copy first, in `copy.md` beside the model: one section per slide with its title, words, proof and source. Put it through the prose check in [docs/writing.md](docs/writing.md), or give this step to your host's copy agent. Plan only once it passes.
 
 ### Step 1 — slide plan (write it down before any JSON)
-Read [docs/design.md](docs/design.md) first: fifteen rules for how a deck looks. For each slide: `name · layout or template · supertitle · title · visual · body elements (kind + count)`. **The visual is one non-text thing per slide** (a logo group, an image, a chart, a figure, a proportional mark), and the plan names the graphic per slide before any copy. An icon is decoration, not the visual; so are a chip, one bar, a lone logo and a Stat row. `validate` warns on any slide of three or more text rows whose graphic covers under ~8% of the content box, templates and layouts included; a slide that is words on purpose sets `textOnly: true` (covers, sections, statements, quotes, agendas and closers are words by kind). Route an executive summary and market numbers to their graphic templates (TEMPLATE LIBRARY), never to a row of stat tiles.
+Read [docs/design.md](docs/design.md) first: fifteen rules for how a deck looks. For each slide: `name · layout or template · supertitle · title · visual · body elements (kind + count)`. **The visual is one non-text thing per slide** (a logo group, an image, a chart, a figure, a proportional mark), and the plan names the graphic per slide. An icon is decoration, not the visual; so are a chip, one bar, a lone logo and a Stat row. `validate` warns on any slide of three or more text rows whose graphic covers under ~8% of the content box, templates and layouts included; a slide that is words on purpose sets `textOnly: true` (covers, sections, statements, quotes, agendas and closers are words by kind). Route an executive summary and market numbers to their graphic templates (TEMPLATE LIBRARY), never to a row of stat tiles.
 **List every company the deck names** in `deck.entities`, and give every listed company its real logo. Fetch the files with `decklet-assets` before Step 2; when it prints `missed:`, rerun with `--domain` or supply the file, and never ship a monogram for a known company. Cap: ~60 words of `Body` per 16:9 slide, 5 bars per chart, 4 stops per flow. A content-slide title is one line at `H1`; a cover or closing headline uses `Title`, two lines at most.
 
 ### Step 2 — model rows

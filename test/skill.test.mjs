@@ -33,8 +33,10 @@ test('skill: the words come before the plan, with a prose check and a door for a
   assert.ok(doc.indexOf('## INPUTS') < doc.indexOf('### Step 0') && step.length > 0, 'the writing step sits between the research and the plan');
   for (const re of [/copy\.md/, /prose check/, /\(docs\/writing\.md\)/, /copy agent/]) assert.match(step, re);
   const guide = read('docs/writing.md');
-  for (const re of [/## 2\. The prose check/, /Titles are one kind across the deck/, /One claim per slide/, /unit, a period and a source/, /cut words or split the slide/]) assert.match(guide, re);
+  for (const re of [/## 2\. The prose check/, /One claim per slide/, /unit, a period and a source/, /cut words or split the slide/]) assert.match(guide, re);
   assert.match(read('docs/building.md'), /writing\.md/, 'the build loop starts from the words');
+  assert.match(doc.slice(doc.indexOf('## START HERE'), doc.indexOf('\n---\n', doc.indexOf('## START HERE'))), /\(docs\/writing\.md\)/, 'START HERE names the step');
+  assert.doesNotMatch(doc, /before any copy/, 'nothing else asks for the plan before the words');
 });
 
 test('skill: the moved rules are still written down somewhere', () => {

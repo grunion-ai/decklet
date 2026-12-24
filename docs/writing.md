@@ -1,19 +1,19 @@
 # The words, before the layout
 
-Write the copy before you choose a layout. In one cold run the agent wrote all its copy while it filled templates, in about a minute, and the writing was visibly weaker than in runs that had an editing pass. Words written into a box get cut to fit the box. Words written first get cut to fit the reader.
+Write the copy before you choose a layout. In one cold run the agent wrote all its copy while it filled templates, in about a minute, and the writing was visibly weaker than in runs that had an editing pass.
 
 ## 1. Write `copy.md`
 
 Put it beside the model, one section per slide, in order:
 
 ```
-## 3. Freight costs took two points off margin
+## 3. Freight costs took two points off Q3 margin
 Proof: freight cost per unit, Q1 to Q3, as a line chart
-Words: Fuel rose 40% and two carriers left the route. The new contract starts in January.
+Words: Fuel rose 40% between January and September, and two carriers left the route. The new contract starts in January.
 Source: Q3 operations report, page 14
 ```
 
-- The heading is the slide's title. A bottom line, a takeaway or a plain description can each be right; pick the kind that suits this deck and its reader ([design rule 9](design.md#the-words)) and keep to it.
+- The heading is the slide's title. A bottom line, a takeaway or a plain description can each be right; pick what suits this deck and its reader ([design rule 9](design.md#the-words)).
 - `Proof` names the evidence and the graphic that will carry it.
 - `Words` is every sentence the slide will show beside the graphic.
 - `Source` names a document, with a page or a date.
@@ -26,7 +26,6 @@ Go through every line of `copy.md` and rewrite the ones that fail. Then go throu
 
 | Check | Fails | Passes |
 | --- | --- | --- |
-| Titles are one kind across the deck | Margin overview, then Freight costs took two points off margin | Takeaways throughout, or plain descriptions throughout |
 | One claim per slide | Margin fell and hiring is on track | Two slides |
 | Every number has a unit, a period and a source | Revenue up 12 | Revenue rose 12% in Q3 (10-Q, page 4) |
 | Someone does something | Improvements were made to onboarding | Support cut onboarding from nine days to four |

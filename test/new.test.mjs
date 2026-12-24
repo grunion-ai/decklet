@@ -120,7 +120,7 @@ test('new: no starter slide wears textOnly on a layout made for pictures; the be
 });
 
 test('new: MANIFEST.md is the coverage table docs/building.md asks for, with its columns, its two rules and empty rows', () => {
-  const {dir} = run(['--slides', '8', '--density', 'reading']);
+  const {dir, stdout} = run(['--slides', '8', '--density', 'reading']);
   const man = fs.readFileSync(path.join(dir, 'MANIFEST.md'), 'utf8');
   assert.match(man, /^# Coverage manifest/m);
   assert.match(man, /\| Must-include \| Slide \| Shape \| Checked \|/, 'the four columns');
@@ -128,6 +128,8 @@ test('new: MANIFEST.md is the coverage table docs/building.md asks for, with its
   assert.match(man, /Every number in the brief gets a manifest line and a slide/, 'rule two');
   assert.equal((man.match(/^\| *\| *\d+ \|/gm) || []).length, 8, 'one empty row per slide, numbered, ready to fill');
   assert.match(man, /docs\/building\.md/, 'it points back at the loop it belongs to');
+  assert.match(man, /copy\.md[^]*docs\/writing\.md[^]*step 1 of the build loop/, 'the words come before it (#152)');
+  assert.match(stdout, /next: write copy\.md \(docs\/writing\.md\), fill MANIFEST\.md/, 'and the command says so');
 });
 
 test('new: the command is the first thing the build loop tells an author to run', () => {
