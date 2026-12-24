@@ -1840,11 +1840,11 @@ grid.addEventListener('mousedown',hudEd);grid.addEventListener('pointerdown',hud
 // fileHtml(): THIS document with the CURRENT model and log baked into their literals, chrome state stripped — the
 // file an agent reads (bin/edits.mjs, create --from) and the copy that opens anywhere without browser storage.
 function fileHtml(){
-  commitEdit();const d=document.documentElement.cloneNode(true),q=s=>d.querySelector(s);
+  commitEdit();const d=document.documentElement.cloneNode(true),q=s=>d.querySelector(s);q('title').textContent=deckName();
   d.removeAttribute('style');q('body').removeAttribute('style');q('body').className='';d.querySelectorAll('#hud :disabled').forEach(b=>b.disabled=false);['#canvas','#grid','#print','#update'].forEach(s=>q(s).innerHTML='');q('#versionrow').hidden=true;q('#versionrow span').textContent='';
   q('#snap').setAttribute('aria-pressed','false');q('#snap').dataset.tip='Guides + snap · off · G';q('#snap').setAttribute('aria-label',q('#snap').dataset.tip); // guides are browser state: a copy opens with them off
   q('#tb').hidden=q('#sheet').hidden=q('#toast').hidden=q('#nosave').hidden=true;q('#addmenu').classList.remove('open');q('#helpmenu').classList.remove('open');
-  q('#viewer').outerHTML=VIEWER0;q('title').textContent=deckName();
+  q('#viewer').outerHTML=VIEWER0;
   const sc=q('script');sc.textContent=splice(sc.textContent,deck,log);q('#canvas').removeAttribute('style');
   return stillIn('<!DOCTYPE html>\n'+d.outerHTML,deck); // slide 1 as it now stands, for a reader with no script
 }
