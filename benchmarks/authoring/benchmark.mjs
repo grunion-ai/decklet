@@ -10,11 +10,10 @@ import {fileURLToPath} from 'node:url';
 import {finalize} from '../../bin/finalize.mjs';
 import {FORMATS} from '../../bin/validate.mjs';
 import {DENSITY} from '../../lib/layouts.mjs';
-import {templateVals} from '../../lib/templates.mjs';
+import {expandTemplates} from '../../lib/templates.mjs';
 import {isMain} from '../../lib/is-main.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const COUNTS = ['chart', 'logo', 'donut', 'img'];
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const pattern = p => { try { return new RegExp(p, 'i'); } catch { return null; } };
 
@@ -30,37 +29,46 @@ export function check(manifest, dir = here) {
     if (!DENSITY[c.density]) P(`density "${c.density}" is not one of ${Object.keys(DENSITY).join('|')}`);
     if (!(Array.isArray(c.slides) && c.slides.length === 2 && c.slides.every(Number.isInteger) && c.slides[0] >= 1 && c.slides[0] <= c.slides[1])) P('slides must be [min, max]');
     if (!Array.isArray(c.entities)) P('entities must be an array');
-    if (!c.counts || typeof c.counts !== 'object' || Array.isArray(c.counts)) P('counts must be an object');
-    else for (const k of Object.keys(c.counts)) if (!COUNTS.includes(k)) P(`counts.${k} is not one of ${COUNTS.join('|')}`);
-    if (!Array.isArray(c.says) || !(c.says.length || c.entities?.length)) P('says must be a list of patterns, with at least one where no company is required');
-    else for (const p of c.says) if (!pattern(p)) P(`says "${p}" is not a pattern`);
+    if (!Array.isArray(c.says) || !(c.says.length || c.entities?.length)) P('says must be a list of [what, pattern…], with at least one where no company is required');
+    else for (const say of c.says) if (!Array.isArray(say) || say.length < 2) P(`says ${JSON.stringify(say)} must be [what, pattern…]`); else for (const p of say.slice(1)) if (!pattern(p)) P(`says "${p}" is not a pattern`);
+    if (c.draws && !(Array.isArray(c.draws) && c.draws.every(d => Array.isArray(d) && d.length === 2 && d.every(Number.isFinite)))) P('draws must be a list of [from, to] numbers');
+    if (c.logos && !Number.isInteger(c.logos)) P('logos must be a whole number');
     if (c.inputs && !fs.existsSync(path.join(dir, c.inputs))) P(`inputs ${c.inputs} not found`);
   }
   return {problems};
 }
 
 const nodes = v => v && typeof v === 'object' ? [v, ...Object.values(v).flatMap(nodes)] : [];
-const companies = m => new Set((Array.isArray(m.entities) ? m.entities : []).flat().map(e => String(e).toLowerCase()));
-const hasGraph = s => nodes(s?.els).some(r => r.chart || r.bar != null || r.donut != null) || (templateVals(s?.template) || []).some(v => s.fill && v.key in s.fill);
-const count = (m, kind) => {
-  if (kind === 'chart') return m.slides.filter(hasGraph).length;
-  const names = companies(m), named = v => kind === 'logo' && v.img && names.has(String(v.alt ?? '').trim().toLowerCase());
-  return nodes([m.slides, m.master]).filter(v => v[kind] != null && v[kind] !== '' || named(v)).length;
+const numbers = v => typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(numbers) : [];
+const rowsOf = s => Array.isArray(s?.els) ? s.els.filter(r => r && typeof r === 'object') : [];
+const asPrinted = m => { const deck = {w: m.w, h: m.h, slides: structuredClone(m.slides)}; expandTemplates(deck); return deck.slides; };
+const wordsOn = s => rowsOf(s).flatMap(r => [r.text, r.html, r.name, ...(r.chart?.data || []).flatMap(d => [d.label, d.text, d.value, d.compare]), ...(r.chart?.annotations || []).map(a => a.text)]).filter(x => x != null).map(x => String(x).replace(/<[^>]*>/g, '')).join(' ').replace(/\s+/g, ' ');
+const isGraphic = r => !!(r.chart || r.bar != null || r.donut != null || r.img || r.logo || r.svg || r.icon == null && r.h != null && r.bg && r.text == null);
+const UNITS = [1, 1000, 1 / 1000, 60, 1 / 60];
+const drawsPair = (raw, printed, [from, to]) => {
+  const at = (list, n) => list.findIndex(x => Math.abs(x - n) <= 0.01 * n), series = [...rowsOf(raw).filter(r => r.chart).map(r => numbers(r.chart.data)), numbers(raw?.fill)];
+  if (series.some(list => UNITS.some(u => { const a = at(list, from * u); return a >= 0 && at(list.slice(a + 1), to * u) >= 0; }))) return true;
+  const words = wordsOn(printed), says = n => new RegExp(`(?<![\\d.,])${n.toLocaleString('en-US').replace(',', ',?')}(?![\\d]|[.,]\\d)`).test(words);
+  return rowsOf(raw).filter(r => r.bar != null || r.donut != null).length >= 2 && says(from) && says(to);
 };
-const SEEN = /^(?:text|html|label|name|alt|source|t\d+)$/;
-const wordsOf = m => nodes(m.slides).flatMap(v => Object.entries(v).filter(([k, x]) => typeof x === 'string' && (SEEN.test(k) || /^(?:logo|img)$/.test(k) && x[0] === '#') || typeof x === 'number' && (k === 'value' || k === 'compare')).map(([, x]) => String(x).replace(/<[^>]*>/g, ' '))).join('\n');
 
 export function semanticMisses(c, m) {
-  const misses = [], n = m.slides.length, fmt = m.format || 'slides', words = wordsOf(m), listed = companies(m);
+  const misses = [], n = m.slides.length, fmt = m.format || 'slides', printed = asPrinted(m), words = printed.map(wordsOn).join('\n'), seen = JSON.stringify(m.slides).toLowerCase();
+  const listed = new Set((Array.isArray(m.entities) ? m.entities : []).flat().map(e => String(e).toLowerCase()));
   if (fmt !== c.format) misses.push(`format ${fmt}, wanted ${c.format}`);
   if (m.density !== c.density) misses.push(`density ${m.density || 'not set'}, wanted ${c.density}`);
   if (n < c.slides[0] || n > c.slides[1]) misses.push(`slides ${n}, wanted ${c.slides[0]}-${c.slides[1]}`);
   for (const e of c.entities) if (!listed.has(e.toLowerCase())) misses.push(`entities missing ${e}`);
-  const unseen = c.entities.filter(e => listed.has(e.toLowerCase()) && !words.toLowerCase().includes(e.toLowerCase()));
+  const unseen = c.entities.filter(e => listed.has(e.toLowerCase()) && !seen.includes(e.toLowerCase()));
   if (unseen.length) misses.push(`no slide shows ${unseen.join(', ')}`);
   if (/\bReplace(?: with| ·|$)|\bPLACEHOLDER\b/m.test(words)) misses.push('starter text is still in the deck');
-  for (const p of c.says) if (!pattern(p).test(words)) misses.push(`nothing says ${p} from the prompt`);
-  for (const [k, want] of Object.entries(c.counts)) { const got = count(m, k); if (got < want) misses.push(`${k} ${got}, wanted at least ${want}`); }
+  for (const [what, ...ways] of c.says) if (!ways.some(p => pattern(p).test(words))) misses.push(`no slide says ${what}`);
+  if (c.draws && !c.draws.some(pair => m.slides.some((s, k) => drawsPair(s, printed[k], pair)))) misses.push(`no slide draws ${c.draws.map(p => p.join(' to ')).join(' or ')}`);
+  if (c.graphicOnEverySlide) { const bare = printed.flatMap((s, k) => rowsOf(s).some(isGraphic) ? [] : [k + 1]); if (bare.length) misses.push(`no graphic on slide ${bare.join(', ')}`); }
+  if (c.logos) {
+    const files = new Set(nodes([m.slides, m.master]).flatMap(v => v.logo ? [v.logo] : v.img && c.entities.some(e => String(v.alt ?? '').toLowerCase().includes(e.toLowerCase())) ? [v.img] : []));
+    if (files.size < c.logos) misses.push(`${files.size} different logos, wanted ${c.logos}`);
+  }
   return misses;
 }
 

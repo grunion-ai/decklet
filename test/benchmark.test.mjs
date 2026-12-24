@@ -31,9 +31,9 @@ test('benchmark: check fails a case missing its semantic keys, a bad format, or 
   assert.match(p, /x: format "slidez"/);
   assert.match(p, /x: slides must be \[min, max\]/);
   assert.match(p, /x: entities must be an array/);
-  assert.match(p, /x: counts must be an object/);
-  assert.match(p, /x: says must be a list of patterns/);
-  assert.match(check({cases: [{...manifest.cases[0], says: ['(']}]}, B).problems.join(), /says "\(" is not a pattern/);
+  assert.match(p, /x: says must be a list of \[what, pattern…\]/);
+  const odd = more => check({cases: [{...manifest.cases[0], ...more}]}, B).problems.join();
+  assert.match(odd({says: [['a name', '(']]}), /says "\(" is not a pattern/); assert.match(odd({says: ['Tidewater']}), /must be \[what, pattern…\]/); assert.match(odd({draws: [[41]]}), /draws must be a list/); assert.match(odd({logos: 'twelve'}), /logos must be a whole number/);
 });
 
 test('benchmark: semantic checks name what a candidate missed (#208)', () => {
@@ -41,7 +41,7 @@ test('benchmark: semantic checks name what a candidate missed (#208)', () => {
   const m = JSON.parse(fs.readFileSync(path.join(B, 'reference/landscape/model.json'), 'utf8'));
   assert.deepEqual(semanticMisses(land, m), []);
   const short = {...m, format: 'carousel', entities: m.entities.slice(1), slides: [m.slides[0]]};
-  assert.deepEqual(semanticMisses(land, short), ['format carousel, wanted slides', 'slides 1, wanted 2-4', 'entities missing Northwind', `no slide shows ${land.entities.slice(1).join(', ')}`, 'logo 0, wanted at least 12']);
+  assert.deepEqual(semanticMisses(land, short), ['format carousel, wanted slides', 'slides 1, wanted 2-4', 'entities missing Northwind', `no slide shows ${land.entities.slice(1).join(', ')}`, '0 different logos, wanted 12']);
 });
 
 const caseOf = id => manifest.cases.find(c => c.id === id), reference = id => JSON.parse(fs.readFileSync(path.join(B, 'reference', id, 'model.json'), 'utf8'));
@@ -52,30 +52,58 @@ test('benchmark: a logo counts wherever a deck can carry it, a monogram never do
   assert.deepEqual(semanticMisses(land, deck({template: 'x', fill: {logos: marks(m => m)}})), [], 'a logo group');
   assert.deepEqual(semanticMisses(land, deck({els: [{chart: {mark: 'hbar', data: marks((m, label) => ({...m, label, value: 1}))}}]})), [], 'the bars of a chart');
   assert.deepEqual(semanticMisses(land, deck({els: marks((m, name) => ({...m, name}))})), [], 'logo rows');
-  assert.deepEqual(semanticMisses(land, deck({els: marks((m, alt) => ({img: '#v', alt}))})), [], 'pictures named for the company');
-  assert.deepEqual(semanticMisses(land, deck({els: marks((m, text) => ({text})).concat(marks(() => ({img: '#photo', alt: 'a warehouse'})))})), ['logo 0, wanted at least 12'], 'any other picture');
-  assert.deepEqual(semanticMisses(land, deck({els: marks((m, name) => ({logo: '', name}))})), ['logo 0, wanted at least 12'], 'monograms');
-  assert.deepEqual(semanticMisses(land, deck({els: [...marks((m, name) => ({...m, name})).slice(1), {logo: '#v1', name: 'Bluefin'}]})), ['no slide shows Northwind']);
+  assert.deepEqual(semanticMisses(land, deck({els: marks((m, alt) => ({img: m.logo, alt: alt + ' logo'}))})), [], 'pictures named for the company');
+  assert.deepEqual(semanticMisses(land, deck({els: marks((m, text) => ({text})).concat(marks(() => ({img: '#photo', alt: 'a warehouse'})))})), ['0 different logos, wanted 12'], 'any other picture');
+  assert.deepEqual(semanticMisses(land, deck({els: marks((m, name) => ({logo: '', name}))})), ['0 different logos, wanted 12'], 'monograms');
+  assert.deepEqual(semanticMisses(land, deck({els: [...marks((m, name) => ({...m, name})).slice(1), {logo: '#v1', name: 'Bluefin'}]})), ['no slide shows Northwind', '11 different logos, wanted 12']);
 });
 
-test('benchmark: a chart is any graphic drawn from numbers, and words alone are not one (#208)', () => {
-  const pitch = caseOf('pitch'), swap = slide => { const m = reference('pitch'), at = m.slides.findIndex(s => s.name === 'revenue'); m.slides = m.slides.filter(s => !['wait', 'reach'].includes(s.name)).concat({els: []}, {els: []}); m.slides[at - 1] = slide; return semanticMisses(pitch, m).filter(x => x.startsWith('chart')); };
-  const data = [{label: 'January', value: 41}, {label: 'September', value: 186}];
-  for (const slide of [{template: 'stat-plus-chart', fill: {data}}, {template: 'dashboard-composite', fill: {data}}, {template: 'delta-pair', fill: {was: 41, now: 186}}, {els: [{chart: {mark: 'line', data}}]}, {els: [{donut: 62}]}])
+test('benchmark: the numbers of the prompt count as drawn on a chart, in a template or as bars, in any unit, and never in a sentence or backwards (#208)', () => {
+  const pitch = caseOf('pitch'), swap = slide => { const m = reference('pitch'), at = m.slides.findIndex(s => s.name === 'revenue'); m.slides[at] = slide; return semanticMisses(pitch, m); };
+  const data = k => [{label: 'January', value: 41 * k}, {label: 'May', value: 98 * k}, {label: 'September', value: 186 * k}], bars = [{x: 60, y: 200, w: 80, h: 40, bar: 1}, {x: 160, y: 100, w: 80, h: 140, bar: 1}];
+  for (const slide of [{template: 'stat-plus-chart', fill: {data: data(1)}}, {template: 'delta-pair', fill: {was: 41, now: 186}}, {els: [{chart: {mark: 'line', data: data(1000)}}]}, {els: [...bars, {text: '$41k'}, {text: '$186k'}]}])
     assert.deepEqual(swap(slide), [], JSON.stringify(slide).slice(0, 60));
-  assert.deepEqual(swap({template: 'delta-pair', fill: {t3: '$41k', t6: '$186k'}}), ['chart 0, wanted at least 1']);
+  for (const slide of [{els: [{text: 'From $41k to $186k'}]}, {els: [...bars, {text: 'Up a lot'}]}, {els: [{chart: {mark: 'bar', data: data(1).reverse()}}]}])
+    assert.deepEqual(swap(slide), ['no slide draws 41 to 186'], JSON.stringify(slide).slice(0, 60));
 });
 
 test('benchmark: a deck that says nothing from its prompt fails, and so does a starter nobody filled (#208)', () => {
   for (const [id, args] of [['pitch', {slides: 10, density: 'speaker'}], ['qbr', {slides: 8, density: 'reading'}]]) {
     const misses = semanticMisses(caseOf(id), starter(args));
-    assert.ok(misses.some(m => /^starter text/.test(m)), id + ': ' + misses); assert.ok(misses.some(m => /^nothing says/.test(m)), id + ': ' + misses);
+    assert.ok(misses.some(m => /^starter text/.test(m)), id + ': ' + misses); assert.ok(misses.some(m => /^no slide says/.test(m)), id + ': ' + misses);
     assert.deepEqual(semanticMisses(caseOf(id), reference(id)), [], id);
   }
   const m = reference('pitch'); for (const s of m.slides) for (const r of s.els || []) if (r.text) r.text = r.text.replace('$310,000', '$300,000');
-  assert.deepEqual(semanticMisses(caseOf('pitch'), m), ['nothing says 310(,000|k) from the prompt']);
+  assert.deepEqual(semanticMisses(caseOf('pitch'), m), ['no slide says detention fees cost $310,000']);
   assert.deepEqual(semanticMisses(caseOf('pitch'), {...reference('pitch'), density: undefined}), ['density not set, wanted speaker']);
   assert.deepEqual(semanticMisses(caseOf('qbr'), {...reference('qbr'), density: 'speaker'}), ['density speaker, wanted reading']);
+});
+
+const edited = (id, f) => { const m = reference(id); return f(m) || m; };
+const slot = o => Object.entries(o).map(([k, text]) => ({slot: k, text}));
+const card = (head, unit, line, graphic = [{x: 90, y: 700, w: 900, h: 60, bar: 1, bg: 'var(--accent)'}]) => ({els: [{x: 90, y: 160, w: 900, role: 'Title', text: head}, {x: 90, y: 300, w: 900, role: 'H1', text: unit}, {x: 90, y: 400, w: 900, role: 'Body', text: line}, ...graphic]});
+const carousel = (...slides) => ({format: 'carousel-4x5', density: 'speaker', slides});
+
+test('benchmark: faithful decks pass in other words, with a big number over its unit, a grid for a share and logos as pictures (#208)', () => {
+  const decks = {
+    'carousel': carousel(card('Three habits', 'of fast teams', 'Swipe.'), card('200', 'lines or fewer per merge', 'Twice as often.'), card('4 h', 'to the first review', 'Half the cycle.'), card('1 day', 'saved every week', 'Green main.'), card('30 days', 'one habit', 'Measure it.')),
+    'pitch': edited('pitch', m => { m.slides.find(s => s.name === 'wait').fill.t3 = '2 h 24 min'; m.slides.find(s => s.name === 'cost').els.find(r => r.slot === 'stat').text = '$0.31M'; }),
+    'qbr': edited('qbr', m => { m.slides.splice(2, 1, {template: 'waffle', fill: {t1: 'Satisfaction', t2: 'Most were satisfied.', t3: 'Good or better in Q3.', t4: 'satisfied, 88% in Q2', t5: 'First answers took 2 hours 10 minutes.', t6: 'Source · Support team', pct: 91}}); }),
+    'landscape': edited('landscape', m => { for (const s of m.slides) for (const r of s.els || []) if (r.logo) { Object.assign(r, {img: r.logo, alt: r.name + ' logo'}); delete r.logo; delete r.name; } }),
+  };
+  for (const [id, m] of Object.entries(decks)) assert.deepEqual(semanticMisses(caseOf(id), m), [], id);
+});
+
+test('benchmark: decks a person would call wrong fail: false statements, words where a chart was asked for, one logo for twelve vendors, facts only in alt text (#208)', () => {
+  const misses = (id, f) => semanticMisses(caseOf(id), edited(id, f));
+  assert.deepEqual(misses('pitch', m => { const by = n => m.slides.find(s => s.name === n); by('wait').fill.t3 = '38 hours'; by('cost').els.find(r => r.slot === 'stat').text = '$6M'; by('ask').els.find(r => r.slot === 'stat').text = '$310,000'; by('close').els[1].text = 'Tidewater is raising $310,000.'; by('revenue').fill.data.reverse(); }),
+    ['no slide says a truck waits 2.4 hours', 'no slide says detention fees cost $310,000', 'no slide says the ask is $6M', 'no slide draws 41 to 186']);
+  assert.deepEqual(misses('pitch', m => { m.slides[m.slides.findIndex(s => s.name === 'revenue')] = {layout: 'bullets', textOnly: true, els: slot({title: 'Revenue grew.', b1: 'From $41k a month in January', b2: 'To $186k a month in September'})}; }), ['no slide draws 41 to 186']);
+  assert.match(misses('qbr', m => { for (const s of m.slides) for (const r of s.els) if (r.chart) r.chart.data = r.chart.data.slice(1).concat({label: 'Now', value: 1}); }).join(), /no slide draws 16900 to 18400 or /);
+  assert.deepEqual(semanticMisses(caseOf('carousel'), carousel(card('Three habits', 'of fast teams', 'Swipe.', []), card('Small changes', 'under 200 lines', 'Twice as often.'), card('Fast review', 'inside four hours', 'Half the cycle.', []), card('Green main', 'saves a day a week', 'Every week.'), card('One habit', 'for a month', 'Measure it.'))), ['no graphic on slide 1, 3']);
+  assert.deepEqual(misses('landscape', m => { for (const s of m.slides) for (const r of s.els || []) if (r.logo) r.logo = '#l0'; }), ['1 different logos, wanted 12']);
+  const alt = 'Tidewater, a 2.4 hour wait for a dock, $310,000 in detention fees, 38 warehouses live, raising $6M to reach 250 warehouses';
+  assert.equal(semanticMisses(caseOf('pitch'), {format: 'slides', density: 'speaker', slides: Array.from({length: 8}, () => ({els: [{role: 'H1', text: 'A day at the harbour'}, {img: '#pic', alt}]}))}).length, 7);
 });
 
 test('benchmark: score marks every reference row passing with a stubbed verify, labelled as no evidence (#208)', async () => {

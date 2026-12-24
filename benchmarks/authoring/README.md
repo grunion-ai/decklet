@@ -12,8 +12,10 @@ Does an agent that follows `SKILL.md` reach `FINALIZE PASS` on attempt 1, with t
 | `density` | set this density on the deck |
 | `slides` | have between `[min, max]` slides |
 | `entities` | list every one of these companies in `deck.entities` and show it on a slide |
-| `counts` | carry at least this many `chart`, `logo`, `donut` or `img` values, on a row, in a template's fill or on a chart's bars; a monogram is not a logo, and a picture counts when its `alt` names a listed company. A chart is a slide whose graphic is drawn from numbers |
-| `says` | say these words and numbers from the prompt, each a pattern the slides' text must match |
+| `says` | say each fact of the prompt on a slide. A fact is a name and one or more patterns, and a number is tied to its meaning: `2.4 hours` counts beside a wait or a dock. Alt text does not count |
+| `draws` | draw one of these pairs in this order, on a chart, in a template or as bars, in any unit |
+| `graphicOnEverySlide` | carry a graphic on every slide. An icon is not one |
+| `logos` | carry this many different logo files, as `logo` values or as pictures whose `alt` names a listed company. A monogram is not a logo |
 
 A row passes only when `finalize` passes (validate `--strict`, create, verify `--strict`) and no semantic key misses. Starter text from `bin/new.mjs` left in the deck is a miss. A deck that renders but drops a required vendor fails, and so does a faithful deck that `finalize` rejects. A `model.json` that cannot be read is a failed row, and the other cases still score.
 
