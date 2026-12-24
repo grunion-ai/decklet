@@ -10,7 +10,7 @@ This manifest is a contract: the gate compares it against the template, so the H
 
 **Links on rows.** **⌘K** links the selected rows, with one field for all of them (a button and its label): http, https, mailto or `#slide`; an empty field removes the link. ⌘ click opens a web link in a new tab and jumps to a `#slide` link; while presenting, a plain click does both. Hover a link for its hint.
 
-**The browser tab** reads the deck's name and where you are, such as `Q3 update · slide 3 of 12`, or `page` in a document. It follows the arrow keys, the contact sheet, undo and a swipe. A deck of one slide shows its name alone, and no file name carries the count.
+**The browser tab** reads the deck's name and where you are, such as `Q3 update · slide 3 of 12`, or `page` in a document. It follows the arrow keys, the contact sheet, undo and a swipe. A deck of one slide shows its name alone. Saved files, their names and printed PDFs carry the deck's name without the count.
 
 ## On a phone or tablet
 

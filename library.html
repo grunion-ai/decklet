@@ -1082,7 +1082,6 @@ function render(){
       for(const[pt,x,y]of pts){const h=document.createElement('i');h.className='h pt'+(pt[0]==='c'?' ctl':'');h.dataset.pt=pt;h.style.cssText=`left:${x}px;top:${y}px`;canvas.appendChild(h)}}
     else if(d&&paints(r)&&r.w!==0&&r.h!==0){const h=document.createElement('i');h.className='h';d.appendChild(h)}}
   num(canvas,i+1);
-  document.title=deckName()+(deck.slides.length>1?` · ${/^document/.test(deck.format)?'page':'slide'} ${i+1} of ${deck.slides.length}`:'');
   document.body.style.background=present()?(s.bg||'var(--card)'):''; // present backdrop = CURRENT slide's bg
   if(!$('sheet').hidden)sheetRender();
   placeTb();hudEd();vsync();
@@ -1106,8 +1105,8 @@ const num=(root,n)=>{const f=root.querySelector('[data-footer]'),ft=[...root.que
   for(const d of ft){if(d.dataset.foot==='right'){d.style.left='auto';d.style.right=(W-L+16)+'px'}else d.style.left=Math.max(MG(),parseFloat(d.style.left)||0)+'px';
     d.style.top=(parseFloat(d.style.top)||0)+b-baseOf(d)+'px'}};
 // print: every slide becomes one page painted with its own bg — same drawEls, no handlers needed
-addEventListener('beforeprint',()=>{commitEdit();const p=$('print');p.innerHTML='';deck.slides.forEach((s,n)=>{const pg=document.createElement('div');pg.className='pg';pg.style.background=s.bg||'var(--card)';const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);pg.appendChild(cv);p.appendChild(pg)})});
-addEventListener('afterprint',()=>{$('print').innerHTML=''});
+addEventListener('beforeprint',()=>{commitEdit();document.title=deckName();const p=$('print');p.innerHTML='';deck.slides.forEach((s,n)=>{const pg=document.createElement('div');pg.className='pg';pg.style.background=s.bg||'var(--card)';const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);pg.appendChild(cv);p.appendChild(pg)})});
+addEventListener('afterprint',()=>{$('print').innerHTML='';tabTitle()});
 
 // master fork: the first edit of a master row on a slide adds {override:<id>} — a PARTIAL row holding only what the slide changed;
 // everything else keeps reading from the master (identical everywhere until edited)
@@ -1831,7 +1830,8 @@ function delSel(){
   snap();[...sel].filter(k=>typeof k!=='number').forEach(k=>(slide().hide=slide().hide||[]).push(k.slice(2)));
   [...sel].filter(k=>typeof k==='number').sort((a,b)=>b-a).forEach(n=>slide().els.splice(n,1));sel.clear();save();render();
 }
-function hudEd(){$('undobtn').disabled=!history.length;$('delbtn').disabled=$('sheet').hidden?!sel.size:!(gsel.size&&deck.slides.length>1)} // the sheet never deletes its last slide
+function tabTitle(){document.title=deckName()+(deck.slides.length>1?` · ${/^document/.test(deck.format)?'page':'slide'} ${i+1} of ${deck.slides.length}`:'')}
+function hudEd(){tabTitle();$('undobtn').disabled=!history.length;$('delbtn').disabled=$('sheet').hidden?!sel.size:!(gsel.size&&deck.slides.length>1)}
 for(const b of ['undobtn','delbtn'])$(b).addEventListener('mousedown',e=>e.preventDefault());
 $('undobtn').onclick=()=>{if(document.activeElement.isContentEditable)document.execCommand('undo');else if(!sheet.hidden)sheetKey({key:'z',metaKey:true});else undo()};
 $('delbtn').onclick=()=>{if(document.activeElement.isContentEditable)document.execCommand('delete');else if(!sheet.hidden)sheetKey({key:'Delete'});else if(sel.size)delSel()};
@@ -1843,7 +1843,7 @@ function fileHtml(){
   d.removeAttribute('style');q('body').removeAttribute('style');q('body').className='';d.querySelectorAll('#hud :disabled').forEach(b=>b.disabled=false);['#canvas','#grid','#print','#update'].forEach(s=>q(s).innerHTML='');q('#versionrow').hidden=true;q('#versionrow span').textContent='';
   q('#snap').setAttribute('aria-pressed','false');q('#snap').dataset.tip='Guides + snap · off · G';q('#snap').setAttribute('aria-label',q('#snap').dataset.tip); // guides are browser state: a copy opens with them off
   q('#tb').hidden=q('#sheet').hidden=q('#toast').hidden=q('#nosave').hidden=true;q('#addmenu').classList.remove('open');q('#helpmenu').classList.remove('open');
-  q('#viewer').outerHTML=VIEWER0;
+  q('#viewer').outerHTML=VIEWER0;q('title').textContent=deckName();
   const sc=q('script');sc.textContent=splice(sc.textContent,deck,log);q('#canvas').removeAttribute('style');
   return stillIn('<!DOCTYPE html>\n'+d.outerHTML,deck); // slide 1 as it now stands, for a reader with no script
 }

@@ -8,6 +8,7 @@ import os from 'node:os';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {validate, mergeStyle, ROLES, ANIMS, linksOf, resolveCanvas} from '../bin/validate.mjs';
+import {toPdf} from '../bin/pdf.mjs';
 import {create, FORMAT} from '../bin/create.mjs';
 import {loadChecker} from '../lib/spell.mjs';
 import {assemble, extract, extractInPage, classify, detectTitle} from '../bin/import-html.mjs';
@@ -1407,6 +1408,21 @@ live('live: the tab title counts the slides (deck title, then slide x of N) and 
   assert.deepEqual(titles, ['Two deals, one re-read · slide 1 of 3', 'Two deals, one re-read · slide 2 of 3', 'Two deals, one re-read · slide 3 of 3']);
   assert.equal(dl.suggestedFilename(), 'Two deals, one re-read.pdf', 'the download is named for the deck');
   assert.equal(letter, 'Letter · page 1 of 2', 'a document counts pages');
+});
+live('live: the slide count stays in the tab: the contact sheet keeps it true, and a saved file and a printed PDF carry the bare name', async () => {
+  const f = path.join(tmp, 'count-kept.html'), pdf = path.join(tmp, 'count-kept.pdf');
+  fs.writeFileSync(f, create({styles: {roles: modelOf(tpl).styles.roles}, slides: Array.from({length: 5}, () => ({els: []}))}, {title: 'Q3 update'}).html);
+  const b = await pw.chromium.launch();
+  try {
+    const p = await b.newPage(); await p.goto(pathToFileURL(f).href); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+    assert.equal(await p.title(), 'Q3 update · slide 3 of 5');
+    assert.deepEqual(await p.evaluate(() => fileHtml().match(/<title>.*?<\/title>/g)), ['<title>Q3 update</title>']);
+    assert.deepEqual(await p.evaluate(() => { const at = []; for (const e of ['beforeprint', 'afterprint']) { dispatchEvent(new Event(e)); at.push(document.title); } return at; }), ['Q3 update', 'Q3 update · slide 3 of 5']);
+    const seen = []; await p.keyboard.press('c');
+    for (const step of [() => p.click('#dup'), () => p.keyboard.press('Delete'), () => p.keyboard.press('Delete'), () => p.keyboard.press('ControlOrMeta+z')]) { await step(); seen.push([await p.title(), await p.evaluate(() => `Q3 update · slide ${i + 1} of ${deck.slides.length}`)]); }
+    assert.deepEqual(seen.map(t => t[0]), seen.map(t => t[1])); assert.deepEqual(seen.map(t => t[0].split(' of ')[1]), ['6', '5', '4', '5']);
+  } finally { await b.close(); }
+  await toPdf(f, pdf); assert.doesNotMatch(fs.readFileSync(pdf, 'latin1').match(/\/Title\s*(\([^)]*\)|<[^>]*>)/)?.[1] ?? '', /slide/);
 });
 live('live: import-html --shots writes one reference PNG per page, named for the slide (verify --refs consumes it)', async () => {
   const dir = path.join(tmp, 'shots-new'), pages = ['alpha', 'beta'].map(n => {
