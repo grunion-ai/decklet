@@ -171,6 +171,49 @@ live('selection: a key right after a click acts on the row you see selected, and
   });
 });
 
+const BACK = {x: 0, y: 0, w: 960, h: 540, bg: 'var(--box)'}, TITLE = {x: 100, y: 80, w: 500, role: 'H1', text: 'A title'}, FAR = {x: 100, y: 300, w: 300, role: 'Body', text: 'Another row, far away'};
+const press = async (p, h, x, y, {jitter = 0, button = 'left'} = {}) => { const [a, b] = await h.point(x, y); await p.mouse.move(a, b); await p.mouse.down({button}); if (jitter) await p.mouse.move(a + jitter, b); await p.mouse.up({button}); await p.waitForTimeout(650); };
+const typing = p => p.evaluate(() => canvas.querySelector('[contenteditable="true"]')?.dataset.n);
+
+live('selection: a backdrop you dug out gives way to any other row, on this slide and the next', async () => session('chromium', {...model([BACK, TITLE, FAR]), slides: [{els: [BACK, TITLE, FAR]}, {els: [BACK, TITLE, FAR]}]}, async (p, h) => {
+  const s = await h.scale(), pull = async (x, y) => { const [a, b] = await h.point(x, y); await p.mouse.move(a, b); await p.mouse.down(); await p.mouse.move(a + 60 * s, b + 20 * s, {steps: 4}); await p.mouse.up(); await p.waitForTimeout(400); };
+  const places = () => p.evaluate(() => slide().els.map(r => r.x));
+  await press(p, h, 160, 100); await press(p, h, 160, 100); assert.deepEqual(await h.chosen(), [0], 'two clicks on the title reach the backdrop');
+  await pull(160, 310); assert.deepEqual(await places(), [0, 100, 160], 'the row you drag is the row that moves');
+  await p.keyboard.press('Escape'); await h.click(160, 100, 'Alt'); await p.click('#next'); await h.click(700, 450, 'Shift'); assert.deepEqual(await h.chosen(), [0]);
+  await pull(160, 100); assert.deepEqual(await places(), [0, 160, 100], 'nothing dug out on one slide is remembered on the next');
+}));
+
+live('selection: a slow double-click opens the row under the first press', async () => {
+  const slow = async (p, h, x, y, gap) => { const [a, b] = await h.point(x, y); await p.mouse.move(a, b); for (const clickCount of [1, 2]) { await p.mouse.down({clickCount}); await p.mouse.up({clickCount}); await p.waitForTimeout(gap); } await p.waitForTimeout(300); };
+  const card = [{x: 100, y: 100, w: 300, h: 120, box: 1, role: 'Body', valign: 'bottom', text: 'Words of the card'}, {x: 120, y: 110, w: 260, role: 'Body', text: 'Label on the card'}], frame = [{x: 500, y: 100, w: 200, h: 40, role: 'Body', text: 'A label'}, {x: 480, y: 80, w: 240, h: 80, bd: '1px solid var(--line)', bg: 'transparent'}];
+  for (const gap of [120, 300, 400]) await session('chromium', model([...card, ...frame]), async (p, h) => {
+    await press(p, h, 200, 122); await slow(p, h, 200, 122, gap); assert.equal(await typing(p), '1', `the label on the card, ${gap}ms apart`); await p.evaluate(() => commitEdit()); await p.keyboard.press('Escape');
+    await h.click(600, 120, 'Alt'); await p.waitForTimeout(650); await slow(p, h, 600, 120, gap); assert.equal(await typing(p), '2', `the label under the frame, ${gap}ms apart`);
+  });
+});
+
+live('selection: a hand that moves one pixel still clicks, and a right-click keeps the row', async () => session('chromium', model([BACK, TITLE, FAR]), async (p, h) => {
+  const steps = () => p.evaluate(() => history.length), before = await steps();
+  await press(p, h, 160, 100, {jitter: 1}); await press(p, h, 160, 100, {jitter: 1}); assert.deepEqual(await h.chosen(), [0], 'the second click still reaches the row underneath');
+  await press(p, h, 160, 310, {jitter: 1}); assert.deepEqual(await h.chosen(), [2], 'and a click on another row still takes it');
+  await press(p, h, 160, 310, {button: 'right'}); assert.deepEqual(await h.chosen(), [2], 'a right-click stays on the row');
+  assert.deepEqual([await p.evaluate(() => slide().els.map(r => r.x)), await steps()], [[0, 100, 100], before], 'nothing moved and nothing to undo');
+}));
+
+live('resize handles: in a small window a double-click anywhere on a short row opens it', async () => session('chromium', model([BACK, {x: 300, y: 200, w: 240, role: 'Body', text: 'Hello there friend'}]), async (p, h) => {
+  for (const dx of [2, 6, 120, 234, 238]) for (const dy of [6, 12, 18]) {
+    await p.evaluate(() => { commitEdit(); sel.clear(); render(); }); await p.waitForTimeout(20); const [x, y] = await h.point(300 + dx, 200 + dy); await p.mouse.dblclick(x, y); await p.waitForTimeout(30);
+    assert.equal(await typing(p), '1', `${dx},${dy}`);
+  }
+}, {width: 760, height: 520}));
+
+live('resize handles: a row turned or scaled by its own css resizes from its stated size', async () => {
+  for (const css of ['transform:rotate(-90deg)', 'transform:rotate(12deg)', 'transform:scale(1.2)']) await session('chromium', model([{x: 300, y: 200, w: 160, h: 60, bg: '#888', css}]), async (p, h) => {
+    await h.pick(0); await h.drag('se', 10, 10); const r = await h.row(0); [[r.x, 300], [r.y, 200], [r.w, 170], [r.h, 70]].forEach(([got, want]) => assert.ok(Math.abs(got - want) <= 1, `${css}: ${got}, wanted ${want}`));
+  });
+});
+
 live('resize handles: presenting, print, the sheet and the saved file carry none', async () => session('chromium', model([ROWS.box]), async (p, h) => {
   await h.pick(0); assert.equal((await h.handles()).length, 8);
   assert.equal(await p.evaluate(() => fileHtml().includes('class="h rz"')), false, 'the file');

@@ -1184,12 +1184,12 @@ const fitsText=o=>o.h==null&&(o.text!=null||o.html!=null)&&o.donut==null&&!isLog
 const hasWords=k=>{const el=rowOf(k),r=el&&res(el,slide());return !!r&&(r.text!=null||r.html!=null)};
 function painted(it){
   const o=it.o;if(o.line||o.curve)return selBox([it]);
-  const c=canvas.getBoundingClientRect(),sc=c.width/W,q=nodeOf(it.k).getBoundingClientRect(),near=(m,v,by=1)=>typeof m==='number'&&Math.abs(m-v)<=by?m:Math.round(v),
-    size=(m,v)=>typeof m==='number'&&Math.abs(m-v)<=1?m:Math.ceil(v-.01),wd=size(o.w,q.width/sc),ht=size(o.h,q.height/sc);
-  return[near(o.right!=null?W-o.right-wd:o.x||0,(q.left-c.left)/sc-canvas.clientLeft,o.right!=null?3:1),near(o.y,(q.top-c.top)/sc-canvas.clientTop),wd,ht]}
+  const cs=getComputedStyle(nodeOf(it.k)),[ql,qt,qw,qh]=['left','top','width','height'].map(p=>parseFloat(cs[p])),near=(m,v,by=1)=>typeof m==='number'&&Math.abs(m-v)<=by?m:Math.round(v),
+    size=(m,v)=>typeof m==='number'&&Math.abs(m-v)<=1?m:Math.ceil(v-.01),wd=size(o.w,qw),ht=size(o.h,qh);
+  return[near(o.right!=null?W-o.right-wd:o.x||0,ql,o.right!=null?3:1),near(o.y,qt),wd,ht]}
 const unite=bs=>{const l=Math.min(...bs.map(b=>b[0])),t=Math.min(...bs.map(b=>b[1]));return[l,t,Math.max(...bs.map(b=>b[0]+b[2]))-l,Math.max(...bs.map(b=>b[1]+b[3]))-t]};
 function handles(){
-  canvas.querySelectorAll('.h.rz').forEach(a=>a.remove());
+  canvas.querySelectorAll('.h.rz').forEach(a=>a.remove());if(deep!=null&&!(sel.size===1&&sel.has(deep)))deep=null;
   if(!sel.size||present()||drag&&drag.mode==='band'||canvas.querySelector('.el[contenteditable="true"]'))return;
   const its=held();if(!its.length||its.length===1&&(its[0].o.line||its[0].o.curve))return;
   const S=canvas.getBoundingClientRect().width/W||1,n=(matchMedia('(pointer:coarse)').matches?28:13)/S,pad=n/2+4,[l,t,w,h]=unite(its.map(painted));
@@ -1212,8 +1212,8 @@ function reshape(it,[l,t,w,h],[nl,nt,nw,nh],p,hz,vt,many){
   else if(o.right!=null){const wide=o.donut!=null?el.w??b[2]:hz?rw:b[2];if(W-x-wide!==W-b[0]-b[2])el.right=W-x-wide}else if(x!==b[0])el.x=x;
   if(y!==b[1])el.y=y;
 }
-let deep=null,spot=null,dig=null;
-const take=(k,top)=>{sel.clear();sel.add(k);deep=k===top?null:k;render()};
+var deep=null,above=null,pressed=null,spot=null,dig=null;
+const take=(k,top)=>{sel.clear();sel.add(k);deep=k===top?null:k;above=top;render()};
 const stackAt=e=>[...new Set(document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest&&n.closest('#canvas .el')).filter(Boolean))].map(keyOf);
 addEventListener('keydown',()=>clearTimeout(dig),true);
 $('wrap').addEventListener('mousedown',e=>{
@@ -1228,6 +1228,7 @@ $('wrap').addEventListener('mousedown',e=>{
     drag={mode:'pt',el,pt:e.target.dataset.pt,o:JSON.parse(JSON.stringify({x:el.x,y:el.y,line:el.line,curve:el.curve})),sx:e.clientX/scale,sy:e.clientY/scale,moved:true};
     e.preventDefault();return;
   }
+  if(e.target.dataset.rz&&e.detail>=2&&sel.size===1&&stackAt(e).includes([...sel][0])){e.preventDefault();edit([...sel][0]);return}
   if(e.target.dataset.rz){
     const its=held().map(it=>({...it,b:painted(it),own:copy(it.el)}));
     drag={mode:'size',p:e.target.dataset.rz,its,box:unite(its.map(it=>it.b)),sx:e.clientX/scale,sy:e.clientY/scale,moved:false};
@@ -1250,9 +1251,9 @@ $('wrap').addEventListener('mousedown',e=>{
   let k=keyOf(t),next=null,now=false;const add=e.metaKey||e.ctrlKey||e.shiftKey,cur=sel.size===1?[...sel][0]:null,ks=stackAt(e),under=c=>ks[(ks.indexOf(c)+1)%ks.length];
   if(e.altKey&&!add){spot=[e.clientX,e.clientY];e.preventDefault();take(under(ks.includes(cur)?cur:k),k);return}
   if(!add&&e.detail<2){const same=spot&&Math.hypot(e.clientX-spot[0],e.clientY-spot[1])<4;spot=[e.clientX,e.clientY];
-    if(deep!=null&&cur===deep&&ks.includes(deep)){next=same?under(deep):k;now=!same;k=deep}else{deep=null;if(same&&cur===k)next=under(k)}
-    if(next===k)next=null}
-  else if(!add&&deep!=null&&cur===deep&&ks.includes(deep)&&hasWords(deep))k=deep;
+    if(deep!=null&&cur===deep&&ks.includes(deep)&&(ks[0]===above||ks[0]===deep)){next=same?under(deep):k;now=!same;k=deep}else{deep=null;if(same&&cur===k)next=under(k)}
+    if(next===k||e.button)next=null;pressed=k}
+  else if(!add&&pressed!=null&&ks.includes(pressed)&&hasWords(pressed))k=pressed;
   if(add){sel.has(k)?sel.delete(k):sel.add(k)}
   else if(!sel.has(k)){sel.clear();sel.add(k)}
   // double-click handled via e.detail — the selection re-render on click 1 destroys the
@@ -1278,7 +1279,7 @@ addEventListener('mousemove',e=>{
       if((q.left-cr.left)/scale>=b0&&(q.top-cr.top)/scale>=b1&&(q.right-cr.left)/scale<=b2&&(q.bottom-cr.top)/scale<=b3)sel.add(d.dataset.n!=null?+d.dataset.n:'m:'+d.dataset.m)});
     render();return;
   }
-  const dx=e.clientX/scale-drag.sx,dy=e.clientY/scale-drag.sy;
+  const dx=e.clientX/scale-drag.sx,dy=e.clientY/scale-drag.sy;if(!drag.moved&&Math.hypot(dx,dy)*scale<4)return;
   if(drag.mode==='pt'){const el=drag.el,o=drag.o,P=drag.pt==='s'?[o.x,o.y]:drag.pt==='e'?(o.line||o.curve.slice(4)):o.curve.slice(drag.pt==='c1'?0:2,drag.pt==='c1'?2:4);
     const A=drag.pt==='s'?(o.line||o.curve.slice(4)):drag.pt==='e'?[o.x,o.y]:null,an=A&&snapAngle(A,P[0]+dx,P[1]+dy,drag.hit&&drag.hit.a); // an end's anchor is the other end; a control point has none
     let X,Y;if(an){X=an.x-P[0];Y=an.y-P[1];drag.hit={x:an.hx,y:an.hy,a:an.k,ax:A[0],ay:A[1]}}
