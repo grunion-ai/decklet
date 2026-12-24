@@ -1559,20 +1559,19 @@ addEventListener('afterprint',()=>{$('pdfpage')?.remove()});
 const deflate=async bytes=>{const cs=new CompressionStream('deflate');const w=cs.writable.getWriter();w.write(bytes);w.close();const out=new Uint8Array(await new Response(cs.readable).arrayBuffer());let s='';for(let i=0;i<out.length;i+=32768)s+=String.fromCharCode.apply(null,out.subarray(i,i+32768));return s};
 const SETTLED='*,*::before,*::after{animation-delay:-99999s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}';
 const pdfScale=n=>n>40?2:3; // L2.2: 3× to 40 slides; above that 2× — at slide size the third pixel buys nothing a reader sees, and the render is the whole wait
-let pptxBtn=null;
+let pptxBtn=null,face=null;
 async function exportPdf(one){
   commitEdit();await document.fonts.ready;const css=document.querySelector('style').textContent+SETTLED,S=one==null?pdfScale(deck.slides.length):2,pics=[],annots=[];
   const load=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src});
   // ONE offscreen host holds every clone for its whole life. The clone is never repositioned into the page to be serialised
   // and the visible canvas is never repainted to read a colour — both used to flash an inverted slide at the viewer.
-  const pdfbtn=one==null?pptxBtn||$('pdf'):$('shot'),icon=[...pdfbtn.childNodes],N=one==null?deck.slides.length:1,tick=n=>{pdfbtn.textContent=`${n} / ${N}`;pdfbtn.style.setProperty('--p',n/N)};
-  pdfbtn.setAttribute('aria-busy','true');tick(0);
+  const pdfbtn=one==null?pptxBtn||$('pdf'):$('shot'),N=one==null?deck.slides.length:1,tick=n=>{pdfbtn.textContent=`${n} / ${N}`;pdfbtn.style.setProperty('--p',n/N)};
+  face=[...pdfbtn.childNodes];pdfbtn.setAttribute('aria-busy','true');tick(0);
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:0;height:0;overflow:hidden';document.body.appendChild(host);
   try{
   for(const [n,s] of deck.slides.entries()){
     if(one!=null&&n!==one)continue;
-    const cv=document.createElement('div');cv.style.cssText=`position:relative;width:${W}px;height:${H}px;overflow:hidden;font:16px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${getComputedStyle(canvas).color}`;drawEls(s,cv,false);num(cv,n+1);
-    host.appendChild(cv); // in-document (but offscreen) so the media rows have geometry (slots resolve to real rects here)
+    const cv=document.createElement('div');cv.style.cssText=`position:relative;width:${W}px;height:${H}px;overflow:hidden;font:16px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${getComputedStyle(canvas).color}`;host.appendChild(cv);drawEls(s,cv,false);num(cv,n+1);
     // media = img rows and svg rows. A connector's head is an inline svg too, but the row is a stroke the styled layer paints
     // correctly (token colours resolve there); redrawn alone it lost var(--accent) and its rotation — so connectors stay in layer (a).
     const cb=cv.getBoundingClientRect(),media=[...cv.querySelectorAll('.el')].filter(d=>d.querySelector('img,svg')&&!d.dataset.seg&&!d.dataset.cur).map(d=>{
@@ -1620,7 +1619,7 @@ async function exportPdf(one){
     pics.push(pic||{f:'/DCTDecode',d:atob(c.toDataURL('image/jpeg',.92).split(',')[1])});
     tick(n+1);await new Promise(r=>setTimeout(r)); // yield to the event loop so the counter and bar paint before the next page
   }
-  }finally{host.remove();pdfbtn.removeAttribute('aria-busy');pdfbtn.replaceChildren(...icon);pdfbtn.style.removeProperty('--p')}
+  }finally{host.remove();pdfbtn.removeAttribute('aria-busy');pdfbtn.replaceChildren(...face);face=null;pdfbtn.style.removeProperty('--p')}
   if(pptxBtn)return pics;
   // minimal PDF: 1 catalog · 2 pages · per slide {page, image XObject, content}; offsets tracked as bytes (latin-1 strings)
   const obj=[],off=[];let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
@@ -1640,8 +1639,8 @@ async function exportPdf(one){
 let drawing=false;
 const solo=f=>async()=>{if(drawing)return;drawing=true;try{await f()}finally{drawing=false}};
 $('shot').onclick=solo(async()=>{
-  const n=i,say='Slide '+(n+1),size=', '+W*2+' × '+H*2,png=exportPdf(n).then(b=>b||Promise.reject(new Error('no picture')));
-  try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast(say+' copied as a picture'+size)}
+  const n=!sheet.hidden&&gsel.size?Math.min(...gsel):i,say='Slide '+(n+1),size=', '+W*2+' × '+H*2,png=exportPdf(n).then(b=>b||Promise.reject(new Error('no picture')));
+  try{await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png':png})]),png.then(()=>new Promise((_,no)=>setTimeout(no,2000)))]);toast(say+' copied as a picture'+size)}
   catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=(deck.title||'decklet').replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(say+' saved as a picture'+size)}
     catch(err){console.warn('decklet: no picture of the slide',err);toast('This browser cannot draw the slide as a picture')}}});
 $('pdf').onclick=solo(()=>exportPdf().catch(()=>printPdf()));
@@ -1854,7 +1853,7 @@ function fileHtml(){
   d.removeAttribute('style');q('body').removeAttribute('style');q('body').className='';d.querySelectorAll('#hud :disabled').forEach(b=>b.disabled=false);['#canvas','#grid','#print','#update'].forEach(s=>q(s).innerHTML='');q('#versionrow').hidden=true;q('#versionrow span').textContent='';
   q('#snap').setAttribute('aria-pressed','false');q('#snap').dataset.tip='Guides + snap · off · G';q('#snap').setAttribute('aria-label',q('#snap').dataset.tip); // guides are browser state: a copy opens with them off
   q('#tb').hidden=q('#sheet').hidden=q('#toast').hidden=q('#nosave').hidden=true;q('#addmenu').classList.remove('open');q('#helpmenu').classList.remove('open');
-  q('#viewer').outerHTML=VIEWER0;
+  q('#viewer').outerHTML=VIEWER0;const b=q('#hud [aria-busy]');if(b&&face){b.replaceChildren(...face.map(x=>x.cloneNode(true)));b.removeAttribute('aria-busy');b.removeAttribute('style')}
   const sc=q('script');sc.textContent=splice(sc.textContent,deck,log);q('#canvas').removeAttribute('style');
   return stillIn('<!DOCTYPE html>\n'+d.outerHTML,deck); // slide 1 as it now stands, for a reader with no script
 }

@@ -9,8 +9,9 @@ const live = pw ? test : test.skip;
 const model = () => ({w: 960, h: 540, title: 'Q3: plan', tokens: {'--card': '#ffffff', '--bg': '#ffffff'}, slides: [
   {els: [{x: 60, y: 60, w: 400, role: 'H1', text: 'One'}]},
   {bg: '#ffffff', els: [{x: 100, y: 100, w: 200, h: 100, bg: '#ff0000'}, {x: 500, y: 300, w: 100, h: 100, svg: '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#0000ff"/></svg>'}]}]});
+const footed = () => ({...model(), styles: {margin: 60}, density: 'reading', master: [{id: 'foot', footer: 1, right: 60, y: 506, w: 'auto', role: 'Label', nowrap: 1, text: 'Landscape · Sep 2026'}], slides: [...model().slides, {layout: 'chart', els: [{slot: 'title', text: 'Tickets climb'}, {slot: 'source', text: 'Source · desk log'}, {slot: 'legend', text: '● tickets'}]}]});
 const page = (name, body, opt = {}) => withProject(pw, name, async ({context}) => {
-  const s = http.createServer((q, r) => { r.writeHead(200, {'content-type': 'text/html'}); r.end(create({...model(), ...(opt.pptx && {pptx: true})}).html); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
+  const s = http.createServer((q, r) => { r.writeHead(200, {'content-type': 'text/html'}); r.end(create(opt.foot ? footed() : {...model(), ...(opt.pptx && {pptx: true})}).html); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
   try {
     const origin = `http://127.0.0.1:${s.address().port}`, c = await context({acceptDownloads: true, viewport: {width: 1280, height: 800}}); if (opt.grant) await c.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); await p.goto(origin + '/deck.html'); await p.waitForSelector('#canvas .el');
@@ -52,4 +53,36 @@ live('copy slide: in a window under 850px the button leaves, so the toolbar keep
   const at = async width => { await p.setViewportSize({width, height: 700}); return p.evaluate(() => [document.getElementById('shot').offsetWidth > 0, document.getElementById('hud').offsetHeight]); };
   const [, row] = await at(1280);
   for (const [width, there] of [[1000, true], [860, true], [840, false], [760, false]]) assert.deepEqual(await at(width), [there, row], `${width}px`);
+}));
+
+const said = p => p.waitForFunction(() => !document.getElementById('toast').hidden, null, {timeout: 20000}).then(() => p.textContent('#toast'));
+
+live('copy slide: in the contact sheet it copies the slide you picked, as duplicate and full screen act on it (#205)', () => page('chromium', async p => {
+  await p.evaluate(() => { i = 0; sel.clear(); render(); sheetOpen(); }); await p.click('.cell[data-n="1"]');
+  await p.click('#shot'); assert.match(await said(p), /^Slide 2 copied/);
+}, {grant: true}));
+
+live('copy slide: a clipboard that never answers does not hold the buttons, the picture downloads after two seconds (#205)', () => page('chromium', async p => {
+  await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', {value: {write: () => new Promise(() => {})}, configurable: true}); });
+  const [d] = await Promise.all([p.waitForEvent('download', {timeout: 30000}), p.click('#shot')]); assert.match(d.suggestedFilename(), /-2\.png$/);
+  const [pdf] = await Promise.all([p.waitForEvent('download', {timeout: 30000}), p.click('#pdf')]); assert.match(pdf.suggestedFilename(), /\.pdf$/);
+}));
+
+live('copy slide: the picture carries the whole foot line, the legend and the deck name included (#205)', () => page('chromium', async p => {
+  const at = await p.evaluate(async () => {
+    const styles = root => [...root.querySelectorAll('[data-foot],[data-footer],.num')].map(d => [d.textContent.slice(0, 12), d.style.left, d.style.right, d.style.top]), drawn = [], real = XMLSerializer.prototype.serializeToString;
+    i = deck.slides.length - 1; render(); XMLSerializer.prototype.serializeToString = function (node) { if (node.querySelectorAll) drawn.push(styles(node)); return real.call(this, node); };
+    await exportPdf(i); XMLSerializer.prototype.serializeToString = real; return {screen: styles(canvas), drawn: drawn.find(d => d.length)};
+  });
+  assert.ok(at.screen.some(r => r[0].includes('tickets'))); assert.equal(at.drawn.length, at.screen.length);
+  at.screen.forEach((r, k) => r.forEach((v, j) => assert.ok(j ? Math.abs((parseFloat(v) || 0) - (parseFloat(at.drawn[k][j]) || 0)) <= 2 : v === at.drawn[k][0], `${r[0]}: ${at.drawn[k]} on the picture, ${r} on screen (its border is 2px)`)));
+}, {foot: true}));
+
+live('a file saved while a button counts holds the button at rest (#205)', () => page('chromium', async p => {
+  const got = await p.evaluate(async () => {
+    const rest = document.getElementById('pdf').querySelector('svg').innerHTML.replace(/ class="[^"]*"/g, ''), done = exportPdf(); await new Promise(r => setTimeout(r));
+    const busy = document.getElementById('pdf').hasAttribute('aria-busy'), b = new DOMParser().parseFromString(fileHtml(), 'text/html').getElementById('pdf'); URL.createObjectURL = () => 'blob:x'; HTMLAnchorElement.prototype.click = () => {}; await done;
+    return {busy, saved: [b.hasAttribute('aria-busy'), b.textContent, b.getAttribute('style'), b.querySelector('svg')?.innerHTML.replace(/ class="[^"]*"/g, '') === rest]};
+  });
+  assert.deepEqual(got, {busy: true, saved: [false, '', null, true]});
 }));
