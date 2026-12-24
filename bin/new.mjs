@@ -143,7 +143,8 @@ export function newModel({slides = 8, density = 'reading', space = null} = {}) {
 export function manifest({slides, density, style, layouts}) {
   return `# Coverage manifest
 
-Fill this in **before** you touch the model. It is step 1 of the build loop
+Write the words first, in \`copy.md\` ([docs/writing.md](https://github.com/grunion-ai/decklet/blob/main/docs/writing.md)).
+Then fill this in **before** you touch the model. It is step 1 of the build loop
 ([docs/building.md](https://github.com/grunion-ai/decklet/blob/main/docs/building.md)), and the second pass ticks it
 against the rendered PNGs: a line with no PNG is a missing item.
 
@@ -185,5 +186,5 @@ if (isMain(import.meta.url)) {
   }
   const style = o.style ? ` --style ${path.relative(process.cwd(), path.join(dir, 'style.json'))}` : '';
   console.log(`wrote ${wrote.map(f => path.relative(process.cwd(), f)).join(' · ')} — ${slides} slides, ${density} density`);
-  console.log(`next: fill MANIFEST.md, then node bin/validate.mjs ${path.relative(process.cwd(), o.out)}${style} --strict`);
+  console.log(`next: write copy.md (docs/writing.md), fill MANIFEST.md, then node bin/validate.mjs ${path.relative(process.cwd(), o.out)}${style} --strict`);
 }
