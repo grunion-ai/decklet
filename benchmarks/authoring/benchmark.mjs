@@ -35,22 +35,18 @@ export function check(manifest, dir = here) {
   return {problems};
 }
 
-const rowsOf = m => [...(m.slides || []).flatMap(s => s?.els || []), ...(m.master || [])];
-const fillMedia = m => (m.slides || []).flatMap(s => Object.values(s?.fill || {})).filter(v => v && typeof v === 'object' && !Array.isArray(v));
-const count = (m, kind) => {
-  const rows = rowsOf(m);
-  if (kind === 'chart') return rows.filter(r => r?.chart).length + (m.slides || []).filter(s => /^chart/.test(s?.template || '')).length;
-  if (kind === 'logo') return rows.filter(r => r?.logo != null).length + fillMedia(m).filter(v => v.logo != null).length;
-  if (kind === 'img') return rows.filter(r => r?.img).length + fillMedia(m).filter(v => v.img).length;
-  return rows.filter(r => r?.[kind] != null).length;
-};
+const nodes = v => v && typeof v === 'object' ? [v, ...Object.values(v).flatMap(nodes)] : [];
+const count = (m, kind) => nodes([m.slides, m.master]).filter(v => v[kind] != null && v[kind] !== '').length
+  + (kind === 'chart' ? m.slides.filter(s => /^chart/.test(s?.template || '')).length : 0);
 
 export function semanticMisses(c, m) {
-  const misses = [], n = (m.slides || []).length, fmt = m.format || 'slides';
+  const misses = [], n = m.slides.length, fmt = m.format || 'slides', shown = JSON.stringify(m.slides).toLowerCase();
   if (fmt !== c.format) misses.push(`format ${fmt}, wanted ${c.format}`);
   if (n < c.slides[0] || n > c.slides[1]) misses.push(`slides ${n}, wanted ${c.slides[0]}-${c.slides[1]}`);
   const listed = new Set((m.entities || []).flat().map(e => String(e).toLowerCase()));
   for (const e of c.entities) if (!listed.has(e.toLowerCase())) misses.push(`entities missing ${e}`);
+  const unseen = c.entities.filter(e => listed.has(e.toLowerCase()) && !shown.includes(e.toLowerCase()));
+  if (unseen.length) misses.push(`no slide shows ${unseen.join(', ')}`);
   for (const [k, want] of Object.entries(c.counts)) { const got = count(m, k); if (got < want) misses.push(`${k} ${got}, wanted at least ${want}`); }
   return misses;
 }
@@ -68,9 +64,12 @@ export async function score(runDir, {manifestPath = path.join(here, 'manifest.js
     const dir = path.join(runDir, c.id), modelFile = path.join(dir, 'model.json'), styleFile = path.join(dir, 'style.json');
     const meta = {repairs: run.cases?.[c.id]?.repairs ?? null, minutes: run.cases?.[c.id]?.minutes ?? null};
     if (!fs.existsSync(modelFile)) { rows.push({case: c.id, status: 'missing', pass: false, finalize: false, misses: ['no model.json'], topCodes: [], ...meta}); continue; }
-    const receipt = await finalize(modelFile, {style: fs.existsSync(styleFile) ? styleFile : null, out: path.join(dir, 'deck.html'), webkit, ...(verifyFn ? {verifyFn} : {}), log: () => {}});
-    const misses = semanticMisses(c, read(modelFile)), failed = receipt.stages.find(s => s.status !== 'pass');
-    rows.push({case: c.id, status: receipt.ok ? 'finalized' : 'failed', pass: receipt.ok && !misses.length, finalize: receipt.ok, ...(failed ? {failedStage: failed.stage} : {}), misses, topCodes: topCodes(receipt), ...meta});
+    try {
+      const model = read(modelFile); if (!Array.isArray(model?.slides)) throw new Error('slides is not a list');
+      const receipt = await finalize(modelFile, {style: fs.existsSync(styleFile) ? styleFile : null, out: path.join(dir, 'deck.html'), webkit, ...(verifyFn ? {verifyFn} : {}), log: () => {}});
+      const misses = semanticMisses(c, model), failed = receipt.stages.find(s => s.status !== 'pass');
+      rows.push({case: c.id, status: receipt.ok ? 'finalized' : 'failed', pass: receipt.ok && !misses.length, finalize: receipt.ok, ...(failed ? {failedStage: failed.stage} : {}), misses, topCodes: topCodes(receipt), ...meta});
+    } catch (e) { rows.push({case: c.id, status: 'failed', pass: false, finalize: false, failedStage: 'read', misses: [e.message], topCodes: [], ...meta}); }
   }
   return {benchmark: manifest.benchmark, version: manifest.version, agent: run.agent ?? null, model: run.model ?? null, evidence: run.evidence ?? run.agent !== 'reference',
     engine: JSON.parse(fs.readFileSync(path.join(here, '../../package.json'), 'utf8')).version, scoredAt: new Date().toISOString(),

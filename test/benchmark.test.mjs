@@ -38,7 +38,17 @@ test('benchmark: semantic checks name what a candidate missed (#208)', () => {
   const m = JSON.parse(fs.readFileSync(path.join(B, 'reference/landscape/model.json'), 'utf8'));
   assert.deepEqual(semanticMisses(land, m), []);
   const short = {...m, format: 'carousel', entities: m.entities.slice(1), slides: [m.slides[0]]};
-  assert.deepEqual(semanticMisses(land, short), ['format carousel, wanted slides', 'slides 1, wanted 2-4', 'entities missing Northwind', 'logo 0, wanted at least 12']);
+  assert.deepEqual(semanticMisses(land, short), ['format carousel, wanted slides', 'slides 1, wanted 2-4', 'entities missing Northwind', `no slide shows ${land.entities.slice(1).join(', ')}`, 'logo 0, wanted at least 12']);
+});
+
+test('benchmark: a logo counts wherever a deck can carry it, a monogram never does, and a vendor on no slide is a miss (#208)', () => {
+  const land = manifest.cases.find(c => c.id === 'landscape'), names = land.entities;
+  const deck = (...slides) => ({format: 'slides', entities: names, slides: [...slides, {els: []}]}), marks = f => names.map((n, i) => f({logo: '#v' + i, alt: n}, n));
+  assert.deepEqual(semanticMisses(land, deck({template: 'x', fill: {logos: marks(m => m)}})), [], 'a logo group');
+  assert.deepEqual(semanticMisses(land, deck({els: [{chart: {mark: 'hbar', data: marks((m, label) => ({...m, label, value: 1}))}}]})), [], 'the bars of a chart');
+  assert.deepEqual(semanticMisses(land, deck({els: marks((m, name) => ({...m, name}))})), [], 'logo rows');
+  assert.deepEqual(semanticMisses(land, deck({els: marks((m, name) => ({logo: '', name}))})), ['logo 0, wanted at least 12'], 'monograms');
+  assert.deepEqual(semanticMisses(land, deck({els: [...marks((m, name) => ({...m, name})).slice(1), {logo: '#v1', name: 'Bluefin'}]})), ['no slide shows Northwind']);
 });
 
 test('benchmark: score marks every reference row passing with a stubbed verify, labelled as no evidence (#208)', async () => {
@@ -60,6 +70,18 @@ test('benchmark: a missing candidate and a broken one fail with their reasons an
   assert.equal(row('qbr').pass, false);
   assert.equal(row('qbr').finalize, false);
   assert.ok(row('qbr').topCodes.includes('fit/nowrap-width'), JSON.stringify(row('qbr').topCodes));
+  assert.deepEqual(r.summary, {passed: 3, total: 5});
+});
+
+test('benchmark: a candidate that is not readable JSON, or has no slide list, is a failed row and the other cases still score (#208)', async () => {
+  const d = copyRun('unreadable');
+  fs.writeFileSync(path.join(d, 'qbr/model.json'), '{"slides": [');
+  fs.writeFileSync(path.join(d, 'pitch/model.json'), '{"slides": {}}');
+  const r = await score(d, {verifyFn: passVerify}), row = id => r.rows.find(x => x.case === id);
+  for (const [id, why] of [['qbr', /JSON/], ['pitch', /slides/]]) {
+    assert.deepEqual([row(id).status, row(id).pass, row(id).finalize, row(id).failedStage], ['failed', false, false, 'read'], id);
+    assert.match(row(id).misses.join(), why, id);
+  }
   assert.deepEqual(r.summary, {passed: 3, total: 5});
 });
 

@@ -11,10 +11,10 @@ Does an agent that follows `SKILL.md` reach `FINALIZE PASS` on attempt 1, with t
 | `format` | name this format |
 | `density` | (in the prompt) build at this density |
 | `slides` | have between `[min, max]` slides |
-| `entities` | list every one of these companies in `deck.entities` |
-| `counts` | carry at least this many `chart`, `logo`, `donut` or `img` rows |
+| `entities` | list every one of these companies in `deck.entities` and show it on a slide |
+| `counts` | carry at least this many `chart`, `logo`, `donut` or `img` values, on a row, in a template's fill or on a chart's bars; a monogram is not a logo |
 
-A row passes only when `finalize` passes (validate `--strict`, create, verify `--strict`) and no semantic key misses. A deck that renders but drops a required vendor fails, and so does a faithful deck that `finalize` rejects.
+A row passes only when `finalize` passes (validate `--strict`, create, verify `--strict`) and no semantic key misses. A deck that renders but drops a required vendor fails, and so does a faithful deck that `finalize` rejects. A `model.json` that cannot be read is a failed row, and the other cases still score.
 
 ## Fair-run protocol
 
