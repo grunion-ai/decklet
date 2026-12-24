@@ -93,6 +93,8 @@ test('spell: business words the dictionary lacks pass, in the plural and the pos
   const c = await loadChecker('en'); if (!c) return;
   const on = text => flags({slides: [{els: [{text}]}]}, c);
   assert.deepEqual(on("Onboarding, roadmaps, the chatbot's rollout, cybersecurity, scalable telehealth, prosthodontists and accretive rollups"), []);
+  assert.deepEqual(on("Walkthroughs with fintechs and insurtechs, a fintech's onboarding's end, ecommerce's share, telehealth's reach, cybersecurity's cost"), []);
+  assert.deepEqual(on("walkthroughes, her's and your's"), ["her's", 'walkthroughes', "your's"]);
   assert.deepEqual(on('onbording, roadmpa, crosssell and runrate'), ['crosssell', 'onbording', 'roadmpa', 'runrate']);
   assert.ok(c.suggest('onbording').includes('onboarding'), 'the panel offers the word it knows');
   const [{default: nspell}, dict] = await Promise.all([import('nspell'), import('dictionary-en')]), bare = nspell(dict.default || dict);
