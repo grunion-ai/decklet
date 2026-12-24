@@ -141,6 +141,29 @@ for (const bn of projects()) {
   }, {timeout: 150000}));
 }
 
+for (const bn of projects(['webkit'])) live(`sheet auto-scroll (${bn}): Escape leaves the sheet where it is, five times over, while the thumbnails slide back (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+  const p = await openSheet(context, `back-${bn}.html`), y = (await bottom(p)) - 2;
+  for (let n = 1; n <= 5; n++) {
+    await p.evaluate(() => { sheet.scrollTop = 0; }); const c = await grab(p, 0); await p.mouse.move(c.x, y, {steps: 2});
+    await p.waitForFunction(() => sheet.scrollTop > 400, null, {timeout: 40000, polling: 20});
+    await p.mouse.move(c.x, 400, {steps: 3}); await p.waitForTimeout(260);
+    await p.mouse.move(c.x, y, {steps: 2}); assert.ok((await moved(p, 1)) > 0);
+    await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.cell.lift')); const at = await top(p);
+    await p.waitForTimeout(300); assert.equal(await top(p), at, `time ${n}`); await p.mouse.up();
+  }
+  assert.deepEqual(p.errs, []);
+}, {timeout: 150000}));
+
+for (const bn of projects()) live(`sheet (${bn}): a narrower or wider window keeps the thumbnails you were looking at (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+  const p = await openSheet(context, `width-${bn}.html`), first = () => p.evaluate(() => { const t = sheet.getBoundingClientRect().top, c = [...grid.children].find(c => c.getBoundingClientRect().bottom > t + 1); return [+c.dataset.n, (t - c.getBoundingClientRect().top) / c.offsetHeight]; });
+  await p.evaluate(() => { sheet.scrollTop = 1500; }); await p.waitForTimeout(150); const [n, y] = await first(); assert.ok(n >= 15, `slide ${n + 1}`);
+  for (const width of [900, 1500, 1280]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const [k, top] = await first(); assert.ok(k === n && Math.abs(top - y) <= 0.05, `${width}px: slide ${k + 1}, ${top.toFixed(2)} of it above the edge, was slide ${n + 1}, ${y.toFixed(2)}`); }
+  await p.setViewportSize({width: 1440, height: 800}); await p.evaluate(() => { sheet.scrollTop = 0; }); await p.waitForTimeout(150);
+  for (const width of [720, 480, 1440]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const back = await p.evaluate(() => [sheet.scrollTop, document.getElementById('sheet-back').getBoundingClientRect().top >= 0]); assert.deepEqual(back, [0, true], `${width}px: a sheet at its top stays there, with the Back button in view`); }
+  await p.evaluate(() => { sheet.scrollTop = 5; }); await p.waitForTimeout(150); await p.setViewportSize({width: 480, height: 800}); await p.waitForTimeout(250); assert.ok(await p.evaluate(() => sheet.scrollTop <= 5), 'a sheet scrolled by a hair does not slide down');
+  assert.deepEqual(p.errs, []);
+}, {timeout: 60000}));
+
 test('sheet auto-scroll: a requestAnimationFrame loop, 64px zones, 20px a frame, halved under reduced motion; no CSS smooth scroll', () => {
   const tpl = fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8');
   assert.match(tpl, /const EDGE=64,VMAX=20;/);
@@ -148,4 +171,5 @@ test('sheet auto-scroll: a requestAnimationFrame loop, 64px zones, 20px a frame,
   assert.match(tpl, /requestAnimationFrame\(asTick\)/);
   assert.match(tpl, /sheet\.addEventListener\('scroll',/, 'a wheel or trackpad scroll re-runs the drop target');
   assert.doesNotMatch(tpl, /scroll-behavior:\s*smooth/);
+  assert.match(tpl, /#sheet\{[^}]*overflow-anchor:none/, 'the browser never moves the sheet by itself: Safari 27.2 followed a thumbnail as it slid back after Escape (harness#1114)');
 });
