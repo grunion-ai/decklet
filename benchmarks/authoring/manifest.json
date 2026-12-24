@@ -3,14 +3,14 @@
   "version": 1,
   "cases": [
     {"id": "pitch", "prompt": "prompts/pitch.md", "format": "slides", "density": "speaker", "slides": [8, 12], "entities": [],
-      "about": {"wait": "wait|dock|door|queue|in line", "fees": "fee|detention", "warehouses": "warehouse|site|live|today|now", "ask": "rais(e|es|ing)|seed|round|\\bask"},
+      "about": {"wait": "wait|dock|door|queue|in line|idle|delay|unload", "fees": "fee|detention|cost|penalt|demurrage", "warehouses": "warehouses|sites|live|today|now", "ask": "rais(e|es|ing)|seed|round|\\bask|capital|funding|to reach|(gets|takes) us|18 months"},
       "says": [
         ["the company's name", "Tidewater"],
-        {"what": "a truck waits 2.4 hours", "about": "wait", "as": ["\\b2\\.4[- ]?h", "\\b2 ?h(ou)?r?s? ?(and )?24", "\\b144 min"]},
+        {"what": "a truck waits 2.4 hours", "about": "wait", "as": ["\\b2\\.4[- ]?h", "\\b2 ?h(ou)?r?s? ?(and )?24", "\\b144 min", "two hours (and )?twenty[- ]four"]},
         {"what": "detention fees cost $310,000", "about": "fees", "as": ["\\$310(,000| ?k| thousand)", "\\$0?\\.31 ?M"]},
         {"what": "38 warehouses are live", "about": "warehouses", "as": ["\\b38\\b"]},
-        {"what": "the ask is $6M", "about": "ask", "as": ["\\$6(\\.0)? ?(M|million)\\b"]},
-        {"what": "the goal is 250 warehouses", "about": "warehouses", "as": ["\\b250\\b"]}],
+        {"what": "the ask is $6M", "about": "ask", "as": ["\\$6(\\.0)? ?(M|million)\\b", "\\bsix million"]},
+        {"what": "the goal is 250 warehouses", "about": "warehouses", "as": ["\\b250\\b", "two hundred (and )?fifty"]}],
       "draws": [{"from": 41, "to": 186}]},
     {"id": "qbr", "prompt": "prompts/qbr.md", "format": "slides", "density": "reading", "slides": [6, 10], "entities": [],
       "about": {"tickets": "ticket|volume|contacts|requests", "first response": "respon|repl(y|ies)|answer|wait", "CSAT": "CSAT|satisf", "backlog": "backlog|unresolved|open at|closed with|still open", "self-serve": "self-?\\s?serv|deflect|help[- ]cent"},

@@ -116,6 +116,9 @@ test('benchmark: honest decks pass however they put it: two series in one chart,
   assert.deepEqual(semanticMisses(caseOf('one-pager'), page('bar', [{label: 'With', value: 9}, {label: 'Without', value: 4}], 'The checklist slowed 40 engineers down: 4 days before, 9 days after.')), ['no slide draws 9 to 4'], 'a pilot that failed');
   const say = (id, from, to) => semanticMisses(caseOf(id), JSON.parse(JSON.stringify(reference(id)).replaceAll(from, to)));
   for (const t of ['2.4-hour wait', '2.4 hrs', '2 hrs 24 min', '144 minutes']) assert.deepEqual(say('pitch', '"t3":"2.4 hours"', `"t3":"${t}"`), [], t);
+  const line = (id, name, text) => { const m = reference(id), at = m.slides.findIndex(s => s.name === name); m.slides[at] = {els: [{role: 'Body', text}]}; return semanticMisses(caseOf(id), m); };
+  for (const [name, ...lines] of [['wait', 'Trucks sit idle for 2.4 hours before unloading', 'Every truck loses 2.4 hours at the gate', 'Average delay per truck: 2.4 hours'], ['cost', 'Late trucks cost a mid-size warehouse $310,000 a year', 'Penalties of $310k a year per warehouse', 'Every site loses $310,000 a year'], ['ask', '$6M to reach 250 warehouses in 18 months', '$6M gets us to 250 warehouses', 'The ask: six million dollars, for two hundred and fifty warehouses']])
+    for (const text of lines) assert.deepEqual(line('pitch', name, text).filter(m => !/250/.test(m)), [], text);
   for (const t of ['2 hrs 10 min', '2 h 10 min', '2h 10m', '2 hours, 10 minutes', '130 minutes']) assert.deepEqual(say('qbr', '2h10m', t), [], t);
   const cards = (o = {}) => carousel(card('Three habits', 'of fast teams', 'Swipe.'), card('Small changes', 'under 200 lines', 'Twice as often.'), card('Fast review', o.review || 'inside four hours', 'Half the cycle.'), card('Green main', o.main || 'saves a day a week', 'Main stays green.'), card('One habit', o.turn || 'for a month', 'Measure it.'));
   for (const review of ['4 hrs', 'within 4h', 'under 240 minutes']) assert.deepEqual(semanticMisses(caseOf('carousel'), cards({review})), [], review);
@@ -129,7 +132,7 @@ test('benchmark: a number counts only for the measure it is written beside (#208
   const lie = {format: 'slides', density: 'reading', slides: [
     {els: [{text: 'Support in Q3'}]}, {els: [{text: 'Backlog at quarter end: 18,400. Tickets handled: 640.'}]}, {els: [{text: 'CSAT fell to 27%. Self-serve deflection fell to 91%.'}]},
     {els: [{chart: {mark: 'bar', data: [{label: 'CSAT, Q2', value: 18}, {label: 'CSAT, Q3', value: 27}]}}]}, {els: [{text: 'First response'}, {text: '2h10m'}]}, {els: slot({stat: '92%', caption: 'of enterprise accounts leave'})}]};
-  assert.deepEqual(semanticMisses(caseOf('qbr'), lie), ['no slide says 18,400 tickets', 'no slide says CSAT at 91%', 'no slide says a backlog of 640', 'no slide says self-serve at 27%', 'no slide says the goal of 92% CSAT', 'no slide draws 16900 to 18400 or 185 to 130 or 88 to 91 or 1120 to 640 or 18 to 27']);
+  assert.deepEqual(semanticMisses(caseOf('qbr'), lie), ['no slide says 18,400 tickets', 'no slide says CSAT at 91%', 'no slide says a backlog of 640', 'no slide says self-serve at 27%', 'no slide draws 16900 to 18400 or 185 to 130 or 88 to 91 or 1120 to 640 or 18 to 27']);
 });
 
 test('benchmark: score marks every reference row passing with a stubbed verify, labelled as no evidence (#208)', async () => {

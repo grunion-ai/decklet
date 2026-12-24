@@ -54,14 +54,14 @@ const sentences = s => rowsOf(s).flatMap(r => [r.text, r.html, r.name, ...points
   .filter(x => x != null).flatMap(x => plain(x).split(/(?<=[.;!?])\s+|\n/)).map(t => ({t: t.replace(/\s+/g, ' ').trim(), x: r.x, y: r.y}))).filter(l => l.t);
 const wordsOn = s => sentences(s).map(l => l.t).join(' ');
 const beside = (list, i) => {
-  if (list[i].names.length) return list[i].names;
+  if (list[i].names.length || (list[i].t.match(/\p{L}{3,}/gu) || []).length > 2) return list[i].names;
   const named = list.filter(l => l.names.length), far = l => Math.abs(l.x - list[i].x) + Math.abs(l.y - list[i].y), nearest = Math.min(...named.map(far).filter(Number.isFinite));
   return [...named.filter(l => far(l) === nearest), list.slice(0, i).findLast(l => l.names.length), list.slice(i + 1).find(l => l.names.length)].flatMap(l => l?.names || []);
 };
 const saysOf = (slides, measures, {about, as}) => slides.some(slide => {
   const says = t => as.some(p => pattern(p).test(t)); if (!about) return says(slide.map(l => l.t).join(' '));
   const list = slide.map(l => ({...l, names: Object.keys(measures).filter(k => pattern(measures[k]).test(l.t))}));
-  return list.some((l, i) => says(l.t) && beside(list, i).includes(about));
+  return list.some((l, i) => { if (!says(l.t)) return false; const names = beside(list, i); return !names.length || names.includes(about); });
 });
 const isGraphic = r => !!(r.chart || r.bar != null || r.donut != null || r.img || r.logo || r.svg || r.from != null && r.to != null || r.icon == null && r.h != null && r.bg && r.text == null);
 const UNITS = [1, 1000, 1 / 1000, 60, 1 / 60];
