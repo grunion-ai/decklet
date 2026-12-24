@@ -375,7 +375,8 @@ export function validate(deck) {
     if (r.svg && /<script|href\s*=\s*["']https?:/i.test(r.svg)) E('contract/svg-script', `${where}: svg contains script or external href`);
     // a stand-in mark is a drawing aid, never a shipped brand: a real deck must replace it, a sample sheet says deck.draft
     if (r.placeholder != null) { if (deck.draft) stands.add(String(r.placeholder)); else E('assets/placeholder', `${where}: placeholder mark "${r.placeholder}" may not ship — swap in the real logo, or set deck.draft on a sample sheet`); }
-    if (textual && /^\s*\d+\s*\/\s*\d+\s*$/.test(plain(r))) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
+    const page = textual && /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(plain(r));
+    if (page && +page[1] <= +page[2]) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
     // geometry: inside the canvas (slot geometry resolved)
     const right = r.after != null ? null : r.right ?? (r.x == null && slot ? slot.right : null), y = r.y ?? (slot && slot.y) ?? 0, w = r.w ?? (slot && slot.w);
     const x = r.after != null ? ((placed(r, s) || {}).row || {}).x ?? 0 : right != null ? (isNum(w) ? W - right - w : 0) : r.x ?? (slot && slot.x) ?? 0;

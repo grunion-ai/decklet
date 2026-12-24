@@ -7,7 +7,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {validate} from '../bin/validate.mjs';
+import {validate, validateModel} from '../bin/validate.mjs';
 import {create} from '../bin/create.mjs';
 import {verify, modelOf} from '../bin/verify.mjs';
 import {chartRows, expandCharts, checkChart, hbarGeometry} from '../lib/chart.mjs';
@@ -274,12 +274,45 @@ test('chart: the `chart` library layout accepts a chart row in its chart slot, a
   expandCharts({...raw, layouts: create(raw).deck.layouts}); // resolves the slot through the merged layouts
 });
 
+const SIZES = [900, 9000, 16900, 184000, 1840000, 18400000], sized = (mark, max) => ({name: `${mark}-${max}`, layout: 'chart', els: [{slot: 'title', text: 'Two quarters'}, {slot: 'chart', chart: {mark, data: [0.62, 0.74, 0.91, 1].map((v, k) => ({label: 'Q' + (k + 1), value: Math.round(max * v)}))}}, {slot: 'takeaway', text: 'Up every quarter.'}, {slot: 'source', text: 'Desk log, 2026'}]});
+test('chart: a label is as wide as its number, so a chart of any size passes the gate, and a short one is drawn as before (harness#1137)', () => {
+  for (const [w, h] of [[960, 540], [1600, 900]]) for (const mark of ['bar', 'line', 'hbar']) for (const max of SIZES) {
+    const {warnings, errors} = validateModel({w, h, density: 'reading', slides: [sized(mark, max)]});
+    assert.deepEqual([...errors, ...warnings].filter(x => !/^slides\[0\]: text only/.test(x)), [], `${mark} to ${max} at ${w}`);
+  }
+  const loss = {...sized('line', 900), els: sized('line', 900).els.map(r => r.chart ? {...r, chart: {mark: 'line', encoding: {min: -2000000, max: 100}, data: r.chart.data.map(d => ({...d, value: -1500, text: '-1.5K'}))}} : r)};
+  assert.deepEqual(validateModel({w: 960, h: 540, density: 'reading', slides: [loss]}).warnings.filter(x => /wider/.test(x)), [], 'the low end of the scale counts too');
+  const labels = mark => max => chartRows({...BOX, chart: sized(mark, max).els[1].chart}, roles).filter(r => r.role === 'Label');
+  for (const mark of ['bar', 'line', 'hbar']) assert.deepEqual(labels(mark)(900).map(r => r.w), labels(mark)(90).map(r => r.w), mark + ': short numbers keep one geometry');
+  const gutter = max => { const rows = chartRows({...BOX, chart: sized('bar', max).els[1].chart}, roles), scale = rows.find(r => r.role === 'Label'); return [scale.x, scale.x + scale.w, rows[0].x]; };
+  assert.deepEqual(gutter(900), [60, 102, 112]);
+  for (const max of SIZES) { const [left, right, plot] = gutter(max); assert.deepEqual([left, plot - right], [60, 10], `${max}: the scale label ends 10px before the plot`); }
+});
+
+test('chart: value labels on a line stay inside the chart and never cover each other in silence: a crowded chart stops, and an empty text clears it (harness#1137)', () => {
+  const series = (n, keep = () => true) => ({mark: 'line', data: Array.from({length: n}, (_, k) => ({label: String(k + 1), value: Math.round(1840000 * (0.55 + 0.45 * k / (n - 1))), ...(keep(k) ? {} : {text: ''})}))});
+  const labels = chart => chartRows({...BOX, chart}, roles).filter(r => r.role === 'Label' && r.color === 'var(--fg)' && r.text !== '');
+  const covers = rows => rows.filter((a, k) => rows.some((b, j) => j < k && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)).length;
+  const said = chart => { const v = validateModel({w: 960, h: 540, density: 'reading', slides: [{layout: 'chart', els: [{slot: 'title', text: 'Growth'}, {slot: 'chart', chart}, {slot: 'takeaway', text: 'Up.'}, {slot: 'source', text: 'Desk log, 2026'}]}]}); return [...v.errors, ...v.warnings].filter(x => /overlap/.test(x)); };
+  const year = labels(series(12)); assert.equal(covers(year), 0, 'twelve months in the millions'); assert.deepEqual(said(series(12)), []);
+  for (const r of year) assert.ok(r.x >= BOX.x && r.x + r.w <= BOX.x + BOX.w && r.y >= BOX.y, JSON.stringify(r));
+  assert.ok(said(series(24)).length > 0, 'twenty-four labels that cannot all fit are named, never drawn over each other in silence');
+  assert.deepEqual(said(series(24, k => k % 6 === 0 || k === 23)), [], 'labels on the points that matter');
+});
+
+test('chart: a season or a fiscal year on the axis is not a page counter, and a typed counter still is (harness#1137)', () => {
+  const said = text => validateModel({w: 960, h: 540, slides: [{els: [{x: 60, y: 60, w: 200, role: 'Label', text}]}]}).diagnostics.filter(d => d.code === 'contract/hardcoded-counter').length;
+  for (const text of ['2022/23', '2023/24', '24/7', '5/1']) assert.equal(said(text), 0, text);
+  for (const text of ['3 / 9', '1/12', '12/12']) assert.equal(said(text), 1, text);
+});
+
 live('live: chart rows render with parity and zero page errors, and the expanded rows drag like any other row', async () => {
   const m = {w: 960, h: 540, slides: [
     {name: 'bars', layout: 'chart', els: [{slot: 'title', text: 'Renewals by month'}, {slot: 'chart', chart: bars}, {slot: 'takeaway', text: 'Up every month.'}]},
     {name: 'line', layout: 'chart', els: [{slot: 'title', text: 'Renewal rate'}, {slot: 'chart', chart: rising}, {slot: 'takeaway', text: 'The radar bent the curve.'}]},
     {name: 'hbar', layout: 'chart', els: [{slot: 'title', text: 'AI-CAD funding'}, {slot: 'chart', chart: {...funding, lead: 60}}, {slot: 'takeaway', text: 'Backflip is second.'}]},
   ]};
+  m.slides.push(...['bar', 'line', 'hbar'].map(mark => sized(mark, 18400000)));
   const f = path.join(tmp, 'charts.html'); fs.writeFileSync(f, create(m).html);
   const r = await verify(f, {out: path.join(tmp, 'v-charts'), strict: true, log: () => {}});
   assert.deepEqual(r.errors, [], JSON.stringify(r.parity.filter(p => !p.pass)));
