@@ -158,6 +158,8 @@ for (const bn of projects()) live(`sheet (${bn}): a narrower or wider window kee
   const p = await openSheet(context, `width-${bn}.html`), first = () => p.evaluate(() => { const t = sheet.getBoundingClientRect().top, c = [...grid.children].find(c => c.getBoundingClientRect().bottom > t + 1); return [+c.dataset.n, (t - c.getBoundingClientRect().top) / c.offsetHeight]; });
   await p.evaluate(() => { sheet.scrollTop = 1500; }); await p.waitForTimeout(150); const [n, y] = await first(); assert.ok(n >= 15, `slide ${n + 1}`);
   for (const width of [900, 1500, 1280]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const [k, top] = await first(); assert.ok(k === n && Math.abs(top - y) <= 0.05, `${width}px: slide ${k + 1}, ${top.toFixed(2)} of it above the edge, was slide ${n + 1}, ${y.toFixed(2)}`); }
+  await p.setViewportSize({width: 1440, height: 800}); await p.evaluate(() => { sheet.scrollTop = 0; }); await p.waitForTimeout(150);
+  for (const width of [720, 480, 1440]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const back = await p.evaluate(() => [sheet.scrollTop, document.getElementById('sheet-back').getBoundingClientRect().top >= 0]); assert.deepEqual(back, [0, true], `${width}px: a sheet at its top stays there, with the Back button in view`); }
   assert.deepEqual(p.errs, []);
 }, {timeout: 60000}));
 
