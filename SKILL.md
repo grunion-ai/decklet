@@ -42,6 +42,7 @@ All commands run from the repo root with plain Node ≥ 22. Installed as a Claud
 
 ### 1. Content — anything
 Outline, markdown, meeting notes, a transcript, a spreadsheet, a brief; finished HTML pages: [docs/import-html.md](docs/import-html.md). You distil it; nothing is pasted verbatim. One idea per slide. Numbers become marks drawn to scale, lists become rows on hairlines, sequences become steps joined by arrows, comparisons become the same rows in two columns.
+**Keep `research.md` beside the model:** a row per figure with its document, link and retrieval date. A number the person gave you says `brief` where the link goes, one you worked out `derived`. Name the file in the model as `research`, and `validate` warns on every figure a slide shows that it does not list ([docs/research.md](docs/research.md)). A source line names the document, never a category.
 
 ### 2. Format — one of
 | format | canvas (model px) | print page | status |
@@ -371,9 +372,6 @@ Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), 
 - **Hand-built arrows.** Three `line` rows for one head, a centre coordinate for a target, a flush end on a box. A connector row, or `arrow:'end'` with `to:`.
 - **A dead CTA.** A painted button with no `href`: no click in the deck, no annotation in the PDF. Put the `href` on the box **and** on its label row.
 - **Hand-built logos and rankings.** Three rows per logo with the name's x worked out from its aspect; rects computed into a bar ranking; the same data: URI pasted on nine slides. A `logo` row, `mark:'hbar'`, `deck.assets`.
-- **Monograms for real companies.** A listed company drawn as initials. Rerun `decklet-assets` with `--domain` or supply the file.
-- **Font pickers / ad-hoc colours.** No per-row font families, no rainbow of hexes. Tokens and roles only; literal hex is for chart series.
-- **Walls of text.** More than ~60 Body words on a 16:9 slide, or Body wrapping past 3 lines. Split the slide.
 - **Network anything.** No webfonts, CDNs, remote images. Images and clips are data: URIs; fonts are installed or system stacks.
 - **Motion everywhere.** Every row carrying `anim`, or an anim invented outside the four. Motion marks the reading order of a few rows; the rest are already there.
 - **Unverified hand-off.** A deck without a `FINALIZE PASS` is not done.

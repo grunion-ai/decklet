@@ -75,6 +75,7 @@ export function schemas() {
     required: ['slides'],
     properties: {
       $schema: str, w: num, h: num, format: {enum: FORMATS}, page: {enum: PAGES}, title: str, lang: str, id: str, rev: str,
+      research: d('the research file beside the model; validate warns on a figure it does not list', str),
       spell: {type: 'object', properties: {ignore: {type: 'array', items: str}}}, counter: {const: 0},
       density: {enum: Object.keys(DENSITY)}, draft: {type: 'boolean'}, viewOnly: d('true opens the deck as a viewer on every device, with no editing', {type: 'boolean'}), pptx: d('true adds a Download PPTX button: one full-slide picture per slide', {type: 'boolean'}),
       styles: {type: 'object', properties: {roles, margin: num, pad: {type: 'object', additionalProperties: str}, gap: num}},

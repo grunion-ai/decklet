@@ -35,7 +35,8 @@ Now fill `MANIFEST.md`, before any JSON.
   nine things and eight slides.
 - Every number in the brief gets a manifest line and a slide. A number with no slide is a gap in the plan, and the plan
   is cheap to change. Derived numbers get their arithmetic written out beside them (`0.65 × 14 + 0.35 × 23 = 17.15`),
-  so the second pass checks a computation rather than re-doing it.
+  so the second pass checks a computation rather than re-doing it. Where a number came from goes in `research.md`
+  ([docs/research.md](research.md)), which `validate` holds the slides to.
 
 The columns are `Must-include | Slide | Shape | Checked`. A manifest that turns up nothing missing still pays: it is the thing that makes you read each slide later as a set of
 claims instead of as a layout.
