@@ -107,6 +107,18 @@ test('K26: validate warns when a long source collides with the legend on the foo
   assert.deepEqual(collide(noLegend), []);
 });
 
+live('a legend with no source line stays on the slide beside a footer on the left or on the right (harness#1136)', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const [name, foot] of [['right', RIGHT], ['left', LEFT]]) {
+      const f = path.join(tmp, `legend-${name}.html`); fs.writeFileSync(f, create(deck(foot, [{...chart(), els: chart().els.filter(r => r.slot !== 'source')}])).html);
+      const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(200);
+      const at = await p.evaluate(() => { const c = canvas.getBoundingClientRect(), k = c.width / W, box = d => { const r = d.getBoundingClientRect(); return [(r.left - c.left) / k, (r.right - c.left) / k].map(Math.round); }; return {legend: box(canvas.querySelector('[data-foot]')), name: box(canvas.querySelector('[data-footer]')), num: box(canvas.querySelector('.num'))}; });
+      assert.ok(at.legend[0] >= 60 && at.legend[1] < at.name[0] && at.num[1] <= 901, `${name}: ${JSON.stringify(at)}`); await p.close();
+    }
+  } finally { await b.close(); }
+});
+
 live('the foot line stands in the same place on the canvas, in the contact sheet, on the printed page, in the viewer and in the PDF button\'s picture (harness#1136)', async () => {
   const b = await pw.chromium.launch();
   try {
