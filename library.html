@@ -1214,6 +1214,7 @@ function reshape(it,[l,t,w,h],[nl,nt,nw,nh],p,hz,vt,many){
 }
 var deep=null,above=null,pressed=null,spot=null,dig=null;
 const take=(k,top)=>{sel.clear();sel.add(k);deep=k===top?null:k;above=top;render()};
+const fillsSlide=k=>{const r=nodeOf(k).getBoundingClientRect(),c=canvas.getBoundingClientRect();return r.width>=c.width-4&&r.height>=c.height-4};
 const stackAt=e=>[...new Set(document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest&&n.closest('#canvas .el')).filter(Boolean))].map(keyOf);
 addEventListener('keydown',()=>clearTimeout(dig),true);
 $('wrap').addEventListener('mousedown',e=>{
@@ -1228,9 +1229,9 @@ $('wrap').addEventListener('mousedown',e=>{
     drag={mode:'pt',el,pt:e.target.dataset.pt,o:JSON.parse(JSON.stringify({x:el.x,y:el.y,line:el.line,curve:el.curve})),sx:e.clientX/scale,sy:e.clientY/scale,moved:true};
     e.preventDefault();return;
   }
-  if(e.target.dataset.rz&&e.detail>=2&&sel.size===1&&stackAt(e).includes([...sel][0])){e.preventDefault();edit([...sel][0]);return}
+  if(e.target.dataset.rz&&e.detail>=2&&sel.size===1&&pressed===[...sel][0]&&stackAt(e).includes(pressed)){e.preventDefault();edit(pressed);return}
   if(e.target.dataset.rz){
-    const its=held().map(it=>({...it,b:painted(it),own:copy(it.el)}));
+    pressed=null;const its=held().map(it=>({...it,b:painted(it),own:copy(it.el)}));
     drag={mode:'size',p:e.target.dataset.rz,its,box:unite(its.map(it=>it.b)),sx:e.clientX/scale,sy:e.clientY/scale,moved:false};
     e.preventDefault();return;
   }
@@ -1248,10 +1249,10 @@ $('wrap').addEventListener('mousedown',e=>{
     if(!present()){const cr=canvas.getBoundingClientRect();drag={mode:'band',bx:(e.clientX-cr.left)/scale,by:(e.clientY-cr.top)/scale,base:new Set(sel),box:null};e.preventDefault()}
     render();return}
   if(t.isContentEditable)return;
-  let k=keyOf(t),next=null,now=false;const add=e.metaKey||e.ctrlKey||e.shiftKey,cur=sel.size===1?[...sel][0]:null,ks=stackAt(e),under=c=>ks[(ks.indexOf(c)+1)%ks.length];
+  let k=keyOf(t),next=null,now=false;const add=e.metaKey||e.ctrlKey||e.shiftKey,cur=sel.size===1?[...sel][0]:null,ks=stackAt(e),under=(c,from=ks)=>from[(from.indexOf(c)+1)%from.length],near=c=>under(c,ks.filter(x=>x===c||!fillsSlide(x)));
   if(e.altKey&&!add){spot=[e.clientX,e.clientY];e.preventDefault();take(under(ks.includes(cur)?cur:k),k);return}
   if(!add&&e.detail<2){const same=spot&&Math.hypot(e.clientX-spot[0],e.clientY-spot[1])<4;spot=[e.clientX,e.clientY];
-    if(deep!=null&&cur===deep&&ks.includes(deep)&&(ks[0]===above||ks[0]===deep)){next=same?under(deep):k;now=!same;k=deep}else{deep=null;if(same&&cur===k)next=under(k)}
+    if(deep!=null&&cur===deep&&ks.includes(deep)&&(ks[0]===above||ks[0]===deep)){next=same?near(deep):k;now=!same;k=deep}else{deep=null;if(same&&cur===k)next=near(k)}
     if(next===k||e.button)next=null;pressed=k}
   else if(!add&&pressed!=null&&ks.includes(pressed)&&hasWords(pressed))k=pressed;
   if(add){sel.has(k)?sel.delete(k):sel.add(k)}

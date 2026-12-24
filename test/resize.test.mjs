@@ -178,8 +178,9 @@ const typing = p => p.evaluate(() => canvas.querySelector('[contenteditable="tru
 live('selection: a backdrop you dug out gives way to any other row, on this slide and the next', async () => session('chromium', {...model([BACK, TITLE, FAR]), slides: [{els: [BACK, TITLE, FAR]}, {els: [BACK, TITLE, FAR]}]}, async (p, h) => {
   const s = await h.scale(), pull = async (x, y) => { const [a, b] = await h.point(x, y); await p.mouse.move(a, b); await p.mouse.down(); await p.mouse.move(a + 60 * s, b + 20 * s, {steps: 4}); await p.mouse.up(); await p.waitForTimeout(400); };
   const places = () => p.evaluate(() => slide().els.map(r => r.x));
-  await press(p, h, 160, 100); await press(p, h, 160, 100); assert.deepEqual(await h.chosen(), [0], 'two clicks on the title reach the backdrop');
-  await pull(160, 310); assert.deepEqual(await places(), [0, 100, 160], 'the row you drag is the row that moves');
+  await press(p, h, 160, 100); await press(p, h, 160, 100); assert.deepEqual(await h.chosen(), [1], 'a second click never takes a row as big as the slide');
+  await pull(160, 100); assert.deepEqual(await places(), [0, 160, 100], 'so the title you clicked twice still drags'); await p.keyboard.press('Control+z');
+  await h.click(160, 100, 'Alt'); assert.deepEqual(await h.chosen(), [0], 'an alt-click does'); await pull(160, 310); assert.deepEqual(await places(), [0, 100, 160], 'the row you drag is the row that moves');
   await p.keyboard.press('Escape'); await h.click(160, 100, 'Alt'); await p.click('#next'); await h.click(700, 450, 'Shift'); assert.deepEqual(await h.chosen(), [0]);
   await pull(160, 100); assert.deepEqual(await places(), [0, 160, 100], 'nothing dug out on one slide is remembered on the next');
 }));
@@ -193,12 +194,12 @@ live('selection: a slow double-click opens the row under the first press', async
   });
 });
 
-live('selection: a hand that moves one pixel still clicks, and a right-click keeps the row', async () => session('chromium', model([BACK, TITLE, FAR]), async (p, h) => {
+live('selection: a hand that moves one pixel still clicks, and a right-click keeps the row', async () => session('chromium', model([{...BACK, x: 80, y: 60, w: 600, h: 120}, TITLE, FAR]), async (p, h) => {
   const steps = () => p.evaluate(() => history.length), before = await steps();
   await press(p, h, 160, 100, {jitter: 1}); await press(p, h, 160, 100, {jitter: 1}); assert.deepEqual(await h.chosen(), [0], 'the second click still reaches the row underneath');
   await press(p, h, 160, 310, {jitter: 1}); assert.deepEqual(await h.chosen(), [2], 'and a click on another row still takes it');
   await press(p, h, 160, 310, {button: 'right'}); assert.deepEqual(await h.chosen(), [2], 'a right-click stays on the row');
-  assert.deepEqual([await p.evaluate(() => slide().els.map(r => r.x)), await steps()], [[0, 100, 100], before], 'nothing moved and nothing to undo');
+  assert.deepEqual([await p.evaluate(() => slide().els.map(r => r.x)), await steps()], [[80, 100, 100], before], 'nothing moved and nothing to undo');
 }));
 
 live('resize handles: in a small window a double-click anywhere on a short row opens it', async () => session('chromium', model([BACK, {x: 300, y: 200, w: 240, role: 'Body', text: 'Hello there friend'}]), async (p, h) => {
@@ -207,6 +208,13 @@ live('resize handles: in a small window a double-click anywhere on a short row o
     assert.equal(await typing(p), '1', `${dx},${dy}`);
   }
 }, {width: 760, height: 520}));
+
+live('resize handles: a handle pressed twice in a row still resizes, and never opens the row it lies on', async () => session('chromium', model([{x: 100, y: 200, w: 300, role: 'Body', text: 'Words to fit'}]), async (p, h) => {
+  const s = await h.scale(); await h.pick(0); const a = (await h.handles()).find(a => a.p === 'e'), x = a.x - 4;
+  await p.mouse.move(x, a.y); await p.mouse.down({clickCount: 1}); await p.mouse.up({clickCount: 1}); await p.waitForTimeout(120);
+  await p.mouse.down({clickCount: 2}); await p.mouse.move(x - 50 * s, a.y, {steps: 4}); await p.mouse.up({clickCount: 2});
+  assert.equal(await typing(p), undefined); assert.ok(Math.abs((await h.row(0)).w - 250) <= 1, `${(await h.row(0)).w}px`);
+}));
 
 live('resize handles: a row turned or scaled by its own css resizes from its stated size', async () => {
   for (const css of ['transform:rotate(-90deg)', 'transform:rotate(12deg)', 'transform:scale(1.2)']) await session('chromium', model([{x: 300, y: 200, w: 160, h: 60, bg: '#888', css}]), async (p, h) => {
