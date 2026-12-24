@@ -40,6 +40,8 @@ test('a file that leaves something open ends and fails with every result in the 
     stuck: `await open(); await new Promise(() => {}); test('is never reached', () => {});`,
     closes: `test('closes its server', async () => { (await open()).close(); });`,
     slow: `test('a quick one', () => {});\n${wait(300)} test('a slow one', async () => { ${wait(6500)} throw new Error('the slow failure'); });`,
+    todo: `test('a known gap', {todo: true}, () => { throw new Error('known'); });\n${wait(300)} await open(); ${wait(7000)} test('is never reached', () => {});`,
+    skips: `test('skips itself', t => { t.skip(); }); await open();`,
     late: `test('passes', () => {}); setTimeout(() => { throw new Error('thrown after the last test'); }, 300);`};
   const run = name => new Promise(ok => { const f = path.join(dir, name + '.test.mjs'); fs.writeFileSync(f, start + files[name]); const env = {...process.env, QUIET_LIMIT: '3'}; delete env.NODE_TEST_CONTEXT;
     const c = spawn(process.execPath, ['--import', path.join(root, 'test/helpers/end.mjs'), '--test', '--test-reporter=tap', f], {env}), t = setTimeout(() => c.kill('SIGKILL'), 40000); let text = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => { text += d; }); c.on('close', code => { clearTimeout(t); ok({code, text}); }); });
@@ -47,7 +49,7 @@ test('a file that leaves something open ends and fails with every result in the 
   const all = names.map(n => `== ${n}\n${got[n].text}`).join('\n');
   assert.deepEqual(names.map(n => [n, got[n].code]), names.map(n => [n, n === 'closes' ? 0 : 1]), all);
   for (const re of [/not ok \d+ - fails with a server open/, /ok \d+ - registered late/, /keeps it from ending/]) assert.match(got.fails.text, re);
-  for (const n of ['leaves', 'stuck']) assert.match(got[n].text, /keeps it from ending/, n);
+  for (const n of ['leaves', 'stuck', 'todo', 'skips']) assert.match(got[n].text, /keeps it from ending/, n);
   for (const n of ['closes', 'slow', 'late']) assert.doesNotMatch(got[n].text, /keeps it from ending/, n);
   assert.match(got.slow.text, /the slow failure/); assert.match(got.late.text, /thrown after the last test/);
 });
