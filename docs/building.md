@@ -61,7 +61,8 @@ Run it once and **read the spell flags it prints**. Under the flag line `create`
 `spell: {"ignore": ["tallyline", "qoq"]}`, the same words lowercased as `spell.ignore` matches them. Paste it into the
 model, drop back anything that is a real typo, and rebuild — a red underline under a customer's name is the first thing
 a human sees. A company listed in `entities` is a known word already, aliases and possessive included, so it never
-appears in that line. A word in `spell.ignore` covers its possessive too.
+appears in that line. A word in `spell.ignore` covers its possessive too. Decklet knows about 250
+business words the dictionary lacks, such as onboarding and roadmap (`lib/business-words.mjs`).
 
 ## 5. `verify --strict`
 
