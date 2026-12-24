@@ -106,3 +106,28 @@ test('K26: validate warns when a long source collides with the legend on the foo
   const noLegend = validate(create(deck(RIGHT, [{...chart(), els: footSlide(long).filter(r => r.slot !== 'legend')}])).deck);
   assert.deepEqual(collide(noLegend), []);
 });
+
+live('the foot line stands in the same place on the canvas, in the contact sheet, on the printed page, in the viewer and in the PDF button\'s picture (harness#1136)', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const [name, foot] of [['right', RIGHT], ['left', LEFT]]) {
+      const at = {};
+      for (const viewOnly of [false, true]) {
+        const f = path.join(tmp, `everywhere-${name}-${viewOnly}.html`); fs.writeFileSync(f, create(deck(foot, [chart(), chart()]), {viewOnly}).html);
+        const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(300);
+        Object.assign(at, await p.evaluate(async viewOnly => {
+          const line = cv => [...cv.querySelectorAll('[data-foot],[data-footer],.num')].map(d => [d.textContent.trim().slice(0, 9), ...['left', 'right', 'top'].map(k => Math.round(parseFloat(d.style[k]) || 0))]);
+          if (viewOnly) return {viewer: line(document.querySelector('#vstrip .cv'))};
+          const out = {canvas: line(canvas)}, seen = [], real = XMLSerializer.prototype.serializeToString;
+          sheetOpen(); out.sheet = line(grid.children[0].querySelector('.cv')); sheetRender(); out.redrawn = line(grid.children[0].querySelector('.cv')); sheetClose();
+          dispatchEvent(new Event('beforeprint')); out.print = line(document.querySelector('#print .cv')); dispatchEvent(new Event('afterprint'));
+          XMLSerializer.prototype.serializeToString = function (n) { if (n.querySelectorAll) seen.push(line(n)); return real.call(this, n); }; HTMLAnchorElement.prototype.click = () => {};
+          await exportPdf(); XMLSerializer.prototype.serializeToString = real; out.pdf = seen.find(l => l.length); return out;
+        }, viewOnly));
+        await p.close();
+      }
+      assert.ok(at.canvas.length >= 4, name);
+      for (const where of ['sheet', 'redrawn', 'print', 'viewer', 'pdf']) at.canvas.forEach((row, k) => row.forEach((v, j) => assert.ok(j ? Math.abs(v - at[where][k][j]) <= 4 : v === at[where][k][0], `${name} footer, ${where}: ${at[where][k]} where the canvas has ${row} inside its 1px border`)));
+    }
+  } finally { await b.close(); }
+});
