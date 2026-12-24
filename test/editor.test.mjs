@@ -315,9 +315,10 @@ for (const bn of ['chromium', 'webkit']) live(`the contact sheet keeps the untou
 // ROADMAP L2 — the in-file rasteriser (every engine takes it; see test/pdf.test.mjs) used to run 89 serial foreignObject renders with
 // nothing on screen but an aria-busy attribute that no CSS reads: the page looked frozen. The ⤓ button now counts pages
 // and paints a hairline bar, and the loop yields after each page so the frame lands.
+const still = html => html.replace(/ class="(?:animate)?"/g, '');
 live('⤓ in WebKit: the button counts `n / N` with a bar while exporting, reaches `12 / 12` before the blob exists, and comes back whole', async () => {
   const twelve = model({slides: Array.from({length: 12}, (_, i) => ({els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Slide ' + (i + 1)}, {x: 100, y: 300, line: [400, 300], arrow: 'end', h: 3}]}))});
-  const b = await pw.webkit.launch(); const p = await fresh(b, write('progress.html', create(twelve).html)); await p.waitForTimeout(1700); // the HUD icons play once on load, a beat apart: let the last one settle before the snapshot
+  const b = await pw.webkit.launch(); try { const p = await fresh(b, write('progress.html', create(twelve).html));
   const before = await p.evaluate(() => ({html: pdf.innerHTML, busy: pdf.hasAttribute('aria-busy')}));
   const seen = await p.evaluate(async () => {
     const texts = [], bars = []; let blobAt = -1;
@@ -333,22 +334,22 @@ live('⤓ in WebKit: the button counts `n / N` with a bar while exporting, reach
   assert.ok(seen.texts.indexOf('12 / 12') < seen.blobAt, `12 / 12 painted before the blob existed (blob at ${seen.blobAt}, 12/12 at ${seen.texts.indexOf('12 / 12')})`);
   assert.ok(seen.texts.length >= 12, `one tick per page: ${seen.texts.length}`);
   const widths = seen.bars.map(parseFloat); assert.ok(widths.at(-1) > widths[0], `the bar grew: ${seen.bars[0]} → ${seen.bars.at(-1)}`);
-  assert.equal(seen.html, before.html, 'the icon is back after the export');
+  assert.equal(still(seen.html), still(before.html), 'the icon is back after the export');
   assert.equal(seen.busy, false, 'aria-busy cleared');
   assert.deepEqual(seen.scale, [3, 3, 2, 2], 'raster scale: 3× to 40 slides, 2× above (L2.2)');
-  assert.deepEqual(p.errs, []); await b.close();
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
 });
 live('⤓ in WebKit: a page that throws restores the button and falls through to print()', async () => {
-  const b = await pw.webkit.launch(); const p = await fresh(b, write('progress-err.html', create(model()).html));
+  const b = await pw.webkit.launch(); try { const p = await fresh(b, write('progress-err.html', create(model()).html));
   const r = await p.evaluate(async () => {
     const html = pdf.innerHTML; let printed = 0; window.print = () => { printed++; };
     const g = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
     pdf.click(); while (!pdf.hasAttribute('aria-busy')) await new Promise(r => setTimeout(r, 5)); while (pdf.hasAttribute('aria-busy')) await new Promise(r => setTimeout(r, 5)); await new Promise(r => setTimeout(r, 50));
     CanvasRenderingContext2D.prototype.getImageData = g;
-    return {same: pdf.innerHTML === html, busy: pdf.hasAttribute('aria-busy'), printed, p: pdf.style.getPropertyValue('--p')};
+    return {html, after: pdf.innerHTML, busy: pdf.hasAttribute('aria-busy'), printed, p: pdf.style.getPropertyValue('--p')};
   });
-  assert.equal(r.same, true, 'icon restored after the failure'); assert.equal(r.busy, false); assert.equal(r.printed, 1, 'print() is the fallback'); assert.equal(r.p, '', 'no stale bar');
-  await b.close();
+  assert.equal(still(r.after), still(r.html), 'icon restored after the failure'); assert.equal(r.busy, false); assert.equal(r.printed, 1, 'print() is the fallback'); assert.equal(r.p, '', 'no stale bar');
+  } finally { await b.close(); }
 });
 
 // Issue #79: ⌘C / ⌘V did nothing on a canvas selection; the only clipboard was the contact sheet's, and it held slides.

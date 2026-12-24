@@ -141,6 +141,7 @@ body.leased #canvas{cursor:not-allowed}
 #update{display:contents;--update-h:26px;--update-pad:10px;--update-gap:6px;--update-icon:16px;--update-font:500 12px/16px ui-monospace,Menlo,monospace;--update-note-font:12px/16px ui-monospace,Menlo,monospace;--update-radius:6px;--update-bg:var(--card);--update-line:var(--line);--update-ink:var(--fg);--update-mute:var(--muted);--update-go:var(--accent);--update-on-go:var(--card);--update-ok:#3fb950;--update-bad:#f85149}
 body.present #update{display:none}
 @media (max-width:1200px){#update .update-note{display:none}}
+@media (max-width:850px){#hud #shot{display:none}}
 @media (max-width:800px){#update .update-btn span{display:none}}
 /*UPDATECSS*/
 :is(#update-btn, .update-btn) { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--update-gap); height: var(--update-h); min-width: 0; min-height: 0; margin: 0; padding: 0 var(--update-pad); border: 1px solid var(--update-line); border-radius: var(--update-radius); corner-shape: var(--update-corner, round); background: var(--update-bg); color: var(--update-ink); font: var(--update-font); white-space: nowrap; cursor: default; animation: update-in .16s ease; }
@@ -169,7 +170,7 @@ body.present #update{display:none}
    buttons). The desktop editor keeps its 13px nibs: a fine pointer never enters this block. */
 @media (pointer: coarse){.el .h{width:calc(28px/var(--S,1));height:calc(28px/var(--S,1));right:calc(-14px/var(--S,1));bottom:calc(-14px/var(--S,1));border-width:calc(2px/var(--S,1));border-radius:calc(6px/var(--S,1))}#canvas .h.pt{width:calc(28px/var(--S,1));height:calc(28px/var(--S,1));border-width:calc(2px/var(--S,1))}#hud button{min-height:44px}#tb button{min-height:44px}#tb button.sw{width:44px;height:44px;padding:10px;border:0;background-clip:content-box;box-shadow:inset 0 0 0 10px var(--card),inset 0 0 0 12px var(--line)}#tb button.sw.on{background-clip:content-box;box-shadow:inset 0 0 0 10px var(--card),inset 0 0 0 13px var(--fg)}}
 .mi-chevron-left path { transition: all 0.2s ease-in; } .mi-chevron-left .chevron { transform: translateX(-3px); }.mi-chevron-right path { transition: all 0.2s ease-in; } .mi-chevron-right .chevron { transform: translateX(3px); }.mi-plus .plus { overflow: visible; } .mi-plus .horizontal, .mi-plus .vertical { stroke-dasharray: 14; stroke-dashoffset: 0; transition: stroke-dashoffset 0.15s ease-out; } .mi-plus .plus.animate .horizontal { opacity: 0; animation: mi-plus-lineAnimation 0.3s ease-out forwards; } .mi-plus .plus.animate .vertical { opacity: 0; animation: mi-plus-lineAnimation 0.3s ease-out 0.25s forwards; /* Start shortly before horizontal ends */ } @keyframes mi-plus-lineAnimation { 0% { opacity: 0; stroke-dashoffset: 14; } 15% { opacity: 1; stroke-dashoffset: 14; } 100% { opacity: 1; stroke-dashoffset: 0; } }.mi-layout-grid .layout-grid-icon { overflow: visible; } .mi-layout-grid .layout-grid-icon.animate .top-right-panel { opacity: 0; animation: mi-layout-grid-fadeInTop 0.35s ease-out forwards; } .mi-layout-grid .layout-grid-icon.animate .bottom-right-panel { opacity: 0; animation: mi-layout-grid-fadeInRight 0.35s ease-out 0.1s forwards; } .mi-layout-grid .layout-grid-icon.animate .bottom-left-panel { opacity: 0; animation: mi-layout-grid-fadeInBottom 0.35s ease-out 0.2s forwards; } .mi-layout-grid .layout-grid-icon.animate .top-left-panel { opacity: 0; animation: mi-layout-grid-fadeInLeft 0.35s ease-out 0.3s forwards; } @keyframes mi-layout-grid-fadeInLeft { 0%, 50% { opacity: 0; transform: translateX(-10px); } 80% { opacity: 0.8; transform: translateX(2px); } 100% { opacity: 1; transform: translateX(0); } } @keyframes mi-layout-grid-fadeInRight { 0%, 50% { opacity: 0; transform: translateX(10px); } 80% { opacity: 0.8; transform: translateX(-2px); } 100% { opacity: 1; transform: translateX(0); } } @keyframes mi-layout-grid-fadeInTop { 0%, 50% { opacity: 0; transform: translateY(-10px); } 80% { opacity: 0.8; transform: translateY(2px); } 100% { opacity: 1; transform: translateY(0); } } @keyframes mi-layout-grid-fadeInBottom { 0%, 50% { opacity: 0; transform: translateY(10px); } 80% { opacity: 0.8; transform: translateY(-2px); } 100% { opacity: 1; transform: translateY(0); } }.mi-copy .copy-rect, .mi-copy .copy-path { transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); } .mi-copy .copy-rect.animate { transform: translate(-3px, -3px); } .mi-copy .copy-path.animate { transform: translate(3px, 3px); } .mi-copy svg { overflow: visible; }.mi-file-down g.animate path { transform: translateY(2px); transition: transform 0.3s cubic-bezier(0.68, -0.6, 0.32, 1.6); } .mi-file-down g path { transform: translateY(0); transition: transform 0.3s cubic-bezier(0.68, -0.6, 0.32, 1.6); }.mi-maximize path { transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); } .mi-maximize .bottom-right { transform: translate(2px, 2px); } .mi-maximize .bottom-left { transform: translate(-2px, 2px); } .mi-maximize .top-right { transform: translate(2px, -2px); } .mi-maximize .top-left { transform: translate(-2px, -2px); } .mi-maximize svg { overflow: visible; }.mi-info .animate-icon { transition: transform 0.5s ease-in-out; } .mi-info .animate-path { transition: transform 0.5s ease-in-out; transform-origin: center; animation: mi-info-rotateAnimation 0.5s ease-in-out; } @keyframes mi-info-rotateAnimation { 0% { transform: rotate(0deg); } 20% { transform: rotate(-10deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-10deg); } 100% { transform: rotate(0deg); } }.mi-grip circle { transform-origin: center; transform-box: fill-box; } .mi-grip .dots.animate circle { animation: mi-grip-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both; } .mi-grip .dots.animate circle:nth-child(2), .mi-grip .dots.animate circle:nth-child(4) { animation-delay: 0.05s; } .mi-grip .dots.animate circle:nth-child(3), .mi-grip .dots.animate circle:nth-child(5), .mi-grip .dots.animate circle:nth-child(7) { animation-delay: 0.1s; } .mi-grip .dots.animate circle:nth-child(6), .mi-grip .dots.animate circle:nth-child(8) { animation-delay: 0.15s; } .mi-grip .dots.animate circle:nth-child(9) { animation-delay: 0.2s; } @keyframes mi-grip-pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }.mi-save .lid { transition: transform 0.3s cubic-bezier(0.68, -0.6, 0.32, 1.6); } .mi-save .lid.animate { transform: translateY(2px); } .mi-save svg { overflow: visible; }.mi-spell-check .tick { stroke-dasharray: 10; stroke-dashoffset: 0; } .mi-spell-check .tick.animate { animation: mi-spell-check-draw 0.4s ease-out forwards; } @keyframes mi-spell-check-draw { 0% { stroke-dashoffset: 10; opacity: 0; } 20% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
-#hud .mi-bug svg{transform-origin:50% 60%}#hud .mi-bug svg.animate{animation:mi-bug-wiggle .6s ease-in-out}@keyframes mi-bug-wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.mi-camera .animate{transform-origin:12px 13px;animation:mi-camera-snap .4s ease-in-out}@keyframes mi-camera-snap{50%{transform:scale(.6)}}#hud .mi-bug svg{transform-origin:50% 60%}#hud .mi-bug svg.animate{animation:mi-bug-wiggle .6s ease-in-out}@keyframes mi-bug-wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 #hud .mi-undo-2 svg.animate{animation:mi-undo-2-back .5s ease-in-out}@keyframes mi-undo-2-back{50%{transform:rotate(-30deg)}}#hud .mi-trash-2 .lid{transition:transform .2s ease-out}#hud .mi-trash-2 .lid.animate{transform:translateY(-2px)}
 @media (prefers-reduced-motion:reduce){.mi svg,.mi svg *{animation:none!important;transition:none!important}}
 /* Report a bug dialog: the deck's own chrome tokens; tiles are labels around hidden radios so the keyboard walks them as a group */
@@ -213,7 +214,7 @@ body.dragging,#canvas.dragging{-webkit-user-select:none;user-select:none}
 /* the contact sheet keeps the HUD: pinned above the z-20 sheet only while it is open; ‹ › ⛶ are disabled (the sheet is the navigator), + Slide, ⊞, ⤓ and the autosave dot stay live */
 body.sheet #hud{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg)}body.sheet #sheet{padding-bottom:64px}
 #hud button:disabled{opacity:.35;cursor:default}
-#pdf[aria-busy],#pptx[aria-busy]{position:relative;overflow:hidden;min-width:7ch;color:var(--muted);font-variant-numeric:tabular-nums}#pdf[aria-busy]::after,#pptx[aria-busy]::after{content:'';position:absolute;left:0;bottom:0;height:2px;width:calc(var(--p,0)*100%);background:var(--accent)}
+#pdf[aria-busy],#pptx[aria-busy],#shot[aria-busy]{position:relative;overflow:hidden;min-width:7ch;color:var(--muted);font-variant-numeric:tabular-nums}#pdf[aria-busy]::after,#pptx[aria-busy]::after,#shot[aria-busy]::after{content:'';position:absolute;left:0;bottom:0;height:2px;width:calc(var(--p,0)*100%);background:var(--accent)}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .cell{position:relative;aspect-ratio:var(--AR);border:2px solid var(--line);border-radius:8px;overflow:hidden;cursor:grab;background:var(--card);touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .15s ease}
 .cell.sel{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
@@ -282,7 +283,7 @@ body.present #canvas{border:0;border-radius:0}
 /* peek HUD: a centred pill, lifted off the bottom edge. Full-width + bottom:0 put the right-hand controls exactly on the
    deck's own page counter (bottom-right, on styles.margin) whenever the canvas fills the screen — a tall 4:5 deck always. */
 body.present.peek #hud{display:flex!important;position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:auto;max-width:calc(100vw - 24px);flex-wrap:nowrap;z-index:10;background:var(--card);border:1px solid var(--line);border-top:1px solid var(--line);border-radius:10px}
-body.present.peek #hud .spacer{display:none}body.present.peek #hud #undobtn,body.present.peek #hud #delbtn{display:none}body.present.peek #hud #bug{display:none} /* the peek pill stays narrow enough to clear a carousel's page counter; a report waits for the editor */
+body.present.peek #hud .spacer{display:none}body.present.peek #hud #undobtn,body.present.peek #hud #delbtn{display:none}body.present.peek #hud #bug,body.present.peek #hud #shot{display:none}
 /* the peek pill must clear a 4:5 deck's bottom-right counter: icon buttons are wider than typed glyphs, so the pill tightens */
 body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{padding:3px 6px}
 /* print: Safari forces US Letter PORTRAIT — it ignores px @page sizes AND the landscape keyword (margin:0 is honored).
@@ -345,6 +346,7 @@ is the editor.</div><div class="el" style="left:calc(var(--u)*60);top:calc(var(-
   </div>
   <div class="sep"></div>
   <button id="pdf" class="mi mi-file-down" data-ms="900" data-tip="Download PDF" aria-label="Download PDF"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><g data-mi="animate"><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></g></svg></button>
+  <button id="shot" class="mi mi-camera" data-ms="400" data-tip="Copy slide as a picture" aria-label="Copy slide as a picture"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3" data-mi="animate"/></svg></button>
   <div class="sep"></div>
   <button id="grid-btn" class="mi mi-layout-grid" data-ms="650" data-tip="Contact sheet · C" aria-label="Contact sheet · C"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="layout-grid-icon" data-mi="animate"><rect width="7" height="7" x="3" y="3" rx="1" class="top-left-panel"/><rect width="7" height="7" x="14" y="3" rx="1" class="top-right-panel"/><rect width="7" height="7" x="14" y="14" rx="1" class="bottom-right-panel"/><rect width="7" height="7" x="3" y="14" rx="1" class="bottom-left-panel"/></svg></button>
   <button id="fs" class="mi mi-maximize" data-ms="900" data-tip="Full screen · F" aria-label="Full screen · F"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3" data-mi="top-left"/><path d="M21 8V5a2 2 0 0 0-2-2h-3" data-mi="top-right"/><path d="M3 16v3a2 2 0 0 0 2 2h3" data-mi="bottom-left"/><path d="M16 21h3a2 2 0 0 0 2-2v-3" data-mi="bottom-right"/></svg></button>
@@ -1557,19 +1559,19 @@ addEventListener('afterprint',()=>{$('pdfpage')?.remove()});
 const deflate=async bytes=>{const cs=new CompressionStream('deflate');const w=cs.writable.getWriter();w.write(bytes);w.close();const out=new Uint8Array(await new Response(cs.readable).arrayBuffer());let s='';for(let i=0;i<out.length;i+=32768)s+=String.fromCharCode.apply(null,out.subarray(i,i+32768));return s};
 const SETTLED='*,*::before,*::after{animation-delay:-99999s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}';
 const pdfScale=n=>n>40?2:3; // L2.2: 3× to 40 slides; above that 2× — at slide size the third pixel buys nothing a reader sees, and the render is the whole wait
-let pptxBtn=null;
-async function exportPdf(){
-  commitEdit();await document.fonts.ready;const css=document.querySelector('style').textContent+SETTLED,S=pdfScale(deck.slides.length),pics=[],annots=[];
+let pptxBtn=null,face=null;
+async function exportPdf(one){
+  commitEdit();await document.fonts.ready;const css=document.querySelector('style').textContent+SETTLED,S=one==null?pdfScale(deck.slides.length):2,pics=[],annots=[];
   const load=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src});
   // ONE offscreen host holds every clone for its whole life. The clone is never repositioned into the page to be serialised
   // and the visible canvas is never repainted to read a colour — both used to flash an inverted slide at the viewer.
-  const pdfbtn=pptxBtn||$('pdf'),icon=pdfbtn.innerHTML,N=deck.slides.length,tick=n=>{pdfbtn.textContent=`${n} / ${N}`;pdfbtn.style.setProperty('--p',n/N)};
-  pdfbtn.setAttribute('aria-busy','true');tick(0);
-  const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:0;height:0;overflow:hidden';document.body.appendChild(host);
+  const pdfbtn=one==null?pptxBtn||$('pdf'):$('shot'),N=one==null?deck.slides.length:1,tick=n=>{pdfbtn.textContent=`${n} / ${N}`;pdfbtn.style.setProperty('--p',n/N)};
+  face=[...pdfbtn.childNodes];pdfbtn.setAttribute('aria-busy','true');tick(0);
+  const host=document.createElement('div');host.id='raster';host.style.cssText='position:fixed;left:-99999px;top:0;width:0;height:0;overflow:hidden';document.body.appendChild(host);
   try{
   for(const [n,s] of deck.slides.entries()){
-    const cv=document.createElement('div');cv.style.cssText=`position:relative;width:${W}px;height:${H}px;overflow:hidden;font:16px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${getComputedStyle(canvas).color}`;drawEls(s,cv,false);num(cv,n+1);
-    host.appendChild(cv); // in-document (but offscreen) so the media rows have geometry (slots resolve to real rects here)
+    if(one!=null&&n!==one)continue;
+    const cv=document.createElement('div');cv.style.cssText=`position:relative;width:${W}px;height:${H}px;overflow:hidden;font:16px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;color:${getComputedStyle(canvas).color}`;host.appendChild(cv);drawEls(s,cv,false);num(cv,n+1);
     // media = img rows and svg rows. A connector's head is an inline svg too, but the row is a stroke the styled layer paints
     // correctly (token colours resolve there); redrawn alone it lost var(--accent) and its rotation — so connectors stay in layer (a).
     const cb=cv.getBoundingClientRect(),media=[...cv.querySelectorAll('.el')].filter(d=>d.querySelector('img,svg')&&!d.dataset.seg&&!d.dataset.cur).map(d=>{
@@ -1609,6 +1611,7 @@ async function exportPdf(){
       g.drawImage(pic,dx*S,dy*S,dw*S,dh*S);g.restore();
     }
     }
+    if(one!=null)return new Promise(ok=>c.toBlob(ok,'image/png'));
     if(pptxBtn){pics.push(new Uint8Array(await(await new Promise(ok=>c.toBlob(ok,'image/png'))).arrayBuffer()));tick(n+1);await new Promise(r=>setTimeout(r));continue}
     let pic=null; // SecurityError below = tainted canvas → caller falls back to print()
     if('CompressionStream' in self){const px=g.getImageData(0,0,c.width,c.height).data,rgb=new Uint8Array(px.length/4*3);for(let i=0,j=0;i<px.length;i+=4){rgb[j++]=px[i];rgb[j++]=px[i+1];rgb[j++]=px[i+2]}
@@ -1616,7 +1619,7 @@ async function exportPdf(){
     pics.push(pic||{f:'/DCTDecode',d:atob(c.toDataURL('image/jpeg',.92).split(',')[1])});
     tick(n+1);await new Promise(r=>setTimeout(r)); // yield to the event loop so the counter and bar paint before the next page
   }
-  }finally{host.remove();pdfbtn.removeAttribute('aria-busy');pdfbtn.innerHTML=icon;pdfbtn.style.removeProperty('--p')}
+  }finally{host.remove();pdfbtn.removeAttribute('aria-busy');pdfbtn.replaceChildren(...face);face=null;pdfbtn.style.removeProperty('--p')}
   if(pptxBtn)return pics;
   // minimal PDF: 1 catalog · 2 pages · per slide {page, image XObject, content}; offsets tracked as bytes (latin-1 strings)
   const obj=[],off=[];let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
@@ -1633,7 +1636,14 @@ async function exportPdf(){
   const x=out.length;out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'}));a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'.pdf';a.click();
 }
-$('pdf').onclick=()=>exportPdf().catch(()=>printPdf()); // the rasteriser in every engine; the dialog only if it throws
+let drawing=false;
+const solo=f=>async()=>{if(drawing)return;drawing=true;try{await f()}finally{drawing=false}};
+$('shot').onclick=solo(async()=>{
+  const n=!sheet.hidden&&gsel.size?Math.min(...gsel):i,say='Slide '+(n+1),size=', '+W*2+' × '+H*2,png=exportPdf(n).then(b=>b||Promise.reject(new Error('no picture')));
+  try{await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png':png})]),png.then(()=>new Promise((_,no)=>setTimeout(no,2000)))]);toast(say+' copied as a picture'+size)}
+  catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=(deck.title||'decklet').replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(top===self?say+' saved as a picture'+size:say+' sent to your downloads, if the page around this deck allows it')}
+    catch(err){console.warn('decklet: no picture of the slide',err);toast('This browser cannot draw the slide as a picture')}}});
+$('pdf').onclick=solo(()=>exportPdf().catch(()=>printPdf()));
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
 const crc32=b=>{let c=-1;for(let k=0;k<b.length;k++)c=crcTable[(c^b[k])&255]^(c>>>8);return~c>>>0};
 const bytes=(...f)=>Uint8Array.from(f.flatMap(([v,n])=>Array.from({length:n},(_,k)=>v>>>8*k&255)));
@@ -1673,7 +1683,7 @@ async function exportPptx(btn){
 if(deck.pptx){
   const b=$('pdf').cloneNode(true),v=$('vpdf').cloneNode(true);
   b.id='pptx';b.dataset.tip='Download PPTX';b.setAttribute('aria-label','Download PPTX');b.firstElementChild.innerHTML='<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><g data-mi="animate"><path d="m7 21 5-5 5 5"/></g>';
-  b.onclick=()=>exportPptx(b);b.addEventListener('mouseenter',()=>miPlay(b));$('pdf').after(b);
+  b.onclick=solo(()=>exportPptx(b));b.addEventListener('mouseenter',()=>miPlay(b));$('pdf').after(b);
   v.id='vpptx';v.textContent='Download PPTX';v.onclick=()=>{vmenuUi(false);b.onclick()};$('vpdf').after(v)}
 // option C paint: every text node of every live row, each flagged word a Range in one Highlight. Off, presenting, or no
 // Highlight API (old engines) → nothing painted; the browser's own checker (the spellcheck attribute) is the second layer.
@@ -1843,7 +1853,7 @@ function fileHtml(){
   d.removeAttribute('style');q('body').removeAttribute('style');q('body').className='';d.querySelectorAll('#hud :disabled').forEach(b=>b.disabled=false);['#canvas','#grid','#print','#update'].forEach(s=>q(s).innerHTML='');q('#versionrow').hidden=true;q('#versionrow span').textContent='';
   q('#snap').setAttribute('aria-pressed','false');q('#snap').dataset.tip='Guides + snap · off · G';q('#snap').setAttribute('aria-label',q('#snap').dataset.tip); // guides are browser state: a copy opens with them off
   q('#tb').hidden=q('#sheet').hidden=q('#toast').hidden=q('#nosave').hidden=true;q('#addmenu').classList.remove('open');q('#helpmenu').classList.remove('open');
-  q('#viewer').outerHTML=VIEWER0;
+  q('#viewer').outerHTML=VIEWER0;q('#raster')?.remove();const b=q('#hud [aria-busy]');if(b&&face){b.replaceChildren(...face.map(x=>x.cloneNode(true)));b.removeAttribute('aria-busy');b.removeAttribute('style')}q('#pptx')?.remove();
   const sc=q('script');sc.textContent=splice(sc.textContent,deck,log);q('#canvas').removeAttribute('style');
   return stillIn('<!DOCTYPE html>\n'+d.outerHTML,deck); // slide 1 as it now stands, for a reader with no script
 }
