@@ -111,6 +111,22 @@ live('a deck with many fills offers eight: its tokens, then the fills blocks use
   } finally { await b.close(); }
 });
 
+live('the toolbar never sits on the slide buttons, not for a backdrop as big as the slide and not for a row on its last line', async () => {
+  const m = {w: 960, h: 540, title: 'low', slides: [{els: [{x: 0, y: 0, w: 960, h: 540, bg: 'var(--box)'}, {x: 60, y: 490, w: 300, role: 'Body', text: 'A line near the foot'}, {x: 60, y: 516, w: 300, role: 'Label', text: 'The last line'}, {x: 60, y: 430, w: 80, h: 100, bg: 'var(--accent)'}]}, {els: []}]};
+  const f = path.join(tmp, 'low.html'); fs.writeFileSync(f, create(m).html);
+  const b = await pw.chromium.launch(); try {
+    for (const size of [{width: 1280, height: 800}, {width: 900, height: 560}]) {
+      const p = await b.newPage({viewport: size}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(150);
+      for (const n of [0, 1, 2, 3]) {
+        await select(p, n);
+        const at = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), t = r('#tb'); return {over: t.bottom - r('#hud').top, top: t.top, free: ['#prev', '#next'].every(q => { const c = r(q), e = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return !!e && !!e.closest(q); })}; });
+        assert.ok(at.over <= 0 && at.top >= 4 && at.free, `row ${n} at ${size.width}px: ${JSON.stringify(at)}`);
+      }
+      await p.close();
+    }
+  } finally { await b.close(); }
+});
+
 live('the swatches keep their places while you use them', async () => {
   const {b, p} = await launch(); try {
     const names = n => select(p, n).then(() => p.$$eval('#tb-fills .sw', s => s.map(x => x.dataset.fill)));
