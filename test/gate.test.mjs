@@ -163,7 +163,7 @@ test('blocked storage: probed at load, says what to do, and reveals ⌘S save-a-
   assert.match(tpl, /const LS=\(\(\)=>\{try\{localStorage\.setItem\('decklet:probe','1'\);localStorage\.removeItem\('decklet:probe'\);return localStorage\}catch\{return null\}\}\)\(\)/, 'availability is probed, not inferred from the first failed save');
   assert.match(tpl, /const mem=new Map\(\)/, 'the shim keeps edits for the session even when nothing persists');
   assert.match(tpl, /document\.body\.classList\.add\('nostore'\)/);
-  assert.match(tpl, /'This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\. Host it: node bin\/serve\.mjs '/, 'the message names the durable path: host the deck');
+  assert.match(tpl, /'This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\.'\+hostIt\(' Host it: '\)/, 'the message names the durable path: host the deck');
   assert.equal((tpl.match(/tab:TABMSG\(\)/g) || []).length, 2, 'the tab state carries that sentence as its tooltip and its aria-label');
   assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'the save button stays the copy door: ⌘S and a click download a copy where the file cannot be written');
   assert.equal((tpl.match(/localStorage\./g) || []).length, 2, 'storage API only inside the probe');

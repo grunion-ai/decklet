@@ -671,16 +671,18 @@ addEventListener('resize',fit);
 // The tooltip (title + hover label) always carries the last confirmed save time.
 const hms=d=>d?d.toTimeString().slice(0,8):'';
 const fname=()=>{let n='';if(/^(https?|file):$/.test(location.protocol))try{n=decodeURIComponent(location.pathname.split('/').pop()||'')}catch{}return n&&n.length<=120?n:'deck.html'};
-const TABMSG=()=>'This browser cannot save here. Edits survive reload in this tab only. ⌘S downloads a copy. Host it: node bin/serve.mjs '+fname();
+const OWNFILE=top===self&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))&&/\.html?$/i.test(fname());
+const LENT=top!==self&&!!LS&&!(LS instanceof Storage),KEPT=LENT?'Kept by the page around this deck':'Saved in this browser',hostIt=lead=>OWNFILE?lead+'node bin/serve.mjs '+fname():'';
+const TABMSG=()=>'This browser cannot save here. Edits survive reload in this tab only. ⌘S downloads a copy.'+hostIt(' Host it: ');
 // store route at rest: the edits are in this browser, not the file; say so, and name the way to the file
-const STOREMSG=()=>'Saved in this browser only · '+hms(lastSavedAt)+(FSA?' · ⌘S links the file':' · ⌘S downloads a copy · host it: node bin/serve.mjs '+fname());
+const STOREMSG=()=>KEPT+(LENT?' · ':' only · ')+hms(lastSavedAt)+(LENT?'':FSA?' · ⌘S links the file':' · ⌘S downloads a copy'+hostIt(' · host it: '));
 // LEASE (hosted): an agent's checkout {by, since, until, chg}; while it is held every state reads as agent (agent-edit for 10 s after a `changed`)
 let LEASE=null,agT=null;const hm=d=>new Date(d).toTimeString().slice(0,5);
 const filing=()=>!!fileH&&!(hosted()&&HOST.down);
 const autosave=(st,msg)=>{const a=$('autosave');if(!a)return;if(LEASE&&!/^agent/.test(st)){st=Date.now()-LEASE.chg<1e4?'agent-edit':'agent';msg=null}a.dataset.state=st;
   const L=LEASE||{by:'',since:0,until:0},held='Checked out by '+L.by+' since '+hm(L.since)+' · until '+hm(L.until),writes=L.by+' is writing a new version · since '+hm(L.since)+' · until '+hm(L.until),w=a.querySelector('.who');if(w)w.textContent=L.by;
   const rt=route(),green=st==='ok'&&(rt==='host'||rt==='file')&&!unsynced&&!LEASE;if(green)a.dataset.saved='file';else delete a.dataset.saved; // the green dot: a file route with nothing pending
-  const to='Saved to '+(fileH&&fileH.name||'file')+' · ',okt=rt==='store'?STOREMSG():fileAt?to+hms(fileAt):'Autosaved · '+hms(lastSavedAt);const txt=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' edit'+(unsynced===1?'':'s')+' not in the file yet'+(filing()?' — writing':FSA?' — ⌘S writes them':' — ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.dataset.full=txt;a.dataset.tip=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' not in the file'+(filing()?'':FSA?' · ⌘S':' · ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.setAttribute('aria-label',txt);
+  const to='Saved to '+(fileH&&fileH.name||'file')+' · ',okt=rt==='store'?STOREMSG():fileAt?to+hms(fileAt):'Autosaved · '+hms(lastSavedAt);const txt=msg||{ok:okt,local:KEPT+' · '+unsynced+' edit'+(unsynced===1?'':'s')+' not in the file yet'+(filing()?' — writing':LENT?'':FSA?' — ⌘S writes them':' — ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.dataset.full=txt;a.dataset.tip=msg||{ok:okt,local:KEPT+' · '+unsynced+' not in the file'+(filing()||LENT?'':FSA?' · ⌘S':' · ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.setAttribute('aria-label',txt);
   const bd=$('savebad');if(bd){const k=st==='local'&&unsynced?String(unsynced):'';bd.hidden=!k;bd.textContent=k;bd.setAttribute('aria-label',k+' edit'+(k==='1'?'':'s')+' not in the file yet')}};
 // save: every mutation lands here. base = the deck as last saved; the diff since then is appended to the log (stamped with
 // the file rev it was made on — an entry with no rev has not reached a file yet), then model + log persist, the other windows
@@ -1685,7 +1687,7 @@ const SPELLSET=new Set(Object.keys(SPELLS));
 // SPELLSET: the badge, the wash, the sheet counts and the panel take it, and the next PUT writes it into the SPELL block.
 // SPELLON: null until asked · true = the server checks · false = it cannot (no dictionary). Found by a probe of the endpoint,
 // never by host or port. Anything but true = the build's words only (a file:// deck, any other host), and the tip says so.
-let SPELLON=null,spellT=null;const spellQ=new Set(),SPELLTIP=' · words from the last build only; a deck served by bin/serve.mjs also checks what you type';
+let SPELLON=null,spellT=null;const spellQ=new Set(),SPELLTIP=' · words from the last build only'+(OWNFILE?'; a deck served by bin/serve.mjs also checks what you type':'');
 const spellAsk=words=>fetch('/__decklet/spell',{method:'POST',headers:{'content-type':'application/json','X-Decklet-Token':HOST.t},body:JSON.stringify({words})}).then(r=>r.ok?r.json():null);
 function spellQueue(text){if(SPELLON!==true)return; // the tokens lib/spell.mjs WORD and spellHits cut
   for(const w of String(text).match(/\p{L}[\p{L}']*\p{L}|\p{L}/gu)||[])if(w.length<=64)spellQ.add(w);clearTimeout(spellT);spellT=setTimeout(spellSend,300)}
