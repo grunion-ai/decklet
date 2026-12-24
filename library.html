@@ -646,7 +646,7 @@ hydrate();
 // HUD icons move once: on load, a beat apart; then once per hover; never on a loop — one run per trigger
 const miPlay=(h)=>{const ms=+h.dataset.ms||0;if(!ms||h.dataset.on||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.dataset.on='1';const parts=[...h.querySelectorAll('[data-mi]')];for(const p of parts)p.classList.add(...p.dataset.mi.split(' '));setTimeout(()=>{for(const p of parts)p.classList.remove(...p.dataset.mi.split(' '));delete h.dataset.on},ms)};
 document.querySelectorAll('.mi').forEach((h,i)=>{h.addEventListener('mouseenter',()=>miPlay(h));setTimeout(()=>miPlay(h),300+i*90)});
-document.title=deck.title||'decklet'; // the deck names itself: tab title, ⤓ PDF filename and ⌘S copy filename are all this one string
+const deckName=()=>deck.title||'decklet';
 const W=deck.w||960,H=deck.h||540;
 // print pages: printable width in px at 96dpi, and the named @page size (Safari honours names only — and ignores `landscape`,
 // so a landscape or A3 deck prints right from Chromium / bin/pdf.mjs and Letter-portrait-clipped from Safari)
@@ -1105,8 +1105,8 @@ const num=(root,n)=>{const f=root.querySelector('[data-footer]'),ft=[...root.que
   for(const d of ft){if(d.dataset.foot==='right'){d.style.left='auto';d.style.right=(W-L+16)+'px'}else d.style.left=Math.max(MG(),parseFloat(d.style.left)||0)+'px';
     d.style.top=(parseFloat(d.style.top)||0)+b-baseOf(d)+'px'}};
 // print: every slide becomes one page painted with its own bg — same drawEls, no handlers needed
-addEventListener('beforeprint',()=>{commitEdit();const p=$('print');p.innerHTML='';deck.slides.forEach((s,n)=>{const pg=document.createElement('div');pg.className='pg';pg.style.background=s.bg||'var(--card)';const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);pg.appendChild(cv);p.appendChild(pg)})});
-addEventListener('afterprint',()=>{$('print').innerHTML=''});
+addEventListener('beforeprint',()=>{commitEdit();document.title=deckName();const p=$('print');p.innerHTML='';deck.slides.forEach((s,n)=>{const pg=document.createElement('div');pg.className='pg';pg.style.background=s.bg||'var(--card)';const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);pg.appendChild(cv);p.appendChild(pg)})});
+addEventListener('afterprint',()=>{$('print').innerHTML='';tabTitle()});
 
 // master fork: the first edit of a master row on a slide adds {override:<id>} — a PARTIAL row holding only what the slide changed;
 // everything else keeps reading from the master (identical everywhere until edited)
@@ -1630,7 +1630,7 @@ async function exportPdf(){
   obj[pagesId-1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
   obj.forEach((b,n)=>{off.push(out.length);out+=`${n+1} 0 obj\n${b}\nendobj\n`});
   const x=out.length;out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'}));a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'.pdf';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'}));a.download=deckName().replace(/[\/:*?"<>|]+/g,'-')+'.pdf';a.click();
 }
 $('pdf').onclick=()=>exportPdf().catch(()=>printPdf()); // the rasteriser in every engine; the dialog only if it throws
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
@@ -1668,7 +1668,7 @@ function pptxFile(pngs){
       [`ppt/media/image${n+1}.png`,png]])])}
 async function exportPptx(btn){
   pptxBtn=btn;let pngs;try{pngs=await exportPdf()}finally{pptxBtn=null}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(pptxFile(pngs),{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'.pptx';a.click()}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(pptxFile(pngs),{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));a.download=deckName().replace(/[\/:*?"<>|]+/g,'-')+'.pptx';a.click()}
 if(deck.pptx){
   const b=$('pdf').cloneNode(true),v=$('vpdf').cloneNode(true);
   b.id='pptx';b.dataset.tip='Download PPTX';b.setAttribute('aria-label','Download PPTX');b.firstElementChild.innerHTML='<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><g data-mi="animate"><path d="m7 21 5-5 5 5"/></g>';
@@ -1830,7 +1830,8 @@ function delSel(){
   snap();[...sel].filter(k=>typeof k!=='number').forEach(k=>(slide().hide=slide().hide||[]).push(k.slice(2)));
   [...sel].filter(k=>typeof k==='number').sort((a,b)=>b-a).forEach(n=>slide().els.splice(n,1));sel.clear();save();render();
 }
-function hudEd(){$('undobtn').disabled=!history.length;$('delbtn').disabled=$('sheet').hidden?!sel.size:!(gsel.size&&deck.slides.length>1)} // the sheet never deletes its last slide
+function tabTitle(){document.title=deckName()+(deck.slides.length>1?` · ${/^document/.test(deck.format)?'page':'slide'} ${i+1} of ${deck.slides.length}`:'')}
+function hudEd(){tabTitle();$('undobtn').disabled=!history.length;$('delbtn').disabled=$('sheet').hidden?!sel.size:!(gsel.size&&deck.slides.length>1)}
 for(const b of ['undobtn','delbtn'])$(b).addEventListener('mousedown',e=>e.preventDefault());
 $('undobtn').onclick=()=>{if(document.activeElement.isContentEditable)document.execCommand('undo');else if(!sheet.hidden)sheetKey({key:'z',metaKey:true});else undo()};
 $('delbtn').onclick=()=>{if(document.activeElement.isContentEditable)document.execCommand('delete');else if(!sheet.hidden)sheetKey({key:'Delete'});else if(sel.size)delSel()};
@@ -1838,7 +1839,7 @@ grid.addEventListener('mousedown',hudEd);grid.addEventListener('pointerdown',hud
 // fileHtml(): THIS document with the CURRENT model and log baked into their literals, chrome state stripped — the
 // file an agent reads (bin/edits.mjs, create --from) and the copy that opens anywhere without browser storage.
 function fileHtml(){
-  commitEdit();const d=document.documentElement.cloneNode(true),q=s=>d.querySelector(s);
+  commitEdit();const d=document.documentElement.cloneNode(true),q=s=>d.querySelector(s);q('title').textContent=deckName();
   d.removeAttribute('style');q('body').removeAttribute('style');q('body').className='';d.querySelectorAll('#hud :disabled').forEach(b=>b.disabled=false);['#canvas','#grid','#print','#update'].forEach(s=>q(s).innerHTML='');q('#versionrow').hidden=true;q('#versionrow span').textContent='';
   q('#snap').setAttribute('aria-pressed','false');q('#snap').dataset.tip='Guides + snap · off · G';q('#snap').setAttribute('aria-label',q('#snap').dataset.tip); // guides are browser state: a copy opens with them off
   q('#tb').hidden=q('#sheet').hidden=q('#toast').hidden=q('#nosave').hidden=true;q('#addmenu').classList.remove('open');q('#helpmenu').classList.remove('open');
@@ -2144,7 +2145,7 @@ $('autosave').onclick=saveFile; // the dot is the ⌘S door where there is no �
 hget().then(async h=>{if(h&&(await h.queryPermission({mode:'readwrite'}))==='granted'){fileH=h;if(unsynced)writeBack()}}); // a handle this browser still trusts: silent write-back from the first edit
 function saveCopy(){
   const html=fileHtml(),at=new Date(),when=VQ.matches?'':' '+new Date(at-at.getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=(document.title+when).replace(/[\/:*?"<>|]+/g,'-')+'.html';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=(deckName()+when).replace(/[\/:*?"<>|]+/g,'-')+'.html';a.click();
   autosave('busy');clearTimeout(asT);asT=setTimeout(()=>autosave('ok','Saved copy · '+hms(new Date())),250);
 }
 // add text + box: new text is born Body — or binds to a free slot of the slide's layout (inheriting its role + geometry)
