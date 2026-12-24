@@ -12,5 +12,5 @@ jobs:
         with: { node-version: 22 }
       - run: npm i -D playwright && npx playwright install --with-deps webkit
         timeout-minutes: 10
-      - run: node tmp-flake/flake.mjs 60 webkit
-      - run: for i in 1 2 3 4 5; do node tmp-flake/flake.mjs 50 webkit > out$i.txt 2>&1 & done; wait; cat out*.txt
+      - run: node tmp-flake/ramp.mjs 15 webkit
+      - run: for i in 1 2 3 4 5 6; do node tmp-flake/ramp.mjs 25 webkit > out$i.txt 2>&1 & done; wait; cat out*.txt
