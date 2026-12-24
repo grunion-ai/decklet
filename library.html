@@ -1638,7 +1638,7 @@ async function exportPdf(one){
 $('shot').onclick=async()=>{
   const n=i,say='Slide '+(n+1),size=', '+W*2+' × '+H*2,png=exportPdf(n).then(b=>b||Promise.reject(new Error('no picture')));
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast(say+' copied as a picture'+size)}
-  catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(say+' saved as a picture'+size)}
+  catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=(deck.title||'decklet').replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(say+' saved as a picture'+size)}
     catch(err){console.warn('decklet: no picture of the slide',err);toast('This browser cannot draw the slide as a picture')}}};
 $('pdf').onclick=()=>exportPdf().catch(()=>printPdf()); // the rasteriser in every engine; the dialog only if it throws
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
