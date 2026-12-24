@@ -26,23 +26,30 @@ test('test.yml: the playwright install step has a timeout-minutes cap, and a slo
   assert.match(install, /exit 1\s*$/, 'an install that never lands fails here, not in the tests');
 });
 
-test('test.yml and npm test end on their own: every test command loads the helper that ends a file whose tests are done', () => {
+test('test.yml and npm test end on their own: every test command loads the helper that ends a file with something left open', () => {
   const runs = [...yml.matchAll(/node [^\n]*--test\b.*/g), ...fs.readFileSync(path.join(root, 'package.json'), 'utf8').matchAll(/node [^"&]*--test\b[^"]*/g)].map(m => m[0]);
   assert.equal(runs.length, 3); for (const run of runs) assert.match(run, /--import \.\/test\/helpers\/end\.mjs --test test\//, run);
 });
 
-test('a file that leaves a server open ends by itself, with every result in the report, and an error after its last test still fails it', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-end-')), server = `import {test} from 'node:test'; import http from 'node:http'; const open = async () => { const s = http.createServer(() => {}); await new Promise(ok => s.listen(0, ok)); };\n`;
+test('a file that leaves something open ends and fails with every result in the report, and one that is still working is left alone', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-end-')), wait = ms => `await new Promise(ok => setTimeout(ok, ${ms}));`;
+  const start = `import {test, after} from 'node:test'; import http from 'node:http'; const open = async () => { const s = http.createServer(() => {}); await new Promise(ok => s.listen(0, ok)); return s; };\n`;
   const files = {
-    fails: server + `test('fails with a server open', async () => { await open(); throw new Error('the failure'); });\nawait new Promise(ok => setTimeout(ok, 300)); test('registered late', () => {});`,
-    late: server + `test('passes with a server open', open); setTimeout(() => { throw new Error('thrown after the last test'); }, 300);`,
-    fine: server + `test('is fine with a server open', open);`};
-  const run = name => new Promise(ok => { const f = path.join(dir, name + '.test.mjs'); fs.writeFileSync(f, files[name]); const env = {...process.env}; delete env.NODE_TEST_CONTEXT;
+    fails: `test('fails with a server open', async () => { await open(); throw new Error('the failure'); });\n${wait(300)} test('registered late', () => {});`,
+    leaves: `test('passes with a server open', async () => { await open(); });`,
+    stuck: `await open(); await new Promise(() => {}); test('is never reached', () => {});`,
+    closes: `test('closes its server', async () => { (await open()).close(); });`,
+    slow: `test('a quick one', () => {});\n${wait(300)} test('a slow one', async () => { ${wait(6500)} throw new Error('the slow failure'); });`,
+    late: `test('passes', () => {}); setTimeout(() => { throw new Error('thrown after the last test'); }, 300);`};
+  const run = name => new Promise(ok => { const f = path.join(dir, name + '.test.mjs'); fs.writeFileSync(f, start + files[name]); const env = {...process.env, QUIET_LIMIT: '3'}; delete env.NODE_TEST_CONTEXT;
     const c = spawn(process.execPath, ['--import', path.join(root, 'test/helpers/end.mjs'), '--test', '--test-reporter=tap', f], {env}), t = setTimeout(() => c.kill('SIGKILL'), 40000); let text = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => { text += d; }); c.on('close', code => { clearTimeout(t); ok({code, text}); }); });
-  const [fails, late, fine] = await Promise.all(['fails', 'late', 'fine'].map(run)); fs.rmSync(dir, {recursive: true, force: true});
-  assert.deepEqual([fails.code, late.code, fine.code], [1, 1, 0], [fails, late, fine].map(r => r.text).join('\n'));
-  for (const re of [/not ok \d+ - fails with a server open/, /ok \d+ - registered late/, /# tests 2/]) assert.match(fails.text, re);
-  assert.match(late.text, /thrown after the last test/);
+  const names = Object.keys(files), got = Object.fromEntries((await Promise.all(names.map(run))).map((r, k) => [names[k], r])); fs.rmSync(dir, {recursive: true, force: true});
+  const all = names.map(n => `== ${n}\n${got[n].text}`).join('\n');
+  assert.deepEqual(names.map(n => [n, got[n].code]), names.map(n => [n, n === 'closes' ? 0 : 1]), all);
+  for (const re of [/not ok \d+ - fails with a server open/, /ok \d+ - registered late/, /keeps it from ending/]) assert.match(got.fails.text, re);
+  for (const n of ['leaves', 'stuck']) assert.match(got[n].text, /keeps it from ending/, n);
+  for (const n of ['closes', 'slow', 'late']) assert.doesNotMatch(got[n].text, /keeps it from ending/, n);
+  assert.match(got.slow.text, /the slow failure/); assert.match(got.late.text, /thrown after the last test/);
 });
 
 test('test.yml: a new push to a pull request cancels the run it replaces, and main runs finish', () => {

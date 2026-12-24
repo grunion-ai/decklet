@@ -19,7 +19,7 @@ A slide engine for agents: the deck is a JSON model, the renderer is the editor,
 
 ## Test
 
-- Suite: `npm test` (runs `node --import ./test/helpers/end.mjs --test test/**/*.test.mjs`; live browser tests skip when Playwright is absent)
+- Suite: `npm test` (runs `node --import ./test/helpers/end.mjs --test test/**/*.test.mjs`; live browser tests skip when Playwright is absent). A file that is still open after 60 seconds in which no test ran ends there and fails, so close every browser and server in `finally`.
 - Live proofs: `npm run test:live`
 - Narrow the browser projects for a local run: `DECKLET_PROJECTS=chromium,firefox`
 - Brand assets: `node --test brand/build-logos.test.mjs`

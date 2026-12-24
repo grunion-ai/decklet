@@ -197,12 +197,13 @@ test('the dictionary loads off the request thread: a PUT sent while the probe is
   if (!await loadChecker('en')) return;
   const f = deckFile(), s = await start(f);
   try {
-    let probed = 0; const probe = spellReq(s, {words: []}).then(r => { probed = Date.now(); return r; });
-    await new Promise(r => setTimeout(r, 100));
-    const rev = blockOf(fs.readFileSync(f, 'utf8'), 'DECK').rev, e = edited(f);
-    assert.equal((await put(s, {model: e.model, log: e.log}, {rev})).status, 200); const wrote = Date.now();
+    const e = edited(f), asked = performance.now(), since = t => performance.now() - t, waits = [];
+    let loaded = 0; const probe = spellReq(s, {words: []}).then(r => { loaded = since(asked); return r; });
+    assert.equal((await put(s, {model: e.model, log: e.log}, {rev: e.model.rev})).status, 200); const wrote = since(asked);
+    while (!loaded) { const t = performance.now(); await get(s, '/'); waits.push(since(t)); }
     assert.equal((await probe).status, 200);
-    assert.ok(wrote < probed, 'the PUT did not wait behind nspell parsing the dictionary');
+    assert.ok(wrote < loaded, 'the PUT did not wait behind nspell parsing the dictionary');
+    assert.ok(Math.max(...waits) < loaded / 2, `every request is answered while the dictionary loads: the slowest took ${Math.round(Math.max(...waits))} ms of ${Math.round(loaded)}`);
   } finally { await stop(s); }
 });
 
