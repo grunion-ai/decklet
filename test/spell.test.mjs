@@ -9,6 +9,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {create} from '../bin/create.mjs';
 import {WORD, flags, flagMap, textsOf, checkable, loadChecker} from '../lib/spell.mjs';
+import {BUSINESS} from '../lib/business-words.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tpl = fs.readFileSync(path.join(root, 'template.html'), 'utf8');
 let pw = null; try { pw = await import('playwright'); } catch {}
@@ -86,6 +87,16 @@ test('spell: the real dictionary, when installed, agrees on plain misspellings a
   const c = await loadChecker('en'); if (!c) return; // optional peer: the gate passes without it
   assert.deepEqual(flags(model(), c), ['fotter', 'linkd', 'renewls']);
   assert.equal(await loadChecker('de'), null, 'one dictionary ships: other languages fall back to the browser');
+});
+
+test('spell: business words the dictionary lacks pass, in the plural and the possessive too, and their typos still flag (harness#1140)', async () => {
+  const c = await loadChecker('en'); if (!c) return;
+  const on = text => flags({slides: [{els: [{text}]}]}, c);
+  assert.deepEqual(on("Onboarding, roadmaps, the chatbot's rollout, cybersecurity, scalable telehealth, prosthodontists and accretive rollups"), []);
+  assert.deepEqual(on('onbording, roadmpa, crosssell and runrate'), ['crosssell', 'onbording', 'roadmpa', 'runrate']);
+  assert.ok(c.suggest('onbording').includes('onboarding'), 'the panel offers the word it knows');
+  const [{default: nspell}, dict] = await Promise.all([import('nspell'), import('dictionary-en')]), bare = nspell(dict.default || dict);
+  const words = BUSINESS.map(w => w.split('/')[0]); assert.deepEqual(words.filter(w => bare.correct(w)), [], 'only words the dictionary refuses are listed'); assert.equal(new Set(words).size, words.length);
 });
 
 live('spell: the editor underlines every flagged word on the live canvas, the toggle clears them, present/print/PDF never paint them', async () => {
