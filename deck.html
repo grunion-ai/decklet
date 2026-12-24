@@ -196,8 +196,9 @@ body.present #update{display:none}
 #tb{position:fixed;z-index:12;display:flex;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 8px);gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;font:12px ui-monospace,Menlo,monospace}
 #tb[hidden]{display:none}
 /* every segment is one centred line box: buttons and the 16px swatch circles share a vertical axis (symmetric margins/padding) */
-#tb .seg{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;border-right:1px solid var(--line)} /* symmetric top/bottom: the swatch row is centred, not baseline-hung */
-#tb .seg:last-of-type{border:0}
+#tb .seg{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;}
+#tb .seg:not([hidden])~.seg:not([hidden]){border-left:1px solid var(--line);padding-left:4px}
+#tb-fills>svg{flex:none;margin:0 2px;color:var(--muted)}
 #tb .seg[hidden]{display:none}
 #tb button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 #tb .seg button svg{display:block} /* the link mark is a currentColor glyph beside B I U S̶ — it inverts with .on like they do */
@@ -316,6 +317,7 @@ is the editor.</div><div class="el" style="left:calc(var(--u)*60);top:calc(var(-
     <button data-link="1" title="Link (http, https, mailto or #slide) · ⌘K" aria-label="Link"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /> <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg></button>
   </span>
   <span class="seg" id="tb-colors"></span>
+  <span class="seg" id="tb-fills"></span>
   <button id="tb-master" hidden title="Promote this slide-local override back to every slide" aria-label="Promote this slide-local override back to every slide">Apply to all slides</button>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -1293,7 +1295,17 @@ const runSpan=(sr,node)=>{const a=sr.rangeCount&&sr.anchorNode,el=a&&(a.nodeType
 // a row whose resolved weight is already bold (any role the style sets to 600+): B would only write font-weight:normal, so it stays off
 const heavy=r=>!!r&&(/^bold/.test(r.weight)||+r.weight>=600);
 const heavyRow=()=>{const ed=canvas.querySelector('.el[contenteditable="true"]'),el=ed?slide().els[+ed.dataset.n]:selEl();return !!el&&heavy(res(el,slide()))};
-// palette is TEXT color only (no box fill — retracted 2026-08-23): any painting row still gets the toolbar for Apply to all slides
+const FILL_ICON='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11 11 3 2.6 11.4a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>';
+const fillable=r=>!isLogo(r)&&!r.img&&!r.svg&&!!(r.box||r.tile||r.bar||r.bg||r.bd||r.line||r.curve||isConn(r)||r.donut!=null),fillProp=r=>r.donut!=null?'color':'bg';
+const fillNow=(r,node)=>r[fillProp(r)]||(r.donut!=null||r.line||r.curve||isConn(r)?'var(--accent)':getComputedStyle(node).backgroundColor);
+function fillColors(now){
+  const probe=$('tb-fills'),NONE='rgba(0, 0, 0, 0)',seen=new Map(),key=c=>{if(!seen.has(c)){probe.style.backgroundColor='';probe.style.backgroundColor=c;seen.set(c,getComputedStyle(probe).backgroundColor)}return seen.get(c)},uses=new Map();
+  const out=new Map(['accent','fg','muted','line','box','card'].map(n=>[key(`var(--${n})`),`var(--${n})`]));out.delete(NONE);
+  for(const e of [...(deck.master||[]),...deck.slides.flatMap(s=>(s.els||[]).map(e=>res(e,s)))]){const c=e.donut!=null?e.color:e.bg;if(!c||!CSS.supports('color',c))continue;const k=key(c),u=uses.get(k)||{c,n:0};u.n++;uses.set(k,u)}
+  const free=[...uses.keys()].filter(k=>k!==NONE&&!out.has(k)),top=new Set([...free].sort((a,b)=>uses.get(b).n-uses.get(a).n).slice(0,8-out.size)),on=key(now);
+  for(const k of free)if(top.has(k)||k===on)out.set(k,uses.get(k).c);
+  probe.style.backgroundColor='';return [...out].map(([k,c])=>({c,on:k===on}));
+}
 function placeTb(){
   // the row being edited wins over the selection: a row can be edited while others are still selected (sel.size > 1), and the
   // toolbar used to bail on that, so a double-click inside a multi-row selection edited the text with no roles, marks or colours
@@ -1302,14 +1314,16 @@ function placeTb(){
   if((!ed&&sel.size!==1)||!$('sheet').hidden){tb.hidden=true;return}
   const s=slide(),src=el||(typeof k==='string'&&deck.master.find(m=>m.id===k.slice(2)));
   const r=src&&res(src,s),textual=!!(r&&(r.text||r.html));
-  if(!src||!(textual||paints(r))){tb.hidden=true;return}
+  if(!src||!(textual||paints(r)||isConn(r))){tb.hidden=true;return}
   const node=canvas.querySelector(el?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`);if(!node)return;
   const editing=node.isContentEditable,sr=getSelection();
   let rect=node.getBoundingClientRect();
   if(editing&&sr.rangeCount&&!sr.isCollapsed&&node.contains(sr.anchorNode)){const rr=sr.getRangeAt(0).getBoundingClientRect();if(rr.width)rect=rr}
   tb.hidden=false;
-  ['tb-roles','tb-colors'].forEach(id=>$(id).hidden=!textual); // text segments only for text rows…
-  tb.querySelectorAll('#tb-inline [data-cmd]').forEach(b=>b.hidden=!textual); // …the link button stays: a painted CTA box takes a link too
+  ['tb-roles','tb-colors'].forEach(id=>$(id).hidden=!textual);
+  tb.querySelectorAll('#tb-inline [data-cmd]').forEach(b=>b.hidden=!textual);
+  const fills=$('tb-fills');fills.hidden=!fillable(r);
+  if(!fills.hidden)fills.innerHTML=FILL_ICON+fillColors(fillNow(r,node)).map(({c,on})=>`<button class="sw${on?' on':''}" data-fill="${c}" style="background-color:${c}" title="Fill ${c}" aria-label="Fill ${c}"></button>`).join('');
   const roles=Object.keys(deck.styles&&deck.styles.roles||{}),rw=$('tb-roles');
   rw.innerHTML=roles.map(n=>`<button data-role="${n}" class="${n===(src.role||(src.slot&&LAY(s)[src.slot]||{}).role)?'on':''}" title="${n}">${n}</button>`).join('');
   tb.querySelectorAll('[data-cmd]').forEach(b=>{b.disabled=!editing;b.classList.toggle('on',editing&&document.queryCommandState(b.dataset.cmd))});
@@ -1321,6 +1335,8 @@ function placeTb(){
   const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),up=rect.top-h-8;
   const covers=y=>[...canvas.querySelectorAll('.el')].some(e=>{if(e===node||!e.textContent.trim())return false;const b=e.getBoundingClientRect();return b.right>x&&b.left<x+w&&b.bottom>y&&b.top<y+h});
   tb.style.left=x+'px';tb.style.top=(up<4||covers(up)?rect.bottom+8:up)+'px';
+  const floor=$('hud').getBoundingClientRect().top||innerHeight-(present()?52:0),nibs=[...canvas.querySelectorAll('.h')].map(a=>a.getBoundingClientRect().top);
+  if(tb.getBoundingClientRect().bottom>floor)tb.style.top=(up>=4?up:Math.max(4,Math.min(floor,...nibs.length?[Math.max(...nibs)]:[])-h-4))+'px';
 }
 tb.addEventListener('mousedown',e=>e.preventDefault()); // keep the text selection + focus alive
 tb.addEventListener('click',e=>{
@@ -1334,8 +1350,7 @@ tb.addEventListener('click',e=>{
     if(!u.trim())document.execCommand('unlink');
     else if(href(u))document.execCommand('createLink',false,href(u));
     placeTb();return}
-  let k=[...sel][0];
-  const sr=getSelection(),t0=canvas.querySelector('.el[contenteditable="true"]');
+  const sr=getSelection(),t0=canvas.querySelector('.el[contenteditable="true"]');let k=t0?+t0.dataset.n:[...sel][0];
   if(b.dataset.color&&t0&&!sr.isCollapsed&&t0.contains(sr.anchorNode)){ // highlighted run → <span style="color:…"> in the html prop (same storage as B/I/U/S)
     const r=sr.getRangeAt(0),old=runSpan(sr,t0),sp=document.createElement('span');sp.setAttribute('style','color:'+b.dataset.color);
     if(old&&old.textContent===r.toString()){old.setAttribute('style','color:'+b.dataset.color)}else{sp.appendChild(r.extractContents());r.insertNode(sp);sr.removeAllRanges();sr.selectAllChildren(sp)}
@@ -1346,6 +1361,9 @@ tb.addEventListener('click',e=>{
     snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
     slide().els[k].color=b.dataset.color;save();render();return;
   }
+  if(b.dataset.fill){
+    if(t0)commitEdit();snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
+    const el=slide().els[k];el[fillProp(res(el,slide()))]=b.dataset.fill;save();render();return}
   if(b.dataset.role){ // role applies to the WHOLE field: raw overrides are cleared so the treatment takes effect
     const t=canvas.querySelector('.el[contenteditable="true"]');if(t)commitEdit();
     snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
