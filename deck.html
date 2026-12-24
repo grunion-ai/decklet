@@ -141,7 +141,7 @@ body.leased #canvas{cursor:not-allowed}
 #update{display:contents;--update-h:26px;--update-pad:10px;--update-gap:6px;--update-icon:16px;--update-font:500 12px/16px ui-monospace,Menlo,monospace;--update-note-font:12px/16px ui-monospace,Menlo,monospace;--update-radius:6px;--update-bg:var(--card);--update-line:var(--line);--update-ink:var(--fg);--update-mute:var(--muted);--update-go:var(--accent);--update-on-go:var(--card);--update-ok:#3fb950;--update-bad:#f85149}
 body.present #update{display:none}
 @media (max-width:1200px){#update .update-note{display:none}}
-@media (max-width:850px){#shot{display:none}}
+@media (max-width:850px){#hud #shot{display:none}}
 @media (max-width:800px){#update .update-btn span{display:none}}
 /*UPDATECSS*/
 :is(#update-btn, .update-btn) { box-sizing: border-box; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: var(--update-gap); height: var(--update-h); min-width: 0; min-height: 0; margin: 0; padding: 0 var(--update-pad); border: 1px solid var(--update-line); border-radius: var(--update-radius); corner-shape: var(--update-corner, round); background: var(--update-bg); color: var(--update-ink); font: var(--update-font); white-space: nowrap; cursor: default; animation: update-in .16s ease; }
