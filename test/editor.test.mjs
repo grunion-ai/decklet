@@ -103,7 +103,7 @@ live('a bound connector dragged without its anchors translates rigidly: the to:/
 live('connector nibs: point handles, never the corner nib; an endpoint drag moves one end; a body drag keeps the length', async () => {
   const b = await pw.chromium.launch(); const p = await fresh(b, write('nib.html', create(model()).html));
   await p.evaluate(() => { sel.clear(); sel.add(2); render(); });
-  assert.deepEqual(await p.evaluate(() => [canvas.querySelectorAll('.h.pt').length, canvas.querySelectorAll('.el .h').length, [...canvas.querySelectorAll('.h.pt')].map(h => h.dataset.pt)]), [2, 0, ['s', 'e']], 'a line: two point nibs on the canvas, no corner nib on the row');
+  assert.deepEqual(await p.evaluate(() => [canvas.querySelectorAll('.h.pt').length, canvas.querySelectorAll('.h.rz').length, [...canvas.querySelectorAll('.h.pt')].map(h => h.dataset.pt)]), [2, 0, ['s', 'e']], 'a line: two point nibs on the canvas, no corner nib on the row');
   await p.evaluate(() => { i = 1; sel.clear(); sel.add(1); render(); });
   assert.deepEqual(await p.evaluate(() => [...canvas.querySelectorAll('.h.pt')].map(h => h.dataset.pt + (h.classList.contains('ctl') ? '*' : ''))), ['s', 'c1*', 'c2*', 'e'], 'a curve: endpoints + hollow control nibs');
   await p.evaluate(() => { i = 0; sel.clear(); sel.add(2); render(); });

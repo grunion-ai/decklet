@@ -67,7 +67,7 @@ test('renderer adds nothing implicit; chrome lives on box/tile only', () => {
   for (const re of [/r\.svg\)d\.innerHTML=r\.svg/, /else if\(r\.html\)\{d\.innerHTML=r\.html/, /s\.bg\|\|'var\(--card\)'/, /letter-spacing:\$\{r\.ls\}px/, /line-height:\$\{r\.lh\}px/, /text-transform:\$\{r\.tt\}/, /white-space:\$\{r\.ws\}/, /font-style:italic/, /opacity:\$\{r\.op\}/, /border-top:\$\{r\.bt\}/, /box-shadow:\$\{r\.shadow\}/, /r\.nowrap\?'white-space:nowrap;'/, /r\.w==='auto'\?'auto'/, /deck\.styles\.pad\[r\.p\]/, /r\.line\)/, /conic-gradient\(/, /r\.h\?/]) assert.match(tpl, re, String(re));
 });
 test('selection chrome: nib only for one painting row, never in present mode; present hides HUD (NOT the toolbar — editing is allowed; sheet stays usable)', () => {
-  assert.match(tpl, /sel\.size===1&&!present\(\)/); assert.match(tpl, /paints\(r\)&&r\.w!==0&&r\.h!==0/);
+  assert.match(tpl, /sel\.size===1&&!present\(\)/); assert.match(tpl, /paints\(it\.o\)&&it\.o\.w!==0&&it\.o\.h!==0/);
   assert.match(tpl, /body\.present #hud,body\.present \.h\{display:none!important\}/); assert.doesNotMatch(tpl, /body\.present #tb/, 'toolbar floats on a text selection in present mode');
   assert.match(tpl, /const pinned=\(\)=>addmenu\.classList\.contains\('open'\)\|\|helpmenu\.classList\.contains\('open'\)\|\|!tb\.hidden\|\|!sheet\.hidden/, 'peek HUD stays pinned while a menu/popover/toolbar/sheet is open');
   assert.match(tpl, /document\.body\.style\.background=present\(\)\?\(s\.bg\|\|'var\(--card\)'\):''/);
@@ -745,7 +745,7 @@ live('live: editor rules — nib, present backdrop, master fork + inline counter
   const ev = (fn, ...a) => p.evaluate(fn, ...a);
   // nib
   await ev(() => { sel.clear(); sel.add(2); render(); });
-  assert.equal(await ev(() => canvas.querySelectorAll('.h').length), 1, 'nib for one selected text row');
+  assert.equal(await ev(() => canvas.querySelectorAll('.h').length), 8, 'eight handles for one selected text row');
   assert.equal(await ev(() => { document.body.classList.add('present'); render(); const n = canvas.querySelectorAll('.h').length; document.body.classList.remove('present'); return n; }), 0, 'no nib in present');
   // present backdrop = current slide bg
   await ev(() => { deck.slides[1].bg = '#123456'; document.body.classList.add('present'); i = 1; sel.clear(); render(); });
@@ -1576,7 +1576,7 @@ live('live: guides + snap — off paints nothing; on paints one hairline per dis
   await p.mouse.up(); assert.deepEqual(await box(), [480, 304]);
   // the resize nib snaps the far edge; a connector's point nib snaps the point
   await p.evaluate(() => { sel.clear(); sel.add(1); render(); });
-  [x, y] = await p.evaluate(() => { const r = document.querySelector('.el[data-n="1"] .h').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  [x, y] = await p.evaluate(() => { const r = document.querySelector('#canvas [data-rz="se"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + (892 - 576) * scale, y, {steps: 3}); await p.mouse.up();
   assert.equal(await p.evaluate(() => slide().els[1].w), 416, 'right edge dragged to 892 → the margin at 896 (w 416)');
   await p.evaluate(() => { sel.clear(); sel.add(2); render(); });

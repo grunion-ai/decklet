@@ -170,7 +170,7 @@
       {"x":60,"y":150,"w":400,"role":"Body","text":"Drag a row. ⌘-click adds to the selection; drag on empty canvas to marquee."},
       {"x":60,"y":214,"w":400,"role":"Body","text":"Double-click to retype. Select a run and press B, I, U or S."},
       {"x":60,"y":278,"w":400,"role":"Body","text":"The toolbar sets role, marks, a link and the deck's own colors."},
-      {"x":60,"y":342,"w":400,"role":"Body","text":"The corner nib resizes. ⌘Z undoes, and the history survives a reload."},
+      {"x":60,"y":342,"w":400,"role":"Body","text":"Eight handles resize. ⌘Z undoes, and the history survives a reload."},
       {"x":500,"y":150,"w":400,"role":"Body","text":"An amber number on the save button shows edits not yet in the file."},
       {"x":500,"y":214,"w":400,"role":"Body","text":"In Chrome or Edge, ⌘S links the file once; later edits write back on their own."},
       {"x":500,"y":278,"w":400,"role":"Body","text":"Spellcheck flags misspelled words; its badge lists suggestions for each."},
