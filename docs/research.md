@@ -26,14 +26,15 @@ Keep one file beside the model, `research.md`, with a row for every figure the d
 
 ## What counts as a figure
 
-A number with a currency sign, a percent sign, a unit such as `M`, `x`, `pp` or `MW`, a decimal or a thousands separator, any whole number above 12, and every value in a chart. The check reads what a slide prints: its text, chart labels and annotations, the names on logo rows, and a template's words with the numbers its graphic writes. Sample text you left in place counts.
+A number with a currency sign, a percent sign, a unit written against it such as `$4M`, `3x`, `5pp`, `22MW` or `2h10m`, a decimal or a thousands separator, any whole number above 12, and every value in a chart. The check reads what a slide prints: its text, chart labels and annotations, the names on logo rows, and a template's words with the numbers its graphic writes. Sample text you left in place counts.
 
 Not checked:
 
-- dates, years, quarters, times, ratios such as 24/7, and phone numbers
+- dates, years from 1700 to 2100, quarters, times, ratios such as 24/7, and phone numbers
 - page, table, section and version numbers, and names such as ISO 27001, the Fortune 500 and COVID-19
 - a company listed in `entities`, such as 3M
-- small counts such as "3 steps"
+- small counts such as "3 steps", also with a unit after a space, such as "8 mg"
+- numbers written as words, such as "two thirds", and decimals written with a comma
 - axis ticks, and the positions a template draws its graphic from
 
 ## Source lines
