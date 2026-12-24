@@ -6,9 +6,12 @@ import path from 'node:path';
 import os from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {create} from '../bin/create.mjs';
+import {newModel} from '../bin/new.mjs';
 import {validate} from '../bin/validate.mjs';
 import {verify} from '../bin/verify.mjs';
+import {KITS} from '../examples/styles/index.mjs';
 import {TEMPLATE} from '../lib/templates.mjs';
+import {withBrowser} from './helpers/browser.mjs';
 let pw = null; try { pw = await import('playwright'); } catch {}
 const tpl = fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8');
 const live = pw ? test : test.skip;
@@ -157,4 +160,38 @@ test('footer: an override x insets the source line, and leaves the counter alone
   const rail = TEMPLATE['logo-rail-mark'], mark = TEMPLATE['logo-foot-mark'];
   for (const t of [rail, mark]) assert.ok(t.foot && t.foot.x > 60, t.id + ' declares the inset its own chrome needs');
   assert.ok(rail.foot.x >= 64 + 24, 'the rail is 64 wide: the line clears it with a gutter');
+});
+
+const json = f => JSON.parse(fs.readFileSync(new URL(`../examples/${f}`, import.meta.url), 'utf8'));
+const kit = n => json(`styles/${n}/style.json`);
+test('validate: the foot line is measured on the margin a style file brings, where the engine draws it', () => {
+  const {right, ...LEFTFOOT} = {...RIGHTFOOT, x: 60};
+  const hits = (foot, x, w, els = []) => [60, 72].map(margin => validate(create({w: 960, h: 540, master: [foot], slides: [{layout: 'content',
+    els: [{slot: 'title', text: 'One'}, ...els, {x, y: 506, w, role: 'Label', nowrap: 1, text: 'probe'}]}]}, {style: {margin}}).deck).warnings.filter(m => /overlaps .*probe/.test(m)).length);
+  assert.deepEqual(hits(LEFTFOOT, 800, 56), [0, 1], 'the counter in its corner');
+  assert.deepEqual(hits(RIGHTFOOT, 700, 65), [0, 1], 'a right-anchored footer ends on the margin, whatever its own right says');
+  assert.deepEqual(hits(LEFTFOOT, 36, 30), [1, 0], 'a left-anchored footer starts on it');
+  assert.deepEqual(hits(RIGHTFOOT, 170, 60, [{slot: 'source', text: 'Source · desk log'}]), [0, 1], 'so does the source');
+});
+
+live('the counter sits on the kit\'s margin on every slide of the starter and the explainer, under every kit', () => withBrowser(pw.chromium, async b => {
+  const p = await b.newPage({viewport: {width: 1100, height: 700}});
+  for (const n of KITS) for (const [name, m] of Object.entries({starter: newModel({slides: 12}), explainer: json('explainer/model.json')})) {
+    const style = kit(n), f = path.join(tmp, `kit-${n}-${name}.html`); fs.writeFileSync(f, create(m, {style}).html);
+    await p.goto(pathToFileURL(f).href);
+    await p.addStyleTag({content: '#canvas{transform:none!important;border:0!important;position:absolute!important;left:0;top:0}'});
+    const rights = await p.evaluate(() => deck.slides.map((s, k) => { i = k; render(); return Math.round(canvas.querySelector('.num').getBoundingClientRect().right - canvas.getBoundingClientRect().left); }));
+    assert.deepEqual(rights, m.slides.map(() => 960 - style.margin), `${n}, margin ${style.margin}: ${name}`);
+  }
+}, {timeout: 90000}));
+
+live('verify measures the counter against the margin a kit brings', async () => {
+  const {html} = create(newModel({slides: 3, density: 'speaker'}), {style: kit('ocean-ember')});
+  const counters = async (name, page) => { const f = path.join(tmp, name + '.html'); fs.writeFileSync(f, page);
+    const r = await verify(f, {out: path.join(tmp, name), webkit: false, log: () => {}});
+    return r.parity.map(q => [q.counter.right, q.rows.filter(x => x.n === 'counter').flatMap(x => x.problems).join()]); };
+  assert.deepEqual(await counters('kit-on', html), Array(3).fill([888, '']));
+  const off = html.replace("d.style.left='auto';d.style.right=MG()+'px'", "d.style.left='auto';d.style.right='60px'");
+  assert.notEqual(off, html);
+  for (const [right, said] of await counters('kit-off', off)) { assert.equal(right, 900); assert.match(said, /counter right edge 900 is not on the margin \(888 = w − styles\.margin\)/); }
 });

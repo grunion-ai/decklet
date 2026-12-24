@@ -102,7 +102,7 @@ export function mergeStyle(deck, style) {
   deck.styles = deck.styles || {};
   deck.styles.roles = {...(style.roles || {}), ...(deck.styles.roles || {})};
   deck.styles.pad = {...(style.pad || {}), ...(deck.styles.pad || {})};
-  if (deck.styles.gap == null && style.gap != null) deck.styles.gap = style.gap;
+  for (const k of ['margin', 'gap']) if (deck.styles[k] == null && style[k] != null) deck.styles[k] = style[k];
   return deck;
 }
 
@@ -545,13 +545,14 @@ export function validate(deck) {
     s.els.forEach((r, ei) => { row(r, `slides[${si}].els[${ei}]`, s); if (r && r.slot) { if (used.has(r.slot)) Wn('slot/bound-twice', `slides[${si}]: slot "${r.slot}" bound twice`); used.add(r.slot); } });
     // the master rows this slide shows sit in the same set — a footer chip and a slide's last row owe each other the same air
     // K17: the foot line as the engine draws it — a left-anchored footer hands the left to a seated source (its text moves next to
-    // the counter), a left foot row keeps its x on the footer's y, a right one hangs 16px left of the footer's text
+    // the counter), a right foot row hangs 16px left of the footer's text
     const F = footerOf(s), seated = s.els.some(r => footOf(r, s) === 'left');
-    let FR = F && ({...F, over: 0});
-    if (FR && seated && !footRight(FR)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
+    let FR = F && ({...F, over: 0, ...(footRight(F) ? {right: MGN} : {x: Math.max(MGN, F.x ?? 0)})});
+    if (FR && seated && !footRight(F)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
     const fr = FR && rectOf(FR, s);
     const seat = r => { const k = footOf(r, s); if (!k) return r; if (!F) return {...r, _foot: k}; const o = {...r, y: F.y, foot: undefined, _foot: k};
       if (k === 'right') { const rr = rectOf({...o, x: 0, right: undefined}, s); o.right = W - (fr ? fr.x : W - MGN) + 16; o.w = rr ? rr.w : o.w; delete o.x; }
+      else o.x = Math.max(MGN, r.x ?? slotOf(r, s).x ?? 0);
       return o; };
     gapGate([...master.filter(m => !(s.hide || []).includes(m.id) && !s.els.some(e => e && e.override === m.id)).map(m => ({r: m.footer && FR ? FR : m, i: 'master ' + m.id})), ...counterRow(s), ...s.els.map((r, ei) => ({r: seat(r), i: 'els[' + ei + ']'}))], `slides[${si}]`, s);
     // #163: an annotation leader (`<p>-leader`, by id or slot) ends on its marker (`<p>-dot`), within 1px of the dot's box

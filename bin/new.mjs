@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // decklet new — the starter model. Every run of the parity study hand-assembled the deck's top level, and the first
 // validate of the study was an error on deck.w in four runs out of four. This writes that top level once, correctly:
-// format, canvas, styles.margin, one right-anchored master footer, and a run of slides that climbs the shape ladder
+// format, canvas, one right-anchored master footer, and a run of slides that climbs the shape ladder
 // the study's best decks climbed. What comes out passes `validate --strict` and `verify --strict` untouched, so the
 // author's first loop is replacing placeholder copy rather than debugging geometry.
 //
@@ -130,7 +130,6 @@ export function newModel({slides = 8, density = 'reading', space = null} = {}) {
   return {
     title: `${CO} — ${MARK} deck`,
     format: 'slides', w, h, density,
-    styles: {margin: 60},
     // Master discipline (SKILL.md): one master row carries footer:1 and the engine draws the page counter with it.
     // Right-anchored with w:'auto' is the anchoring that passes --strict; never type "3 / 9" into a row.
     master: [{id: 'foot', footer: 1, right: 60, y: h - 34, w: 'auto', role: 'Label', nowrap: 1, text: `${CO} · ${MARK}`}],
