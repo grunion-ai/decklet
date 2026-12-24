@@ -48,7 +48,7 @@ const session = (name, m, body, size = {width: 1280, height: 800}) => withProjec
 });
 
 test('resize handles: drawn on the canvas for the selection, hidden while presenting, never inside a row', () => {
-  assert.match(tpl, /if\(sel\.size&&!present\(\)&&!\(drag&&drag\.mode==='band'\)\)sizers\(\)/);
+  assert.match(tpl, /if\(!sel\.size\|\|present\(\)\|\|drag&&drag\.mode==='band'/);
   assert.match(tpl, /body\.present \.h\{display:none!important\}/);
   assert.doesNotMatch(tpl, /\.el \.h\{/, 'a row with overflow:hidden clipped its own handle');
 });
@@ -57,7 +57,9 @@ for (const name of projects().filter(n => n !== 'embedded')) live(`resize handle
   for (const size of [{width: 1280, height: 800}, {width: 760, height: 520}]) await session(name, model(undefined, {master: [{id: 'foot', x: 60, y: 500, w: 300, role: 'Label', text: 'A master row'}]}), async (p, h) => {
     for (const k of [...NAMES.filter(n => n !== 'line').map(at), 'm:foot']) {
       await h.pick(k); const hs = await h.handles(), who = `${typeof k === 'number' ? NAMES[k] : k} at ${size.width}px`;
-      assert.deepEqual(hs.map(a => a.p), ALL, who); assert.deepEqual(hs.filter(a => !a.hit).map(a => a.p), [], `${who}: out of reach`);
+      if (k === at('corner')) assert.ok(hs.length >= 7, who); else assert.deepEqual(hs.map(a => a.p), ALL, who);
+      assert.deepEqual(hs.filter(a => !a.hit).map(a => a.p), [], `${who}: out of reach`);
+      assert.equal(await p.evaluate(k => { const d = nodeOf(k), r = d.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && d.contains(e); }, k), true, `${who}: its middle can still be grabbed`);
       for (const a of hs) assert.ok(Math.abs(a.size - 13) < 1, `${who}: ${a.size}px on screen`);
     }
     await h.pick(at('line')); assert.deepEqual(await h.handles(), [], 'a line keeps its two point handles');
@@ -74,7 +76,8 @@ live('resize handles: each one moves its own edges and leaves the others where t
     const {x, y, w, h: hh} = await h.row(0); assert.deepEqual({x, y, w, h: hh}, want[dir], dir);
   }
   await h.drag('e', -900, 0); assert.equal((await h.row(0)).w, 20, 'a side stops at the smallest width, the far edge stays');
-  await p.keyboard.press('Meta+z'); await p.keyboard.press('Control+z'); assert.ok((await h.row(0)).w > 20, 'one drag is one undo step');
+  const before = await p.evaluate(() => { Object.assign(slide().els[0], {x: 100, y: 300, w: 200, h: 100}); save(); return JSON.stringify(slide().els[0]); });
+  await h.pick(0); await h.drag('se', 30, 30); await p.keyboard.press('Control+z'); assert.equal(JSON.stringify(await h.row(0)), before, 'one drag is one undo step');
 }));
 
 live('resize handles: rows that size themselves keep their own rules', async () => session('chromium', model(undefined, {master: [{id: 'foot', x: 60, y: 500, w: 300, role: 'Label', text: 'A master row'}]}), async (p, h) => {
@@ -87,7 +90,7 @@ live('resize handles: rows that size themselves keep their own rules', async () 
   await h.pick(at('named')); await h.drag('s', 0, 8); r = await h.row(at('named')); assert.deepEqual([r.h, r.w], [40, undefined], 'a named logo');
   await h.pick(at('right')); await h.drag('w', -20, 0); r = await h.row(at('right')); assert.deepEqual([r.right, r.w, r.x], [60, 140, undefined], 'a right-anchored row keeps its anchor');
   await h.drag('e', -20, 0); r = await h.row(at('right')); assert.deepEqual([r.right, r.w, r.x], [80, 120, undefined]);
-  await h.pick(at('chip')); const wide = await p.evaluate(k => Math.round(canvas.querySelector(`[data-n="${k}"]`).getBoundingClientRect().width / (canvas.getBoundingClientRect().width / W)), at('chip')); await h.drag('e', 30, 0);
+  await h.pick(at('chip')); const wide = await p.evaluate(k => Math.ceil(canvas.querySelector(`[data-n="${k}"]`).getBoundingClientRect().width / (canvas.getBoundingClientRect().width / W) - .01), at('chip')); await h.drag('e', 30, 0);
   assert.equal((await h.row(at('chip'))).w, wide + 30, 'an auto-width chip starts from the width it shows');
   await h.pick('m:foot'); await h.drag('e', 20, 0);
   const fork = await p.evaluate(() => slide().els.at(-1)); assert.deepEqual([fork.override, fork.w], ['foot', 320], 'a master row changes on this slide only');
@@ -120,6 +123,51 @@ live('selection: a second click on the same spot, or an alt-click, reaches the r
     await p.waitForTimeout(600); const [a, b] = await h.point(250, 150); await p.mouse.dblclick(a, b); await p.waitForTimeout(400);
     assert.equal(await p.evaluate(() => canvas.querySelector('[contenteditable="true"]')?.dataset.n), '2', 'a double-click edits the words');
     assert.equal(await p.evaluate(() => canvas.querySelectorAll('.h').length), 0, 'no handle while a row is being typed in');
+  });
+});
+
+live('resize handles: a group keeps its hairlines, a ring keeps its corner, a named logo keeps its width', async () => {
+  const rules = [{x: 100, y: 60, w: 300, h: 400, bg: 'var(--box)'}, ...Array.from({length: 9}, (_, k) => ({x: 120, y: 100 + k * 40, w: 260, h: 1, bg: '#888'}))];
+  await session('chromium', model(rules), async (p, h) => {
+    await h.pick(...rules.keys()); await h.drag('s', 0, -120);
+    assert.deepEqual(await p.evaluate(() => slide().els.slice(1).map(r => r.h)), Array(9).fill(1), 'a hairline never scales away');
+  });
+  await session('chromium', model([{x: 500, y: 200, w: 80, donut: 40}, {x: 560, y: 60, h: 32, logo: PIC, aspect: 2, name: 'Zyntora Robotics'}]), async (p, h) => {
+    for (const dy of [2, 0, -2]) {
+      await p.evaluate(() => { Object.assign(slide().els[0], {x: 500, y: 200, w: 80}); save(); }); await h.pick(0); await h.drag('ne', 20, dy);
+      const r = await h.row(0); assert.deepEqual([r.x, r.y + r.w], [500, 280], `the far corner holds at ${dy}px`);
+    }
+    const was = JSON.stringify(await h.row(1)); await h.pick(1); await h.drag('nw', 20, 0); assert.equal(JSON.stringify(await h.row(1)), was, 'sideways on a corner changes nothing');
+    const a = (await h.handles()).find(a => a.p === 'e'); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(a.x + 40, a.y, {steps: 3}); await p.mouse.move(a.x, a.y, {steps: 3}); await p.mouse.up();
+    assert.equal(JSON.stringify(await h.row(1)), was, 'out and back leaves the row as it was');
+  });
+});
+
+live('resize handles: they sit on the row as it is painted, foot lines included, and follow the window', async () => {
+  const m = {...model([{x: 60, y: 200, w: 300, h: 60, bg: 'var(--box)'}, {x: 60, w: 300, role: 'Label', foot: 'left', text: 'Source line'}, {x: 60, y: 522, w: 300, role: 'Label', text: 'A note on the last line'}, {x: 400, y: 200, w: 24, h: 24, bg: '#888'}]), master: [{id: 'foot', footer: 1, right: 60, y: 500, w: 'auto', role: 'Label', nowrap: 1, text: 'Deck'}]};
+  await session('chromium', m, async (p, h) => {
+    const off = k => p.evaluate(k => { const r = nodeOf(k).getBoundingClientRect(), hs = [...canvas.querySelectorAll('.h.rz')].map(a => { const b = a.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }), s = canvas.getBoundingClientRect().width / W, xs = hs.map(b => b[0]), ys = hs.map(b => b[1]);
+      return Math.max(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - (r.left + r.right) / 2), Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - (r.top + r.bottom) / 2)) / s; }, k);
+    for (const k of [0, 1, 3, 'm:foot']) { await h.pick(k); assert.ok(await off(k) <= 16, `${k}: the handles frame the painted row, ${await off(k)}px off`); }
+    await h.pick(1); await h.drag('e', 20, 0); const r = await h.row(1); assert.deepEqual([r.w, r.y], [320, undefined], 'a foot line keeps its seat');
+    const [x, y] = await p.evaluate(() => { sel.clear(); render(); const r = nodeOf(2).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await p.mouse.dblclick(x, y); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => canvas.querySelector('[contenteditable="true"]')?.dataset.n), '2', 'a line at the bottom edge still opens for typing'); await p.evaluate(() => commitEdit());
+    await h.pick(3); await p.setViewportSize({width: 420, height: 700}); await p.waitForTimeout(200);
+    assert.deepEqual((await h.handles()).filter(a => !a.hit), [], 'a smaller window moves them along');
+  });
+});
+
+live('selection: a key right after a click acts on the row you see selected, and a double-click opens the row you dug out', async () => {
+  const rows = [{x: 100, y: 100, w: 300, h: 100, bg: 'var(--card)'}, {x: 100, y: 100, w: 300, h: 100, role: 'Body', text: 'Words that cover the card'}, {x: 500, y: 100, w: 200, h: 40, role: 'Body', text: 'A label'}, {x: 480, y: 80, w: 240, h: 80, bd: '1px solid var(--line)', bg: 'transparent'}];
+  await session('chromium', model(rows), async (p, h) => {
+    await h.click(250, 150, 'Alt'); assert.deepEqual(await h.chosen(), [0]);
+    await h.click(150, 120); await p.keyboard.press('Delete');
+    assert.deepEqual(await p.evaluate(() => slide().els.map(r => r.text ?? 'box')), ['box', 'A label', 'box'], 'the words you clicked are gone, the card stays'); await p.keyboard.press('Control+z');
+    await p.waitForTimeout(600); await h.click(250, 150); await p.waitForTimeout(600); await h.click(250, 150); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400); await p.keyboard.press('ArrowRight');
+    assert.deepEqual(await p.evaluate(() => slide().els.slice(0, 2).map(r => r.x)), [100, 102], 'the arrows keep moving one row');
+    await p.keyboard.press('Escape'); await h.click(600, 120, 'Alt'); assert.deepEqual(await h.chosen(), [2]);
+    await p.waitForTimeout(600); const [x, y] = await h.point(600, 120); await p.mouse.dblclick(x, y); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => canvas.querySelector('[contenteditable="true"]')?.dataset.n), '2', 'the label under the frame');
   });
 });
 

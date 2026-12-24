@@ -1062,8 +1062,8 @@ function render(){
   if(sel.size===1&&!present()){const k=[...sel][0],d=node(k);const r=d&&res(typeof k==='number'?s.els[k]:deck.master.find(m=>m.id===k.slice(2)),s);
     if(d&&(r.line||r.curve)){const pts=r.line?[['s',r.x||0,r.y||0],['e',...r.line]]:[['s',r.x||0,r.y||0],['c1',r.curve[0],r.curve[1]],['c2',r.curve[2],r.curve[3]],['e',r.curve[4],r.curve[5]]];
       for(const[pt,x,y]of pts){const h=document.createElement('i');h.className='h pt'+(pt[0]==='c'?' ctl':'');h.dataset.pt=pt;h.style.cssText=`left:${x}px;top:${y}px`;canvas.appendChild(h)}}}
-  if(sel.size&&!present()&&!(drag&&drag.mode==='band'))sizers();
   num(canvas,i+1);
+  handles();
   document.body.style.background=present()?(s.bg||'var(--card)'):''; // present backdrop = CURRENT slide's bg
   if(!$('sheet').hidden)sheetRender();
   placeTb();hudEd();vsync();
@@ -1161,30 +1161,44 @@ const selBox=items=>{const sc=canvas.getBoundingClientRect().width/W;let l=1e9,t
     for(const[x,y]of pts){l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y)}}
   return l>r?[0,0,0,0]:[l,t,r-l,b-t]};
 const keyOf=d=>d.dataset.n!=null?+d.dataset.n:'m:'+d.dataset.m,copy=v=>JSON.parse(JSON.stringify(v));
-const held=()=>{const s=slide();return[...sel].map(k=>{const el=typeof k==='number'?s.els[k]:deck.master.find(m=>m.id===k.slice(2));return el&&{k,el,o:at(k,res(el,s))}}).filter(it=>it&&!isConn(it.o)&&paints(it.o)&&it.o.w!==0&&it.o.h!==0)};
+const rowOf=k=>typeof k==='number'?slide().els[k]:deck.master.find(m=>m.id===k.slice(2)),nodeOf=k=>canvas.querySelector(typeof k==='number'?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`);
+const held=()=>[...sel].map(k=>{const el=rowOf(k);return el&&nodeOf(k)&&{k,el,o:at(k,res(el,slide()))}}).filter(it=>it&&!isConn(it.o)&&paints(it.o)&&it.o.w!==0&&it.o.h!==0);
 const fitsText=o=>o.h==null&&(o.text!=null||o.html!=null)&&o.donut==null&&!isLogo(o);
-function sizers(){
+const hasWords=k=>{const el=rowOf(k),r=el&&res(el,slide());return !!r&&(r.text!=null||r.html!=null)};
+function painted(it){
+  const o=it.o;if(o.line||o.curve)return selBox([it]);
+  const c=canvas.getBoundingClientRect(),sc=c.width/W,q=nodeOf(it.k).getBoundingClientRect(),near=(m,v,by=1)=>typeof m==='number'&&Math.abs(m-v)<=by?m:Math.round(v),
+    size=(m,v)=>typeof m==='number'&&Math.abs(m-v)<=1?m:Math.ceil(v-.01),wd=size(o.w,q.width/sc),ht=size(o.h,q.height/sc);
+  return[near(o.right!=null?W-o.right-wd:o.x||0,(q.left-c.left)/sc-canvas.clientLeft,o.right!=null?3:1),near(o.y,(q.top-c.top)/sc-canvas.clientTop),wd,ht]}
+const unite=bs=>{const l=Math.min(...bs.map(b=>b[0])),t=Math.min(...bs.map(b=>b[1]));return[l,t,Math.max(...bs.map(b=>b[0]+b[2]))-l,Math.max(...bs.map(b=>b[1]+b[3]))-t]};
+function handles(){
+  canvas.querySelectorAll('.h.rz').forEach(a=>a.remove());
+  if(!sel.size||present()||drag&&drag.mode==='band'||canvas.querySelector('.el[contenteditable="true"]'))return;
   const its=held();if(!its.length||its.length===1&&(its[0].o.line||its[0].o.curve))return;
-  const S=canvas.getBoundingClientRect().width/W||1,n=(matchMedia('(pointer:coarse)').matches?28:13)/S,pad=n/2+1,[l,t,w,h]=selBox(its);
+  const S=canvas.getBoundingClientRect().width/W||1,n=(matchMedia('(pointer:coarse)').matches?28:13)/S,pad=n/2+4,[l,t,w,h]=unite(its.map(painted));
   const frame=(a,len,m)=>{const g=Math.max(3,(3*n-len)/2),p=a-g,q=a+len+g,d=Math.max(pad-p,0)||Math.min(m-pad-q,0);return g>3?[p+d,q+d]:[Math.max(pad,p),Math.min(m-pad,q)]};
-  const[x0,x1]=frame(l,w,W),[y0,y1]=frame(t,h,H);
-  for(const p of['nw','n','ne','e','se','s','sw','w']){const a=document.createElement('i');a.className='h rz';a.dataset.rz=p;
-    a.style.left=(p.includes('w')?x0:p.includes('e')?x1:(x0+x1)/2)+'px';a.style.top=(p.includes('n')?y0:p.includes('s')?y1:(y0+y1)/2)+'px';canvas.appendChild(a)}
+  const[x0,x1]=frame(l,w,W),[y0,y1]=frame(t,h,H),over=(v,c)=>Math.abs(v-c)<n/2+1;
+  for(const p of['nw','n','ne','e','se','s','sw','w']){
+    const x=p.includes('w')?x0:p.includes('e')?x1:(x0+x1)/2,y=p.includes('n')?y0:p.includes('s')?y1:(y0+y1)/2;if(over(x,l+w/2)&&over(y,t+h/2))continue;
+    const a=document.createElement('i');a.className='h rz';a.dataset.rz=p;a.style.left=x+'px';a.style.top=y+'px';canvas.appendChild(a)}
 }
-function reshape(it,[l,t,w,h],[nl,nt,nw,nh],hz,vt){
-  const{el,o,b,own}=it,X=v=>Math.round(nl+(v-l)*(w?nw/w:1)),Y=v=>Math.round(nt+(v-t)*(h?nh/h:1));
+addEventListener('resize',()=>{handles();placeTb()});
+function reshape(it,[l,t,w,h],[nl,nt,nw,nh],p,hz,vt,many){
+  const{el,o,b,own}=it,X=v=>Math.round(nl+(v-l)*(w?nw/w:1)),Y=v=>Math.round(nt+(v-t)*(h?nh/h:1)),thick=(was,now)=>many&&was<=4?was:Math.max(1,now);
   for(const g of['x','y','w','h','right','line','curve','col','after','gap'])if(own[g]===undefined)delete el[g];else el[g]=copy(own[g]);
   if(o.line||o.curve){el.x=X(o.x||0);el.y=Y(o.y||0);if(o.line)el.line=[X(o.line[0]),Y(o.line[1])];if(o.curve)el.curve=o.curve.map((v,j)=>j%2?Y(v):X(v));return}
-  let x=X(b[0]),y=Y(b[1]),rw=X(b[0]+b[2])-x,rh=Y(b[1]+b[3])-y;
-  if(o.donut!=null){const z=hz&&vt?Math.max(rw,rh):hz?rw:rh;if(nl!==l)x+=rw-z;if(nt!==t)y+=rh-z;el.w=z}
-  else if(isLogo(o)){if(vt){el.h=rh;if(typeof o.col==='number')el.col=Math.round(o.col*rh/b[3])}if(hz&&!o.name)el.col=rw;if(hz&&(typeof o.w==='number'||o.name&&!vt))el.w=rw}
-  else{if(hz&&rw!==b[2])el.w=rw;if(vt&&rh!==b[3]&&!(fitsText(o)&&drag.its.length>1))el.h=rh}
+  let x=X(b[0]),y=Y(b[1]);const rw=thick(b[2],X(b[0]+b[2])-x),rh=thick(b[3],Y(b[1]+b[3])-y);
+  if(o.donut!=null){const z=hz&&vt?Math.max(rw,rh):hz?rw:rh;if(p.includes('w'))x=X(b[0]+b[2])-z;if(p.includes('n'))y=Y(b[1]+b[3])-z;if(z!==b[2])el.w=z}
+  else if(isLogo(o)){if(vt&&rh!==b[3]){el.h=rh;if(typeof o.col==='number')el.col=Math.round(o.col*rh/b[3])}if(hz&&rw!==b[2]){if(!o.name)el.col=rw;if(typeof o.w==='number'||o.name&&!many)el.w=rw}}
+  else{if(hz&&rw!==b[2])el.w=rw;if(vt&&rh!==b[3]&&!(many&&fitsText(o)))el.h=rh}
   if(o.after!=null&&(x!==b[0]||y!==b[1])){delete el.after;if(!isLogo(o))delete el.gap;el.x=x;el.y=y}
-  else if(o.right!=null){if(W-x-rw!==o.right)el.right=W-x-rw}else if(x!==b[0])el.x=x;
+  else if(o.right!=null){const wide=o.donut!=null?el.w??b[2]:hz?rw:b[2];if(W-x-wide!==W-b[0]-b[2])el.right=W-x-wide}else if(x!==b[0])el.x=x;
   if(y!==b[1])el.y=y;
 }
 let deep=null,spot=null,dig=null;
+const take=(k,top)=>{sel.clear();sel.add(k);deep=k===top?null:k;render()};
 const stackAt=e=>[...new Set(document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest&&n.closest('#canvas .el')).filter(Boolean))].map(keyOf);
+addEventListener('keydown',()=>clearTimeout(dig),true);
 $('wrap').addEventListener('mousedown',e=>{
   clearTimeout(dig);
   if(!e.target.closest('[contenteditable="true"]'))commitEdit(); // flush a live text edit BEFORE any deselect/re-render destroys its node
@@ -1198,8 +1212,8 @@ $('wrap').addEventListener('mousedown',e=>{
     e.preventDefault();return;
   }
   if(e.target.dataset.rz){
-    const its=held().map(it=>({...it,b:selBox([it]),own:copy(it.el)}));
-    drag={mode:'size',p:e.target.dataset.rz,its,box:selBox(its),sx:e.clientX/scale,sy:e.clientY/scale,moved:false};
+    const its=held().map(it=>({...it,b:painted(it),own:copy(it.el)}));
+    drag={mode:'size',p:e.target.dataset.rz,its,box:unite(its.map(it=>it.b)),sx:e.clientX/scale,sy:e.clientY/scale,moved:false};
     e.preventDefault();return;
   }
   const t=e.target.closest('.el');
@@ -1216,18 +1230,19 @@ $('wrap').addEventListener('mousedown',e=>{
     if(!present()){const cr=canvas.getBoundingClientRect();drag={mode:'band',bx:(e.clientX-cr.left)/scale,by:(e.clientY-cr.top)/scale,base:new Set(sel),box:null};e.preventDefault()}
     render();return}
   if(t.isContentEditable)return;
-  let k=keyOf(t),next=null;const add=e.metaKey||e.ctrlKey||e.shiftKey,cur=sel.size===1?[...sel][0]:null,ks=stackAt(e),under=c=>ks[(ks.indexOf(c)+1)%ks.length];
-  if(e.altKey&&!add){deep=under(ks.includes(cur)?cur:k);sel.clear();sel.add(deep);spot=null;e.preventDefault();render();return}
+  let k=keyOf(t),next=null,now=false;const add=e.metaKey||e.ctrlKey||e.shiftKey,cur=sel.size===1?[...sel][0]:null,ks=stackAt(e),under=c=>ks[(ks.indexOf(c)+1)%ks.length];
+  if(e.altKey&&!add){spot=[e.clientX,e.clientY];e.preventDefault();take(under(ks.includes(cur)?cur:k),k);return}
   if(!add&&e.detail<2){const same=spot&&Math.hypot(e.clientX-spot[0],e.clientY-spot[1])<4;spot=[e.clientX,e.clientY];
-    if(deep!=null&&cur===deep&&ks.includes(deep)){next=same?under(deep):k;k=deep}else{deep=null;if(same&&cur===k)next=under(k)}
+    if(deep!=null&&cur===deep&&ks.includes(deep)){next=same?under(deep):k;now=!same;k=deep}else{deep=null;if(same&&cur===k)next=under(k)}
     if(next===k)next=null}
+  else if(!add&&deep!=null&&cur===deep&&ks.includes(deep)&&hasWords(deep))k=deep;
   if(add){sel.has(k)?sel.delete(k):sel.add(k)}
   else if(!sel.has(k)){sel.clear();sel.add(k)}
   // double-click handled via e.detail — the selection re-render on click 1 destroys the
   // node, so a real dblclick event never fires on it (this was the "can't edit" bug)
-  if(e.detail>=2){edit(k);return}
+  if(e.detail>=2){if(k!==keyOf(t))e.preventDefault();edit(k);return}
   drag={mode:'move',items:[...sel].map(m=>{const el=typeof m==='number'?slide().els[m]:deck.master.find(x=>x.id===m.slice(2));return {k:m,el,o:at(m,res(el,slide()))}}),
-        sx:e.clientX/scale,sy:e.clientY/scale,moved:false,next,top:ks[0]};
+        sx:e.clientX/scale,sy:e.clientY/scale,moved:false,next,now,top:ks[0]};
   e.preventDefault(); // the press is a grab, not a text selection: without this the browser starts selecting the text under the moving pointer
   render();drag.sb=selBox(drag.items); // after the render, so an auto-width row has a node to measure
   if(drag.items.every(i=>isDot(i.o)))drag.sb=[drag.sb[0]+drag.sb[2]/2,drag.sb[1]+drag.sb[3]/2,0,0]; // a circle snaps by its centre: its edges mean nothing on a grid
@@ -1258,10 +1273,10 @@ addEventListener('mousemove',e=>{
   }
   if(drag.mode==='size'){
     if(!drag.moved){snap();drag.moved=true;for(const it of drag.its)if(typeof it.k!=='number'){const n=fork(it.k.slice(2));sel.delete(it.k);sel.add(n);it.el=slide().els[n];it.own=copy(it.el)}}
-    const p=drag.p,on=c=>p.includes(c),[l,t,w,h]=drag.box,one=drag.its.length===1&&drag.its[0].o,words=!!one&&fitsText(one),hz=on('w')||on('e'),vt=(on('n')||on('s'))&&!(words&&hz);
+    const p=drag.p,on=c=>p.includes(c),[l,t,w,h]=drag.box,one=drag.its.length===1&&drag.its[0].o,corner=p.length===2,words=!!one&&fitsText(one),hz=(on('w')||on('e'))&&!(corner&&one&&isLogo(one)&&one.name&&typeof one.w!=='number'),vt=(on('n')||on('s'))&&!(corner&&words);
     const sn=snapTo([on('w')?l:l+w,on('n')?t:t+h,0,0],hz?Math.round(dx):0,vt?Math.round(dy):0,drag.hit),hit=sn.hit&&{x:hz?sn.hit.x:null,y:vt?sn.hit.y:null};drag.hit=hit;
     const nw=hz?Math.max(Math.min(20,w),w+sn.dx*(on('w')?-1:1)):w,nh=vt?Math.max(words?h:Math.min(10,h),h+sn.dy*(on('n')?-1:1)):h;
-    for(const it of drag.its)reshape(it,drag.box,[on('w')?l+w-nw:l,on('n')&&vt?t+h-nh:t,nw,nh],hz,vt);
+    for(const it of drag.its)reshape(it,drag.box,[on('w')&&hz?l+w-nw:l,on('n')&&vt?t+h-nh:t,nw,nh],p,hz,vt,!one);
     render();return;
   }
   if(!drag.moved){snap();drag.moved=true;drag.items.forEach(it=>{if(typeof it.k!=='number'){const n=fork(it.k.slice(2));sel.delete(it.k);sel.add(n);it.el=slide().els[n]}})}
@@ -1276,8 +1291,9 @@ addEventListener('mousemove',e=>{
   drag.items.forEach(it=>moveBy(it.el,it.o,sn.dx,sn.dy));
   render();
 });
-addEventListener('mouseup',()=>{if(!drag)return;const b=drag.mode==='band',{next,top}=drag.mode==='move'&&!drag.moved?drag:{};drag=null;b?render():save();
-  if(next!=null){const id=slide().id,was=[...sel].join();dig=setTimeout(()=>{if(drag||slide().id!==id||[...sel].join()!==was)return;sel.clear();sel.add(next);deep=next===top?null:next;render()},260)}}); // a band moved nothing: clear it, never save
+addEventListener('mouseup',()=>{if(!drag)return;const b=drag.mode==='band',{next,now,top}=drag.mode==='move'&&!drag.moved?drag:{};drag=null;b?render():save();
+  if(next==null)return;if(now)return take(next,top);
+  const id=slide().id,was=[...sel].join();dig=setTimeout(()=>{if(!drag&&slide().id===id&&[...sel].join()===was)take(next,top)},260)}); // a band moved nothing: clear it, never save
 // commitEdit: the ONE place a live text edit lands in the model. Called first on every path that re-renders or
 // destroys nodes (click-off, nav, slide add/delete, add element, fullscreen, print) — a blur handler alone is too late:
 // render() wipes the contenteditable node before blur fires, and the typed text died with it. edit() snaps first, so ⌘Z restores.
