@@ -714,7 +714,7 @@ export function validate(deck) {
     const named = new Set(), prose = new Set();
     const owned = new Set(els.filter(r => (isLogoRow(r) && r.logo) || (!isLogoRow(r) && r.img != null && !isText(r))).flatMap(logoOf));
     for (const [ei, r] of s.els.entries()) if (isLogo(r) && typeof r.entity === 'string' && r.entity.trim() && !entOf(r.entity).length) Wn('entity/unknown', `slides[${si}].els[${ei}]: entity "${r.entity}" names no company in deck.entities — use a listed name or alias, or add the company to deck.entities`);
-    for (const r of els) if (isLogoRow(r) && !r.logo) for (const n of namesIn(r.name)) Wn('assets/monogram-known', `slides[${si}]: monogram for ${n} — a listed company wants its real logo; fetch it with decklet-assets (deck.entities asks for this)`);
+    for (const r of els) if (isLogoRow(r) && !r.logo) for (const n of namesIn(r.name ?? r.alt)) Wn('assets/monogram-known', `slides[${si}]: monogram for ${n} — a listed company wants its real logo; fetch it with decklet-assets (deck.entities asks for this)`);
     // a source line names where the numbers came from, not who is on the slide: the source slot, or a Caption in the foot band
     const footTop = FOOT.y * (isNum(H) ? H : 540) / 540;
     const sourced = r => r.slot === 'source' || (roleName(r) === 'Caption' && (rectOf({...r, over: 0}, s) || {}).y >= footTop - 0.5);
