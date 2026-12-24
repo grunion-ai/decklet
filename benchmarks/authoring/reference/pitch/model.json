@@ -1,445 +1,158 @@
 {
-  "$schema": "../../../../home/user/wt-bench/schemas/model.schema.json",
-  "title": "Meridian Freight — PLACEHOLDER deck",
-  "format": "slides",
-  "w": 960,
-  "h": 540,
-  "density": "speaker",
-  "styles": {
-    "margin": 60
+ "title": "Tidewater seed round",
+ "format": "slides",
+ "density": "speaker",
+ "slides": [
+  {
+   "name": "cover",
+   "layout": "cover",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Tidewater"
+    },
+    {
+     "slot": "title",
+     "text": "Every truck gets a dock time."
+    },
+    {
+     "slot": "body",
+     "text": "Dock scheduling for regional warehouses."
+    },
+    {
+     "slot": "caption",
+     "text": "Seed round"
+    }
+   ]
   },
-  "master": [
+  {
+   "name": "wait",
+   "template": "stat-hero",
+   "fill": {
+    "t1": "The problem",
+    "t2": "Trucks wait for a dock door.",
+    "t3": "2.4 hours",
+    "t4": "Average wait for one door at a regional warehouse.",
+    "t5": "One bar · one 8-hour day",
+    "t6": "One visit, out of a 40-hour week.",
+    "hours": 2.4
+   }
+  },
+  {
+   "name": "cost",
+   "layout": "stat",
+   "textOnly": true,
+   "els": [
     {
-      "id": "foot",
-      "footer": 1,
-      "right": 60,
-      "y": 506,
-      "w": "auto",
-      "role": "Label",
-      "nowrap": 1,
-      "text": "Meridian Freight · PLACEHOLDER"
+     "slot": "supertitle",
+     "text": "The cost"
+    },
+    {
+     "slot": "title",
+     "text": "The warehouse pays for the wait."
+    },
+    {
+     "slot": "stat",
+     "text": "$310,000"
+    },
+    {
+     "slot": "caption",
+     "text": "a year in detention fees at a mid-size warehouse"
     }
-  ],
-  "slides": [
+   ]
+  },
+  {
+   "name": "product",
+   "template": "process-flow-3",
+   "density": "speaker",
+   "fill": {
+    "t1": "The product",
+    "t2": "Book, see, unload.",
+    "t3": "01",
+    "t4": "Book",
+    "t5": "Drivers pick a slot by phone",
+    "t6": "02",
+    "t7": "See",
+    "t8": "One board shows every arrival",
+    "t9": "03",
+    "t10": "Unload",
+    "t11": "The door is free on time",
+    "t12": "Drivers and docks read one schedule"
+   }
+  },
+  {
+   "name": "revenue",
+   "template": "chart-column",
+   "density": "speaker",
+   "fill": {
+    "t1": "Traction",
+    "t2": "Monthly revenue grew from $41k to $186k.",
+    "t3": "Monthly recurring revenue",
+    "data": [
+     {
+      "label": "January",
+      "value": 41,
+      "text": "$41k"
+     },
+     {
+      "label": "September",
+      "value": 186,
+      "text": "$186k"
+     }
+    ]
+   }
+  },
+  {
+   "name": "reach",
+   "template": "delta-pair",
+   "fill": {
+    "t1": "The plan",
+    "t2": "From 38 warehouses to 250.",
+    "t3": "38",
+    "t4": "Live today",
+    "t5": "18 months",
+    "t6": "250",
+    "t7": "After the round",
+    "was": 38,
+    "now": 250
+   }
+  },
+  {
+   "name": "ask",
+   "layout": "stat",
+   "textOnly": true,
+   "els": [
     {
-      "name": "cover",
-      "layout": "cover",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "MERIDIAN FREIGHT · PLACEHOLDER DECK"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the deck's one-line promise."
-        },
-        {
-          "slot": "body",
-          "text": "Replace with who this is for and what they get."
-        },
-        {
-          "slot": "caption",
-          "text": "Replace · presenter, audience, date"
-        }
-      ]
+     "slot": "supertitle",
+     "text": "The ask"
     },
     {
-      "name": "agenda",
-      "layout": "agenda",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "AGENDA"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with what the deck covers."
-        },
-        {
-          "slot": "n1",
-          "text": "01"
-        },
-        {
-          "slot": "item1",
-          "text": "Replace · section 1"
-        },
-        {
-          "slot": "n2",
-          "text": "02"
-        },
-        {
-          "slot": "item2",
-          "text": "Replace · section 2"
-        },
-        {
-          "slot": "n3",
-          "text": "03"
-        },
-        {
-          "slot": "item3",
-          "text": "Replace · section 3"
-        }
-      ]
+     "slot": "title",
+     "text": "A seed round for the next 18 months."
     },
     {
-      "name": "points",
-      "layout": "bullets",
-      "textOnly": true,
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "POINTS"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the claim these points carry."
-        },
-        {
-          "slot": "b1",
-          "text": "Replace · point 1"
-        },
-        {
-          "slot": "b2",
-          "text": "Replace · point 2"
-        },
-        {
-          "slot": "b3",
-          "text": "Replace · point 3"
-        }
-      ]
+     "slot": "stat",
+     "text": "$6M"
     },
     {
-      "name": "numbers",
-      "template": "area-bubbles-speaker",
-      "fill": {
-        "t1": "NUMBERS",
-        "t2": "Replace with what the numbers say.",
-        "t3": "30",
-        "t4": "Replace · metric 1",
-        "t5": "20",
-        "t6": "Replace · metric 2",
-        "t7": "10",
-        "t8": "Replace · metric 3",
-        "data": [
-          {
-            "label": "Replace · metric 1",
-            "value": 30
-          },
-          {
-            "label": "Replace · metric 2",
-            "value": 20
-          },
-          {
-            "label": "Replace · metric 3",
-            "value": 10
-          }
-        ]
-      }
-    },
-    {
-      "name": "trend",
-      "layout": "chart",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "TREND"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with what the series shows."
-        },
-        {
-          "slot": "chart",
-          "chart": {
-            "mark": "bar",
-            "data": [
-              {
-                "label": "One",
-                "value": 10
-              },
-              {
-                "label": "Two",
-                "value": 20
-              },
-              {
-                "label": "Three",
-                "value": 30
-              },
-              {
-                "label": "Four",
-                "value": 40
-              }
-            ]
-          }
-        },
-        {
-          "slot": "takeaway",
-          "text": "Replace with the takeaway. The bars above are a placeholder ramp, not data."
-        }
-      ]
-    },
-    {
-      "name": "process",
-      "layout": "process-steps",
-      "textOnly": true,
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "PROCESS"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the name of the process."
-        },
-        {
-          "slot": "n1",
-          "text": "01"
-        },
-        {
-          "slot": "step1",
-          "text": "Replace · step 1"
-        },
-        {
-          "slot": "n2",
-          "text": "02"
-        },
-        {
-          "slot": "step2",
-          "text": "Replace · step 2"
-        },
-        {
-          "slot": "n3",
-          "text": "03"
-        },
-        {
-          "slot": "step3",
-          "text": "Replace · step 3"
-        }
-      ]
-    },
-    {
-      "name": "figure",
-      "layout": "diagram",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "FIGURE"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the name of the figure."
-        },
-        {
-          "id": "a",
-          "x": 68,
-          "y": 250,
-          "w": 200,
-          "h": 60,
-          "bg": "var(--card)",
-          "bd": "1px solid var(--fg)",
-          "radius": 8
-        },
-        {
-          "x": 84,
-          "y": 258,
-          "w": 168,
-          "role": "Body",
-          "weight": 600,
-          "color": "var(--fg)",
-          "nowrap": 1,
-          "text": "Replace A"
-        },
-        {
-          "x": 84,
-          "y": 286,
-          "w": 168,
-          "role": "Label",
-          "nowrap": 1,
-          "color": "var(--muted)",
-          "text": "placeholder node"
-        },
-        {
-          "id": "b",
-          "x": 380,
-          "y": 250,
-          "w": 200,
-          "h": 60,
-          "bg": "var(--card)",
-          "bd": "1px solid var(--fg)",
-          "radius": 8
-        },
-        {
-          "x": 396,
-          "y": 258,
-          "w": 168,
-          "role": "Body",
-          "weight": 600,
-          "color": "var(--fg)",
-          "nowrap": 1,
-          "text": "Replace B"
-        },
-        {
-          "x": 396,
-          "y": 286,
-          "w": 168,
-          "role": "Label",
-          "nowrap": 1,
-          "color": "var(--muted)",
-          "text": "placeholder node"
-        },
-        {
-          "id": "c",
-          "x": 692,
-          "y": 250,
-          "w": 200,
-          "h": 60,
-          "bg": "var(--box)",
-          "bd": "2px solid var(--accent)",
-          "radius": 8
-        },
-        {
-          "x": 708,
-          "y": 258,
-          "w": 168,
-          "role": "Body",
-          "weight": 600,
-          "color": "var(--fg)",
-          "nowrap": 1,
-          "text": "Replace C"
-        },
-        {
-          "x": 708,
-          "y": 286,
-          "w": 168,
-          "role": "Label",
-          "nowrap": 1,
-          "color": "var(--muted)",
-          "text": "placeholder node"
-        },
-        {
-          "x": 268,
-          "y": 280,
-          "line": [
-            380,
-            280
-          ],
-          "h": 2.5,
-          "bg": "var(--fg)",
-          "from": "a",
-          "to": "b",
-          "arrow": "end",
-          "head": "triangle"
-        },
-        {
-          "x": 580,
-          "y": 280,
-          "line": [
-            692,
-            280
-          ],
-          "h": 3,
-          "bg": "var(--accent)",
-          "from": "b",
-          "to": "c",
-          "arrow": "end",
-          "head": "triangle"
-        },
-        {
-          "slot": "caption",
-          "text": "Replace with the sentence this figure proves."
-        }
-      ]
-    },
-    {
-      "name": "options",
-      "layout": "comparison",
-      "textOnly": true,
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "OPTIONS"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the choice being made."
-        },
-        {
-          "slot": "left-head",
-          "text": "Replace · option A"
-        },
-        {
-          "slot": "right-head",
-          "text": "Replace · option B"
-        }
-      ]
-    },
-    {
-      "name": "timeline",
-      "layout": "timeline",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "TIMELINE"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with what the dates lead to."
-        },
-        {
-          "slot": "rule"
-        },
-        {
-          "slot": "d1"
-        },
-        {
-          "slot": "t1",
-          "text": "Q1"
-        },
-        {
-          "slot": "e1",
-          "text": "Replace · milestone 1"
-        },
-        {
-          "slot": "d2"
-        },
-        {
-          "slot": "t2",
-          "text": "Q2"
-        },
-        {
-          "slot": "e2",
-          "text": "Replace · milestone 2"
-        },
-        {
-          "slot": "d3"
-        },
-        {
-          "slot": "t3",
-          "text": "Q3"
-        },
-        {
-          "slot": "e3",
-          "text": "Replace · milestone 3"
-        }
-      ]
-    },
-    {
-      "name": "close",
-      "layout": "end",
-      "els": [
-        {
-          "slot": "title",
-          "text": "Replace with the ask."
-        },
-        {
-          "slot": "body",
-          "text": "Replace with the one next step, and who takes it."
-        },
-        {
-          "slot": "caption",
-          "text": "PLACEHOLDER · how to reach you"
-        }
-      ]
+     "slot": "caption",
+     "text": "to reach 250 warehouses"
     }
-  ]
+   ]
+  },
+  {
+   "name": "close",
+   "layout": "end",
+   "els": [
+    {
+     "slot": "title",
+     "text": "Give every truck a time."
+    },
+    {
+     "slot": "body",
+     "text": "Tidewater is raising $6M."
+    }
+   ]
+  }
+ ]
 }

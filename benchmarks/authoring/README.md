@@ -9,19 +9,20 @@ Does an agent that follows `SKILL.md` reach `FINALIZE PASS` on attempt 1, with t
 | key | the candidate must |
 |---|---|
 | `format` | name this format |
-| `density` | (in the prompt) build at this density |
+| `density` | set this density on the deck |
 | `slides` | have between `[min, max]` slides |
 | `entities` | list every one of these companies in `deck.entities` and show it on a slide |
-| `counts` | carry at least this many `chart`, `logo`, `donut` or `img` values, on a row, in a template's fill or on a chart's bars; a monogram is not a logo |
+| `counts` | carry at least this many `chart`, `logo`, `donut` or `img` values, on a row, in a template's fill or on a chart's bars; a monogram is not a logo, and a picture counts when its `alt` names a listed company. A chart is a slide whose graphic is drawn from numbers |
+| `says` | say these words and numbers from the prompt, each a pattern the slides' text must match |
 
-A row passes only when `finalize` passes (validate `--strict`, create, verify `--strict`) and no semantic key misses. A deck that renders but drops a required vendor fails, and so does a faithful deck that `finalize` rejects. A `model.json` that cannot be read is a failed row, and the other cases still score.
+A row passes only when `finalize` passes (validate `--strict`, create, verify `--strict`) and no semantic key misses. Starter text from `bin/new.mjs` left in the deck is a miss. A deck that renders but drops a required vendor fails, and so does a faithful deck that `finalize` rejects. A `model.json` that cannot be read is a failed row, and the other cases still score.
 
 ## Fair-run protocol
 
 1. Run every configuration on the same commit, prompt set, time limit and tool access. Record the agent and model names in `run.json`.
-2. Run the agent from an installed copy of decklet (plugin or `npx skills add`), never from this repository, so it sees what users see and never sees these cases or the references.
-3. Give it the prompt and, for a case with `inputs`, a copy of that folder in its working directory.
-4. One complete agent invocation is attempt 1. Freeze its `model.json` (and `style.json`, if any) into `<run-dir>/<case>/` when it ends. Later attempts never replace it.
+2. Run the agent from an installed copy of decklet (plugin or `npx skills add`), never from this repository, and delete `benchmarks/` from that copy first. A plugin install carries the whole repository, these cases and the references included.
+3. Give it the prompt and, for a case with `inputs`, a copy of that folder at the same path in its working directory (`inputs/landscape/`).
+4. One complete agent invocation is attempt 1. Freeze its `model.json`, and any `style.json` or research file beside it, into `<run-dir>/<case>/` when it ends. Later attempts never replace it.
 5. Write `run.json`: `{agent, model, cases: {<id>: {minutes, repairs}}}`, with repairs counted from the transcript (runs of finalize or verify after the first).
 6. Score it and keep the result:
 

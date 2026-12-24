@@ -1,419 +1,224 @@
 {
-  "$schema": "../../../../home/user/wt-bench/schemas/model.schema.json",
-  "title": "Meridian Freight — PLACEHOLDER deck",
-  "format": "slides",
-  "w": 960,
-  "h": 540,
-  "density": "reading",
-  "styles": {
-    "margin": 60
+ "title": "Support, third quarter",
+ "format": "slides",
+ "density": "reading",
+ "slides": [
+  {
+   "name": "cover",
+   "layout": "cover",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Quarterly business review"
+    },
+    {
+     "slot": "title",
+     "text": "Support answered faster in Q3."
+    },
+    {
+     "slot": "body",
+     "text": "More tickets, shorter waits and a smaller backlog with the same 22 agents."
+    },
+    {
+     "slot": "caption",
+     "text": "Third quarter against second quarter"
+    }
+   ]
   },
-  "master": [
+  {
+   "name": "tickets",
+   "layout": "chart",
+   "els": [
     {
-      "id": "foot",
-      "footer": 1,
-      "right": 60,
-      "y": 506,
-      "w": "auto",
-      "role": "Label",
-      "nowrap": 1,
-      "text": "Meridian Freight · PLACEHOLDER"
+     "slot": "supertitle",
+     "text": "Volume"
+    },
+    {
+     "slot": "title",
+     "text": "Tickets rose by 1,500 in the quarter."
+    },
+    {
+     "slot": "chart",
+     "chart": {
+      "mark": "hbar",
+      "data": [
+       {
+        "label": "Q2",
+        "value": 16900,
+        "text": "16,900"
+       },
+       {
+        "label": "Q3",
+        "value": 18400,
+        "text": "18,400"
+       }
+      ]
+     }
+    },
+    {
+     "slot": "takeaway",
+     "text": "The team took 18,400 tickets, up from 16,900. Headcount stayed at 22 agents, so each agent closed more of them."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
     }
-  ],
-  "slides": [
+   ]
+  },
+  {
+   "name": "response",
+   "layout": "chart",
+   "els": [
     {
-      "name": "cover",
-      "layout": "cover",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "MERIDIAN FREIGHT · PLACEHOLDER DECK"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the deck's one-line promise."
-        },
-        {
-          "slot": "body",
-          "text": "Replace with who this is for and what they get."
-        },
-        {
-          "slot": "caption",
-          "text": "Replace · presenter, audience, date"
-        }
-      ]
+     "slot": "supertitle",
+     "text": "Speed"
     },
     {
-      "name": "agenda",
-      "layout": "agenda",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "AGENDA"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with what the deck covers."
-        },
-        {
-          "slot": "n1",
-          "text": "01"
-        },
-        {
-          "slot": "item1",
-          "text": "Replace · section 1 in five words"
-        },
-        {
-          "slot": "n2",
-          "text": "02"
-        },
-        {
-          "slot": "item2",
-          "text": "Replace · section 2 in five words"
-        },
-        {
-          "slot": "n3",
-          "text": "03"
-        },
-        {
-          "slot": "item3",
-          "text": "Replace · section 3 in five words"
-        },
-        {
-          "slot": "n4",
-          "text": "04"
-        },
-        {
-          "slot": "item4",
-          "text": "Replace · section 4 in five words"
-        },
-        {
-          "slot": "n5",
-          "text": "05"
-        },
-        {
-          "slot": "item5",
-          "text": "Replace · section 5 in five words"
-        },
-        {
-          "slot": "note",
-          "text": "Replace with the one sentence that frames the list."
-        }
-      ]
+     "slot": "title",
+     "text": "The median first response fell by 55 minutes."
     },
     {
-      "name": "numbers",
-      "template": "area-bubbles",
-      "fill": {
-        "t1": "NUMBERS",
-        "t2": "Replace with what the numbers say.",
-        "t3": "Replace with the one line the three values add up to.",
-        "t4": "Circle area is the value. Replace with the reading of the circles, not a repeat of the labels.",
-        "t5": "PLACEHOLDER · name the source",
-        "t6": "30",
-        "t7": "Replace · metric 1",
-        "t8": "20",
-        "t9": "Replace · metric 2",
-        "t10": "10",
-        "t11": "Replace · metric 3",
-        "data": [
-          {
-            "label": "Replace · metric 1",
-            "value": 30
-          },
-          {
-            "label": "Replace · metric 2",
-            "value": 20
-          },
-          {
-            "label": "Replace · metric 3",
-            "value": 10
-          }
-        ]
-      }
+     "slot": "chart",
+     "chart": {
+      "mark": "bar",
+      "data": [
+       {
+        "label": "Q2",
+        "value": 185,
+        "text": "3h05m"
+       },
+       {
+        "label": "Q3",
+        "value": 130,
+        "text": "2h10m"
+       }
+      ]
+     }
     },
     {
-      "name": "trend",
-      "layout": "chart",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "TREND"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with what the series shows."
-        },
-        {
-          "slot": "chart",
-          "chart": {
-            "mark": "bar",
-            "data": [
-              {
-                "label": "One",
-                "value": 10
-              },
-              {
-                "label": "Two",
-                "value": 20
-              },
-              {
-                "label": "Three",
-                "value": 30
-              },
-              {
-                "label": "Four",
-                "value": 40
-              }
-            ]
-          }
-        },
-        {
-          "slot": "takeaway",
-          "text": "Replace with the takeaway. The bars above are a placeholder ramp, not data."
-        },
-        {
-          "slot": "source",
-          "text": "PLACEHOLDER · name the source"
-        }
-      ]
+     "slot": "takeaway",
+     "text": "A customer waited 2h10m for a first answer, down from 3h05m. Customer satisfaction rose from 88% to 91% over the same months."
     },
     {
-      "name": "process",
-      "layout": "process-steps",
-      "textOnly": true,
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "PROCESS"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the name of the process."
-        },
-        {
-          "slot": "n1",
-          "text": "01"
-        },
-        {
-          "slot": "step1",
-          "text": "Replace · step 1, what happens and who does it"
-        },
-        {
-          "slot": "n2",
-          "text": "02"
-        },
-        {
-          "slot": "step2",
-          "text": "Replace · step 2, what happens and who does it"
-        },
-        {
-          "slot": "n3",
-          "text": "03"
-        },
-        {
-          "slot": "step3",
-          "text": "Replace · step 3, what happens and who does it"
-        },
-        {
-          "slot": "n4",
-          "text": "04"
-        },
-        {
-          "slot": "step4",
-          "text": "Replace · step 4, what happens and who does it"
-        },
-        {
-          "slot": "note",
-          "text": "Replace with where the process breaks today."
-        }
-      ]
-    },
-    {
-      "name": "figure",
-      "layout": "diagram",
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "FIGURE"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the name of the figure."
-        },
-        {
-          "id": "a",
-          "x": 68,
-          "y": 250,
-          "w": 200,
-          "h": 60,
-          "bg": "var(--card)",
-          "bd": "1px solid var(--fg)",
-          "radius": 8
-        },
-        {
-          "x": 84,
-          "y": 258,
-          "w": 168,
-          "role": "Body",
-          "weight": 600,
-          "color": "var(--fg)",
-          "nowrap": 1,
-          "text": "Replace A"
-        },
-        {
-          "x": 84,
-          "y": 286,
-          "w": 168,
-          "role": "Label",
-          "nowrap": 1,
-          "color": "var(--muted)",
-          "text": "placeholder node"
-        },
-        {
-          "id": "b",
-          "x": 380,
-          "y": 250,
-          "w": 200,
-          "h": 60,
-          "bg": "var(--card)",
-          "bd": "1px solid var(--fg)",
-          "radius": 8
-        },
-        {
-          "x": 396,
-          "y": 258,
-          "w": 168,
-          "role": "Body",
-          "weight": 600,
-          "color": "var(--fg)",
-          "nowrap": 1,
-          "text": "Replace B"
-        },
-        {
-          "x": 396,
-          "y": 286,
-          "w": 168,
-          "role": "Label",
-          "nowrap": 1,
-          "color": "var(--muted)",
-          "text": "placeholder node"
-        },
-        {
-          "id": "c",
-          "x": 692,
-          "y": 250,
-          "w": 200,
-          "h": 60,
-          "bg": "var(--box)",
-          "bd": "2px solid var(--accent)",
-          "radius": 8
-        },
-        {
-          "x": 708,
-          "y": 258,
-          "w": 168,
-          "role": "Body",
-          "weight": 600,
-          "color": "var(--fg)",
-          "nowrap": 1,
-          "text": "Replace C"
-        },
-        {
-          "x": 708,
-          "y": 286,
-          "w": 168,
-          "role": "Label",
-          "nowrap": 1,
-          "color": "var(--muted)",
-          "text": "placeholder node"
-        },
-        {
-          "x": 268,
-          "y": 280,
-          "line": [
-            380,
-            280
-          ],
-          "h": 2.5,
-          "bg": "var(--fg)",
-          "from": "a",
-          "to": "b",
-          "arrow": "end",
-          "head": "triangle"
-        },
-        {
-          "x": 580,
-          "y": 280,
-          "line": [
-            692,
-            280
-          ],
-          "h": 3,
-          "bg": "var(--accent)",
-          "from": "b",
-          "to": "c",
-          "arrow": "end",
-          "head": "triangle"
-        },
-        {
-          "slot": "caption",
-          "text": "Replace with the sentence this figure proves."
-        }
-      ]
-    },
-    {
-      "name": "options",
-      "layout": "comparison",
-      "textOnly": true,
-      "els": [
-        {
-          "slot": "supertitle",
-          "text": "OPTIONS"
-        },
-        {
-          "slot": "title",
-          "text": "Replace with the choice being made."
-        },
-        {
-          "slot": "left-head",
-          "text": "Replace · option A"
-        },
-        {
-          "slot": "right-head",
-          "text": "Replace · option B"
-        },
-        {
-          "slot": "left",
-          "text": "Replace with what option A costs and buys. Two lines at most."
-        },
-        {
-          "slot": "right",
-          "text": "Replace with what option B costs and buys. Two lines at most."
-        },
-        {
-          "slot": "source",
-          "text": "PLACEHOLDER · name the source"
-        }
-      ]
-    },
-    {
-      "name": "close",
-      "layout": "end",
-      "els": [
-        {
-          "slot": "title",
-          "text": "Replace with the ask."
-        },
-        {
-          "slot": "body",
-          "text": "Replace with the one next step, and who takes it."
-        },
-        {
-          "slot": "caption",
-          "text": "PLACEHOLDER · how to reach you"
-        }
-      ]
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
     }
-  ]
+   ]
+  },
+  {
+   "name": "backlog",
+   "layout": "chart",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Backlog"
+    },
+    {
+     "slot": "title",
+     "text": "The backlog closed the quarter at 640."
+    },
+    {
+     "slot": "chart",
+     "chart": {
+      "mark": "bar",
+      "data": [
+       {
+        "label": "Q2",
+        "value": 1120,
+        "text": "1,120"
+       },
+       {
+        "label": "Q3",
+        "value": 640,
+        "text": "640"
+       }
+      ]
+     }
+    },
+    {
+     "slot": "takeaway",
+     "text": "Open tickets at quarter end dropped from 1,120 to 640 while new tickets kept rising."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  },
+  {
+   "name": "self-serve",
+   "layout": "chart",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Self-serve"
+    },
+    {
+     "slot": "title",
+     "text": "The help centre now answers 27% of questions."
+    },
+    {
+     "slot": "chart",
+     "chart": {
+      "mark": "bar",
+      "data": [
+       {
+        "label": "Before the rewrite",
+        "value": 18,
+        "text": "18%"
+       },
+       {
+        "label": "After the rewrite",
+        "value": 27,
+        "text": "27%"
+       }
+      ]
+     }
+    },
+    {
+     "slot": "takeaway",
+     "text": "Self-serve deflection rose from 18% to 27% after the help-centre rewrite, so fewer customers had to write in."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  },
+  {
+   "name": "goals",
+   "layout": "bullets",
+   "textOnly": true,
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Next quarter"
+    },
+    {
+     "slot": "title",
+     "text": "Three goals for Q4."
+    },
+    {
+     "slot": "b1",
+     "text": "Bring the median first response under 2 hours, from 2h10m today."
+    },
+    {
+     "slot": "b2",
+     "text": "Lift customer satisfaction to 92%, one point above Q3."
+    },
+    {
+     "slot": "b3",
+     "text": "Launch chat for enterprise accounts."
+    },
+    {
+     "slot": "note",
+     "text": "All three rest on the same 22 agents and on the help centre taking the simple questions."
+    },
+    {
+     "slot": "source",
+     "text": "Support team figures, Q2 and Q3"
+    }
+   ]
+  }
+ ]
 }
