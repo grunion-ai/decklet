@@ -289,6 +289,17 @@ test('chart: a label is as wide as its number, so a chart of any size passes the
   for (const max of SIZES) { const [left, right, plot] = gutter(max); assert.deepEqual([left, plot - right], [60, 10], `${max}: the scale label ends 10px before the plot`); }
 });
 
+test('chart: value labels on a line stay inside the chart and never cover each other in silence: a crowded chart stops, and an empty text clears it (harness#1137)', () => {
+  const series = (n, keep = () => true) => ({mark: 'line', data: Array.from({length: n}, (_, k) => ({label: String(k + 1), value: Math.round(1840000 * (0.55 + 0.45 * k / (n - 1))), ...(keep(k) ? {} : {text: ''})}))});
+  const labels = chart => chartRows({...BOX, chart}, roles).filter(r => r.role === 'Label' && r.color === 'var(--fg)' && r.text !== '');
+  const covers = rows => rows.filter((a, k) => rows.some((b, j) => j < k && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)).length;
+  const said = chart => { const v = validateModel({w: 960, h: 540, density: 'reading', slides: [{layout: 'chart', els: [{slot: 'title', text: 'Growth'}, {slot: 'chart', chart}, {slot: 'takeaway', text: 'Up.'}, {slot: 'source', text: 'Desk log, 2026'}]}]}); return [...v.errors, ...v.warnings].filter(x => /overlap/.test(x)); };
+  const year = labels(series(12)); assert.equal(covers(year), 0, 'twelve months in the millions'); assert.deepEqual(said(series(12)), []);
+  for (const r of year) assert.ok(r.x >= BOX.x && r.x + r.w <= BOX.x + BOX.w && r.y >= BOX.y, JSON.stringify(r));
+  assert.ok(said(series(24)).length > 0, 'twenty-four labels that cannot all fit are named, never drawn over each other in silence');
+  assert.deepEqual(said(series(24, k => k % 6 === 0 || k === 23)), [], 'labels on the points that matter');
+});
+
 live('live: chart rows render with parity and zero page errors, and the expanded rows drag like any other row', async () => {
   const m = {w: 960, h: 540, slides: [
     {name: 'bars', layout: 'chart', els: [{slot: 'title', text: 'Renewals by month'}, {slot: 'chart', chart: bars}, {slot: 'takeaway', text: 'Up every month.'}]},
