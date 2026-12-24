@@ -63,7 +63,7 @@ const saysOf = (slides, measures, {about, as}) => slides.some(slide => {
   const list = slide.map(l => ({...l, names: Object.keys(measures).filter(k => pattern(measures[k]).test(l.t))}));
   return list.some((l, i) => says(l.t) && beside(list, i).includes(about));
 });
-const isGraphic = r => !!(r.chart || r.bar != null || r.donut != null || r.img || r.logo || r.svg || r.icon == null && r.h != null && r.bg && r.text == null);
+const isGraphic = r => !!(r.chart || r.bar != null || r.donut != null || r.img || r.logo || r.svg || r.from != null && r.to != null || r.icon == null && r.h != null && r.bg && r.text == null);
 const UNITS = [1, 1000, 1 / 1000, 60, 1 / 60];
 const drawsPair = (raw, printed, {from, to, about, was, now}, measures) => {
   const words = wordsOn(printed); if (about && !pattern(measures[about]).test(words)) return false;

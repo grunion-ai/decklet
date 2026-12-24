@@ -15,7 +15,7 @@ Does an agent that follows `SKILL.md` reach `FINALIZE PASS` on attempt 1, with t
 | `says` | say each fact of the prompt on a slide. A fact is a name and one or more patterns. Alt text does not count |
 | `about` | write a number beside the measure it belongs to: `640` counts for the backlog, not for the tickets. The sentence that holds the number decides. A number on its own belongs to the nearest text that names a measure |
 | `draws` | draw one of these pairs on a chart, in a template or as bars, in any unit. Labels such as Q2 and Q3 say which value came first. Without them the order does, except on a ranked bar chart |
-| `graphicOnEverySlide` | carry a graphic on every slide. An icon is not one |
+| `graphicOnEverySlide` | carry a graphic on every slide: a chart, a picture, a logo, painted bars or boxes joined by arrows. An icon is not one |
 | `logos` | carry this many different logo files, as `logo` values or as pictures whose `alt` names a listed company. A monogram is not a logo |
 
 A row passes only when `finalize` passes (validate `--strict`, create, verify `--strict`) and no semantic key misses. Starter text from `bin/new.mjs` left in the deck is a miss. A deck that renders but drops a required vendor fails, and so does a faithful deck that `finalize` rejects. A `model.json` that cannot be read is a failed row, and the other cases still score.

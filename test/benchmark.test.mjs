@@ -120,6 +120,8 @@ test('benchmark: honest decks pass however they put it: two series in one chart,
   const cards = (o = {}) => carousel(card('Three habits', 'of fast teams', 'Swipe.'), card('Small changes', 'under 200 lines', 'Twice as often.'), card('Fast review', o.review || 'inside four hours', 'Half the cycle.'), card('Green main', o.main || 'saves a day a week', 'Main stays green.'), card('One habit', o.turn || 'for a month', 'Measure it.'));
   for (const review of ['4 hrs', 'within 4h', 'under 240 minutes']) assert.deepEqual(semanticMisses(caseOf('carousel'), cards({review})), [], review);
   for (const main of ['an extra day back every week', 'one working day a week', 'a whole day back, every week', 'about a workday each week', 'every week, a day back']) assert.deepEqual(semanticMisses(caseOf('carousel'), cards({main})), [], main);
+  const flow = [{id: 'a', x: 90, y: 700, w: 300, h: 100, box: 1, text: 'Small changes'}, {id: 'b', x: 600, y: 700, w: 300, h: 100, box: 1, text: 'Fast delivery'}, {from: 'a', to: 'b', style: 'arrow'}], drawnFlow = cards(); drawnFlow.slides[0] = card('Three habits', 'of fast teams', 'Swipe.', flow);
+  assert.deepEqual(semanticMisses(caseOf('carousel'), drawnFlow), [], 'boxes joined by arrows are a graphic');
   for (const turn of ['for four weeks', 'for 30 days', 'until next month']) assert.deepEqual(semanticMisses(caseOf('carousel'), cards({turn})), [], turn);
 });
 
