@@ -21,8 +21,8 @@ const model = () => ({w: 960, h: 540, title: 'fill', master: [{id: 'mk', x: 860,
   {x: 60, y: 460, w: 300, role: 'Body', text: 'plain text'},
   {x: 720, y: 300, w: 80, h: 80, bg: SERIES},
 ]}]});
-const launch = async () => {
-  const f = path.join(tmp, 'fill.html'); fs.writeFileSync(f, create(model()).html);
+const launch = async (m = model(), opts = {}) => {
+  const f = path.join(tmp, 'fill.html'); fs.writeFileSync(f, create(m, opts).html);
   const b = await pw.chromium.launch(); const p = await (await b.newContext({viewport: {width: 1280, height: 800}})).newPage();
   p.errs = []; p.on('pageerror', e => p.errs.push(String(e)));
   await p.goto(pathToFileURL(f).href); await p.waitForTimeout(150);
@@ -132,6 +132,68 @@ live('the swatches keep their places while you use them', async () => {
     const names = n => select(p, n).then(() => p.$$eval('#tb-fills .sw', s => s.map(x => x.dataset.fill)));
     const before = await names(0); for (const n of [0, 3, 8]) { assert.deepEqual(await names(n), before); await p.click('#tb-fills [data-fill="var(--muted)"]'); }
     assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+const deckOf = els => ({w: 960, h: 540, title: 'fills', slots: {panel: {x: 40, y: 40, w: 120, h: 80, bg: '#123456'}}, slides: [{els}, {els: []}]});
+const worn = async (p, n) => { await select(p, n); return p.$$eval('#tb-fills .sw.on', s => s.map(x => x.dataset.fill)); };
+const middle = (p, q) => p.$eval(q, e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+
+live('a press while you type in one of two selected blocks changes the block you type in', async () => {
+  for (const [swatch, key, value] of [['#tb-fills [data-fill="var(--muted)"]', 'bg', 'var(--muted)'], ['#tb-colors [data-color="var(--muted)"]', 'color', 'var(--muted)'], ['#tb-roles [data-role="H2"]', 'role', 'H2']]) {
+    const {b, p} = await launch(deckOf([{x: 100, y: 200, w: 160, h: 80, box: 1, text: 'First', role: 'Body'}, {x: 400, y: 200, w: 160, h: 80, box: 1, text: 'Second', role: 'Body'}])); try {
+      const one = await middle(p, '.el[data-n="0"]'), two = await middle(p, '.el[data-n="1"]');
+      await p.mouse.click(...one); await p.keyboard.down('ControlOrMeta'); await p.mouse.click(...two); await p.keyboard.up('ControlOrMeta'); await p.mouse.dblclick(...two);
+      await p.keyboard.press('End'); await p.keyboard.type(' typed'); await p.click(swatch);
+      const first = await row(p, 0), second = await row(p, 1);
+      assert.deepEqual([first.text, first[key], second.text, second[key]], ['First', {bg: undefined, color: undefined, role: 'Body'}[key], 'Second typed', value]); assert.deepEqual(p.errs, []);
+    } finally { await b.close(); }
+  }
+});
+
+live('the marked swatch is the fill a block wears: one from a layout slot counts, a gradient and an empty block mark none', async () => {
+  const {b, p} = await launch(deckOf([{x: 200, y: 40, w: 120, h: 80, bg: 'linear-gradient(140deg,var(--box),var(--line))'}, {x: 340, y: 40, w: 120, h: 80, bg: 'none', bd: '2px solid var(--accent)'}, {x: 480, y: 40, w: 120, h: 80, bg: 'transparent', bd: '2px solid var(--accent)'}, {slot: 'panel'}, {x: 620, y: 40, w: 120, h: 80, bg: 'rgb(255, 136, 0)'}])); try {
+    assert.deepEqual([await worn(p, 0), await worn(p, 1), await worn(p, 2)], [[], [], []]);
+    assert.deepEqual([await worn(p, 3), await worn(p, 4)], [['#123456'], ['rgb(255, 136, 0)']]);
+    await select(p, 3); await p.click('#tb-fills [data-fill="var(--accent)"]'); assert.equal((await row(p, 3)).bg, 'var(--accent)'); assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+live('a style without a box colour keeps the ink swatch', async () => {
+  const {b, p} = await launch(deckOf([{x: 100, y: 200, w: 160, h: 80, bg: 'var(--accent)'}]), {style: {tokens: {bg: '#111', fg: '#eee', muted: '#999', accent: '#c60', card: '#222', line: '#444', sel: '#c60'}}}); try {
+    await select(p, 0); const fills = await p.$$eval('#tb-fills .sw', s => s.map(x => x.dataset.fill));
+    assert.ok(fills.includes('var(--fg)') && !fills.includes('var(--box)'), fills.join(' '));
+  } finally { await b.close(); }
+});
+
+live('an arrow between two blocks takes a colour like any other line', async () => {
+  const {b, p} = await launch(deckOf([{id: 'a', x: 100, y: 200, w: 120, h: 80, box: 1}, {id: 'b', x: 500, y: 200, w: 120, h: 80, box: 1}, {from: 'a', to: 'b', style: 'arrow'}])); try {
+    assert.deepEqual(await worn(p, 2), ['var(--accent)']);
+    await p.click('#tb-fills [data-fill="var(--muted)"]'); assert.equal((await row(p, 2)).bg, 'var(--muted)'); assert.deepEqual(await worn(p, 2), ['var(--muted)']); assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+live('the toolbar covers no resize handle of the block it belongs to', async () => {
+  const text = 'The renewal book closed two weeks early and the remaining accounts moved to the new terms without a discount. '.repeat(4);
+  const {b, p} = await launch(deckOf([{x: 0, y: 0, w: 960, h: 540, bg: 'var(--box)'}, {x: 0, y: 0, w: 480, h: 540, bg: 'var(--card)'}, {x: 60, y: 24, w: 80, h: 500, bg: 'var(--accent)'}, {x: 300, y: 24, w: 600, h: 492, box: 1, role: 'Body', text}])); try {
+    for (const size of [{width: 1280, height: 800}, {width: 900, height: 560}]) {
+      await p.setViewportSize(size); await p.waitForTimeout(100);
+      for (const n of [0, 1, 2, 3]) {
+        await select(p, n); const {handles, under} = await p.evaluate(() => { const t = tb.getBoundingClientRect(), all = [...canvas.querySelectorAll('.h')].map(h => h.getBoundingClientRect()); return {handles: all.length, under: all.filter(r => r.right > t.left && r.left < t.right && r.bottom > t.top && r.top < t.bottom).length}; });
+        assert.ok(handles > 0 && under === 0, `row ${n} at ${size.width}px: ${under} of ${handles} handles are under the toolbar`);
+      }
+    }
+  } finally { await b.close(); }
+});
+
+live('while presenting the toolbar leaves the buttons at the foot of the screen free', async () => {
+  const {b, p} = await launch(deckOf([{x: 0, y: 0, w: 960, h: 540, bg: 'var(--box)'}, {x: 60, y: 410, w: 640, h: 84, box: 1, role: 'Body', text: 'The renewal book closed early'}])); try {
+    await p.setViewportSize({width: 1280, height: 720}); await p.keyboard.press('f'); await p.waitForFunction(() => document.body.classList.contains('present')); await p.waitForTimeout(500);
+    for (const n of [0, 1]) {
+      await select(p, n); const at = await middle(p, '.el[data-n="1"]'); await p.mouse.move(at[0], 660); await p.mouse.move(at[0] + 3, 663); await p.waitForTimeout(100);
+      const seen = await p.evaluate(() => { const T = document.getElementById('tb').getBoundingClientRect(), H = document.getElementById('hud').getBoundingClientRect(); return {hud: H.height > 0, gap: H.top - T.bottom, below: T.bottom - innerHeight, hidden: document.getElementById('tb').hidden}; });
+      assert.ok(seen.hud && !seen.hidden && seen.gap >= 0 && seen.below <= 0, `row ${n}: ${JSON.stringify(seen)}`);
+    }
   } finally { await b.close(); }
 });
 
