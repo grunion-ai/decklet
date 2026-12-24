@@ -81,8 +81,19 @@ live('copy slide: the picture carries the whole foot line, the legend and the de
 live('a file saved while a button counts holds the button at rest (#205)', () => page('chromium', async p => {
   const got = await p.evaluate(async () => {
     const rest = document.getElementById('pdf').querySelector('svg').innerHTML.replace(/ class="[^"]*"/g, ''), done = exportPdf(); await new Promise(r => setTimeout(r));
-    const busy = document.getElementById('pdf').hasAttribute('aria-busy'), b = new DOMParser().parseFromString(fileHtml(), 'text/html').getElementById('pdf'); URL.createObjectURL = () => 'blob:x'; HTMLAnchorElement.prototype.click = () => {}; await done;
-    return {busy, saved: [b.hasAttribute('aria-busy'), b.textContent, b.getAttribute('style'), b.querySelector('svg')?.innerHTML.replace(/ class="[^"]*"/g, '') === rest]};
+    const busy = document.getElementById('pdf').hasAttribute('aria-busy'), saved = new DOMParser().parseFromString(fileHtml(), 'text/html'), b = saved.getElementById('pdf'), strays = [...saved.body.children].filter(e => e.style.left === '-99999px').length; URL.createObjectURL = () => 'blob:x'; HTMLAnchorElement.prototype.click = () => {}; await done;
+    return {busy, strays, saved: [b.hasAttribute('aria-busy'), b.textContent, b.getAttribute('style'), b.querySelector('svg')?.innerHTML.replace(/ class="[^"]*"/g, '') === rest]};
   });
-  assert.deepEqual(got, {busy: true, saved: [false, '', null, true]});
+  assert.deepEqual(got, {busy: true, strays: 0, saved: [false, '', null, true]});
+}));
+
+live('a saved copy of a deck that offers PPTX opens with one PPTX button, however often it is saved (#205)', () => page('chromium', async p => {
+  for (let n = 0; n < 2; n++) { const html = await p.evaluate(() => fileHtml()); await p.route('**/again.html', r => r.fulfill({contentType: 'text/html; charset=utf-8', body: html})); await p.goto(new URL('/again.html', p.url()).href); await p.waitForSelector('#canvas .el'); assert.equal(await p.locator('[id="pptx"]').count(), 1, `copy ${n + 1}`); await p.unroute('**/again.html'); }
+}, {pptx: true}));
+
+live('copy slide: in a frame that may not download, the note promises no file (#205)', () => page('chromium', async p => {
+  await p.route('**/frame.html', r => r.fulfill({contentType: 'text/html', body: '<iframe id="deck" sandbox="allow-scripts allow-popups" style="width:1100px;height:700px" src="/deck.html"></iframe>'}));
+  await p.goto(new URL('/frame.html', p.url()).href); const fr = await (await p.waitForSelector('#deck')).contentFrame(); await fr.waitForSelector('#canvas .el');
+  await fr.click('#shot'); await fr.waitForFunction(() => !document.getElementById('toast').hidden, null, {timeout: 20000});
+  assert.equal(await fr.textContent('#toast'), 'Slide 1 sent to your downloads, if the page around this deck allows it');
 }));

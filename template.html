@@ -1549,7 +1549,7 @@ async function exportPdf(one){
   // and the visible canvas is never repainted to read a colour — both used to flash an inverted slide at the viewer.
   const pdfbtn=one==null?pptxBtn||$('pdf'):$('shot'),N=one==null?deck.slides.length:1,tick=n=>{pdfbtn.textContent=`${n} / ${N}`;pdfbtn.style.setProperty('--p',n/N)};
   face=[...pdfbtn.childNodes];pdfbtn.setAttribute('aria-busy','true');tick(0);
-  const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:0;height:0;overflow:hidden';document.body.appendChild(host);
+  const host=document.createElement('div');host.id='raster';host.style.cssText='position:fixed;left:-99999px;top:0;width:0;height:0;overflow:hidden';document.body.appendChild(host);
   try{
   for(const [n,s] of deck.slides.entries()){
     if(one!=null&&n!==one)continue;
@@ -1623,7 +1623,7 @@ const solo=f=>async()=>{if(drawing)return;drawing=true;try{await f()}finally{dra
 $('shot').onclick=solo(async()=>{
   const n=!sheet.hidden&&gsel.size?Math.min(...gsel):i,say='Slide '+(n+1),size=', '+W*2+' × '+H*2,png=exportPdf(n).then(b=>b||Promise.reject(new Error('no picture')));
   try{await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png':png})]),png.then(()=>new Promise((_,no)=>setTimeout(no,2000)))]);toast(say+' copied as a picture'+size)}
-  catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=(deck.title||'decklet').replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(say+' saved as a picture'+size)}
+  catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=(deck.title||'decklet').replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(top===self?say+' saved as a picture'+size:say+' sent to your downloads, if the page around this deck allows it')}
     catch(err){console.warn('decklet: no picture of the slide',err);toast('This browser cannot draw the slide as a picture')}}});
 $('pdf').onclick=solo(()=>exportPdf().catch(()=>printPdf()));
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
@@ -1835,7 +1835,7 @@ function fileHtml(){
   d.removeAttribute('style');q('body').removeAttribute('style');q('body').className='';d.querySelectorAll('#hud :disabled').forEach(b=>b.disabled=false);['#canvas','#grid','#print','#update'].forEach(s=>q(s).innerHTML='');q('#versionrow').hidden=true;q('#versionrow span').textContent='';
   q('#snap').setAttribute('aria-pressed','false');q('#snap').dataset.tip='Guides + snap · off · G';q('#snap').setAttribute('aria-label',q('#snap').dataset.tip); // guides are browser state: a copy opens with them off
   q('#tb').hidden=q('#sheet').hidden=q('#toast').hidden=q('#nosave').hidden=true;q('#addmenu').classList.remove('open');q('#helpmenu').classList.remove('open');
-  q('#viewer').outerHTML=VIEWER0;const b=q('#hud [aria-busy]');if(b&&face){b.replaceChildren(...face.map(x=>x.cloneNode(true)));b.removeAttribute('aria-busy');b.removeAttribute('style')}
+  q('#viewer').outerHTML=VIEWER0;q('#raster')?.remove();const b=q('#hud [aria-busy]');if(b&&face){b.replaceChildren(...face.map(x=>x.cloneNode(true)));b.removeAttribute('aria-busy');b.removeAttribute('style')}q('#pptx')?.remove();
   const sc=q('script');sc.textContent=splice(sc.textContent,deck,log);q('#canvas').removeAttribute('style');
   return stillIn('<!DOCTYPE html>\n'+d.outerHTML,deck); // slide 1 as it now stands, for a reader with no script
 }
