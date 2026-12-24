@@ -10,7 +10,7 @@ const model = () => ({w: 960, h: 540, title: 'Q3: plan', tokens: {'--card': '#ff
   {els: [{x: 60, y: 60, w: 400, role: 'H1', text: 'One'}]},
   {bg: '#ffffff', els: [{x: 100, y: 100, w: 200, h: 100, bg: '#ff0000'}, {x: 500, y: 300, w: 100, h: 100, svg: '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#0000ff"/></svg>'}]}]});
 const page = (name, body, opt = {}) => withProject(pw, name, async ({context}) => {
-  const s = http.createServer((q, r) => { r.writeHead(200, {'content-type': 'text/html'}); r.end(create(model()).html); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
+  const s = http.createServer((q, r) => { r.writeHead(200, {'content-type': 'text/html'}); r.end(create({...model(), ...(opt.pptx && {pptx: true})}).html); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
   try {
     const origin = `http://127.0.0.1:${s.address().port}`, c = await context({acceptDownloads: true, viewport: {width: 1280, height: 800}}); if (opt.grant) await c.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e))); await p.goto(origin + '/deck.html'); await p.waitForSelector('#canvas .el');
@@ -38,3 +38,11 @@ for (const name of projects().filter(n => n !== 'embedded')) live(`copy slide ($
   const got = await look(p, fs.readFileSync(await d.path()).toString('base64')); assert.deepEqual(got.size, WANT.size);
   if (name === 'chromium') assert.deepEqual(got, WANT); else assert.notEqual(got.box, got.empty, 'the picture shows the slide');
 }));
+
+for (const id of ['shot', 'pdf', 'pptx']) live(`#${id}: a second press while it draws changes nothing, one file lands and the icon comes back (#205)`, () => page('chromium', async p => {
+  await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', {value: undefined, configurable: true}); });
+  const files = []; p.on('download', d => files.push(d.suggestedFilename()));
+  await Promise.all([p.waitForEvent('download', {timeout: 30000}), p.$eval('#' + id, b => { b.click(); b.click(); })]);
+  await p.waitForTimeout(1500);
+  assert.equal(files.length, 1, files.join(' ')); assert.deepEqual(await p.$eval('#' + id, b => [b.textContent, b.querySelectorAll('svg').length, b.querySelectorAll('.animate').length]), ['', 1, 0]);
+}, {pptx: true}));

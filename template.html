@@ -1546,7 +1546,7 @@ async function exportPdf(one){
   const load=src=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=src});
   // ONE offscreen host holds every clone for its whole life. The clone is never repositioned into the page to be serialised
   // and the visible canvas is never repainted to read a colour — both used to flash an inverted slide at the viewer.
-  const pdfbtn=one==null?pptxBtn||$('pdf'):$('shot'),icon=pdfbtn.innerHTML,N=one==null?deck.slides.length:1,tick=n=>{pdfbtn.textContent=`${n} / ${N}`;pdfbtn.style.setProperty('--p',n/N)};
+  const pdfbtn=one==null?pptxBtn||$('pdf'):$('shot'),icon=[...pdfbtn.childNodes],N=one==null?deck.slides.length:1,tick=n=>{pdfbtn.textContent=`${n} / ${N}`;pdfbtn.style.setProperty('--p',n/N)};
   pdfbtn.setAttribute('aria-busy','true');tick(0);
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-99999px;top:0;width:0;height:0;overflow:hidden';document.body.appendChild(host);
   try{
@@ -1601,7 +1601,7 @@ async function exportPdf(one){
     pics.push(pic||{f:'/DCTDecode',d:atob(c.toDataURL('image/jpeg',.92).split(',')[1])});
     tick(n+1);await new Promise(r=>setTimeout(r)); // yield to the event loop so the counter and bar paint before the next page
   }
-  }finally{host.remove();pdfbtn.removeAttribute('aria-busy');pdfbtn.innerHTML=icon;pdfbtn.style.removeProperty('--p')}
+  }finally{host.remove();pdfbtn.removeAttribute('aria-busy');pdfbtn.replaceChildren(...icon);pdfbtn.style.removeProperty('--p')}
   if(pptxBtn)return pics;
   // minimal PDF: 1 catalog · 2 pages · per slide {page, image XObject, content}; offsets tracked as bytes (latin-1 strings)
   const obj=[],off=[];let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';
@@ -1618,12 +1618,14 @@ async function exportPdf(one){
   const x=out.length;out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'}));a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'.pdf';a.click();
 }
-$('shot').onclick=async()=>{
+let drawing=false;
+const solo=f=>async()=>{if(drawing)return;drawing=true;try{await f()}finally{drawing=false}};
+$('shot').onclick=solo(async()=>{
   const n=i,say='Slide '+(n+1),size=', '+W*2+' × '+H*2,png=exportPdf(n).then(b=>b||Promise.reject(new Error('no picture')));
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast(say+' copied as a picture'+size)}
   catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=(deck.title||'decklet').replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(say+' saved as a picture'+size)}
-    catch(err){console.warn('decklet: no picture of the slide',err);toast('This browser cannot draw the slide as a picture')}}};
-$('pdf').onclick=()=>exportPdf().catch(()=>printPdf()); // the rasteriser in every engine; the dialog only if it throws
+    catch(err){console.warn('decklet: no picture of the slide',err);toast('This browser cannot draw the slide as a picture')}}});
+$('pdf').onclick=solo(()=>exportPdf().catch(()=>printPdf()));
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
 const crc32=b=>{let c=-1;for(let k=0;k<b.length;k++)c=crcTable[(c^b[k])&255]^(c>>>8);return~c>>>0};
 const bytes=(...f)=>Uint8Array.from(f.flatMap(([v,n])=>Array.from({length:n},(_,k)=>v>>>8*k&255)));
@@ -1663,7 +1665,7 @@ async function exportPptx(btn){
 if(deck.pptx){
   const b=$('pdf').cloneNode(true),v=$('vpdf').cloneNode(true);
   b.id='pptx';b.dataset.tip='Download PPTX';b.setAttribute('aria-label','Download PPTX');b.firstElementChild.innerHTML='<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><g data-mi="animate"><path d="m7 21 5-5 5 5"/></g>';
-  b.onclick=()=>exportPptx(b);b.addEventListener('mouseenter',()=>miPlay(b));$('pdf').after(b);
+  b.onclick=solo(()=>exportPptx(b));b.addEventListener('mouseenter',()=>miPlay(b));$('pdf').after(b);
   v.id='vpptx';v.textContent='Download PPTX';v.onclick=()=>{vmenuUi(false);b.onclick()};$('vpdf').after(v)}
 // option C paint: every text node of every live row, each flagged word a Range in one Highlight. Off, presenting, or no
 // Highlight API (old engines) → nothing painted; the browser's own checker (the spellcheck attribute) is the second layer.
