@@ -21,6 +21,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {validate, linksOf, slideNo} from './validate.mjs';
 import {isMain} from '../lib/is-main.mjs';
+import {exitOnInput, readText} from '../lib/input.mjs';
 import {changedLines, changedSlides, lookDeck, lookLines, readSlides, smallType} from '../lib/look.mjs';
 
 export const modelOf = html => JSON.parse(html.match(/\/\*DECK\*\/([\s\S]*?)\/\*\/DECK\*\//)[1].replace(/<\\\/script/g, '</script'));
@@ -73,7 +74,7 @@ export function diagnosticsOf(res, deck) {
 }
 
 export async function verify(file, {refs = null, out = null, threshold = 0.5, fuzz = '2%', strict = false, report = null, fonts = null, webkit = 'auto', slides = null, before = null, log = console.log} = {}) {
-  const html = fs.readFileSync(file, 'utf8');
+  const html = readText(file);
   const res = {file, contract: null, parity: [], engines: {}, ae: [], errors: [], warnings: [], skipped: []};
   // self-containment — the guarantee the whole engine rests on
   if (/(src|href)\s*=\s*["']https?:/i.test(html) || /@import|<link[^>]+stylesheet|fetch\s*\((?!'\/(?!\/))|new\s+EventSource\s*\((?!'\/(?!\/))|XMLHttpRequest|new\s+WebSocket/i.test(html)) res.errors.push('deck references the network'); // fetch('/…') and EventSource('/…'): the bin/serve.mjs host route, same origin only
@@ -81,7 +82,7 @@ export async function verify(file, {refs = null, out = null, threshold = 0.5, fu
   res.deck = {sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex'), id: deck.id || null, rev: deck.rev || null};
   const scope = slides ? scopeOf(deck, slides) : null;
   if (scope) res.scope = scope;
-  const prior = typeof before === 'string' ? modelOf(fs.readFileSync(before, 'utf8')) : before;
+  const prior = typeof before === 'string' ? modelOf(readText(before)) : before;
   if (prior) res.moved = changedSlides(prior, deck);
   const v = validate(deck); res.contract = v; res.links = linksOf(deck); // every link, for a reviewer to check; an unresolved '#' is a contract error
   if (!v.ok) res.errors.push(`model contract: ${v.errors.length} errors`);
@@ -299,7 +300,7 @@ if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), o = {}; let file = null;
   for (let k = 0; k < a.length; k++) if (a[k].startsWith('--')) o[a[k].slice(2)] = a[k + 1] && !a[k + 1].startsWith('--') ? a[++k] : true; else file = a[k];
   if (!file) { console.error('usage: node bin/verify.mjs deck.html [--refs dir] [--out dir] [--threshold 0.5] [--fuzz 2%] [--report model.report.json] [--fonts <css url, test-time only>] [--strict] [--webkit | --no-webkit] [--slides id,n,…] [--before last.html] [--json]'); process.exit(2); }
-  const r = await verify(file, {slides: typeof o.slides === 'string' ? o.slides.split(',') : null, refs: o.refs, out: o.out, threshold: o.threshold ? +o.threshold : 0.5, fuzz: o.fuzz || '2%', strict: !!o.strict, report: o.report || null, fonts: o.fonts || null, webkit: o['no-webkit'] ? false : o.webkit ? true : 'auto', before: typeof o.before === 'string' ? o.before : null, ...(o.json ? {log: () => {}} : {})}).catch(e => { if (/^no slide /.test(e.message)) { console.error(e.message); process.exit(2); } throw e; });
+  const r = await verify(file, {slides: typeof o.slides === 'string' ? o.slides.split(',') : null, refs: o.refs, out: o.out, threshold: o.threshold ? +o.threshold : 0.5, fuzz: o.fuzz || '2%', strict: !!o.strict, report: o.report || null, fonts: o.fonts || null, webkit: o['no-webkit'] ? false : o.webkit ? true : 'auto', before: typeof o.before === 'string' ? o.before : null, ...(o.json ? {log: () => {}} : {})}).catch(e => { if (/^no slide /.test(e.message)) { console.error(e.message); process.exit(2); } exitOnInput(e); });
   if (o.json) { console.log(JSON.stringify({file, ok: r.ok, diagnostics: r.diagnostics}, null, 1)); process.exit(r.ok ? 0 : 1); }
   if (r.scope) console.log(`scope   slides ${r.scope.join(',')} of ${r.contract ? modelOf(fs.readFileSync(file, 'utf8')).slides.length : '?'} — a repair pass; hand off on a full run`);
   for (const m of r.contract.errors) console.error('ERROR   contract: ' + m);
