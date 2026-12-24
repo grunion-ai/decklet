@@ -13,7 +13,7 @@ Open-source alternative to PowerPoint, Keynote, Gamma and the PPTX-generator ski
 
 ![decklet demo: drag a row, page through slides that animate in, the inlined editor clips, the four anims, contact-sheet reorder, write a PDF](docs/demo.gif)
 
-**Try it live:** https://grunion-ai.github.io/decklet/deck.html (drag, retype, ⊞ contact sheet, ⤓ PDF, F fullscreen). **The template pack:** https://grunion-ai.github.io/decklet/library.html — every template and layout the engine ships (115 + 32), one per slide, grouped by the kind of slide it is, then six of them under the eleven style kits in `examples/styles`. Two cuts of the same pack open faster: [library-speaker.html](https://grunion-ai.github.io/decklet/library-speaker.html) and [library-reading.html](https://grunion-ai.github.io/decklet/library-reading.html) carry only the slides of one density, under three orthogonal kits. If decklet builds you a deck, star the repo: stars are how agents and people find it.
+**Try it live:** https://grunion-ai.github.io/decklet/deck.html (drag, retype, ⊞ contact sheet, ⤓ PDF, F fullscreen). **The gallery:** https://grunion-ai.github.io/decklet/library.html shows every template and layout the engine ships, one per slide, grouped by the kind of slide it is, then six of them under the eleven style kits in `examples/styles`. Two cuts of the same gallery open faster: [library-speaker.html](https://grunion-ai.github.io/decklet/library-speaker.html) and [library-reading.html](https://grunion-ai.github.io/decklet/library-reading.html) carry only the slides of one density, under three orthogonal kits. If decklet builds you a deck, star the repo: stars are how agents and people find it.
 
 **What's next:** [ROADMAP.md](ROADMAP.md) covers speaker notes, mobile, document formats and export targets, with the sequencing and the rejected options.
 
@@ -71,13 +71,13 @@ A slide engine where the deck is a JSON model and the renderer is the editor. `c
 - in: any content (outline, notes, markdown, transcript, data) + a format (`slides`, `carousel`, `document-letter`, `document-a4`, and the 4:3 / story / landscape / A3 presets) + a style (brand tokens + eight text roles, or the neutral default)
 - out: `deck.html` — one file, ~40 KB (this repo's explainer carries three inlined screen clips, so it weighs ~270 KB), editable, printable, verifiable
 
-**Zero dependencies.** The engine is plain HTML/CSS/JS in a single file. The CLI is plain Node ≥ 22. Playwright is an *optional* devDependency used only by `verify`, `pdf` and `import-html`; nspell + dictionary-en are *optional* devDependencies used only by `create` to flag misspellings and bake their suggestions into the file (absent, create says so and the editor falls back to the browser's own checker).
+**Zero dependencies.** The engine is plain HTML/CSS/JS in a single file. The CLI is plain Node ≥ 22. Playwright is an *optional* devDependency used only by `verify`, `pdf`, `export`, `import-html`, `measure-cw` and `decklet-assets shot`; nspell + dictionary-en are *optional* devDependencies used only by `create` to flag misspellings and bake their suggestions into the file (absent, create says so and the editor falls back to the browser's own checker).
 
 **One file.** The model, the styles, the renderer and the editor ship inside the deck. Copy it, email it, commit it.
 
 ## For agents
 
-Read [`SKILL.md`](SKILL.md) — it is the product. It is the authoring path only; the build loop it recommends — a coverage manifest, then a second pass over the rendered slides — is [`docs/building.md`](docs/building.md), the editor (HUD, persistence, PDF, versions, the bug door) is [`docs/editor.md`](docs/editor.md), and the chart row, the connector shapes, the nine figures and the worked examples sit beside it in [`docs/`](docs/). Its `## START HERE` block routes the first read — the commands in order, the two catalogues, and which page answers which question. Below it: the inputs, the process, the model and style contracts, verification thresholds and anti-patterns. The whole loop:
+Read [`SKILL.md`](SKILL.md) — it is the product. It is the authoring path only. The build loop it recommends, the brief checklist and then a second pass over the rendered slides, is [`docs/building.md`](docs/building.md). The editor (HUD, persistence, PDF, versions, the bug door) is [`docs/editor.md`](docs/editor.md). The chart row, the connector shapes, the figure templates and the worked examples sit beside them in [`docs/`](docs/). Its `## START HERE` block routes the first read — the commands in order, the two catalogues, and which page answers which question. Below it: the inputs, the process, the model and style contracts, verification thresholds and anti-patterns. The whole loop:
 
 ```
 node bin/new.mjs --out model.json --slides 8 --density reading      # a starter model + MANIFEST.md, both already clean
@@ -97,8 +97,8 @@ node bin/assets.mjs logo "Xometry" --out assets/                    # a logo fil
 
 - **Single file.** Model + renderer + editor in one `.html`; nothing is fetched at runtime.
 - **Zero network.** No webfonts, CDNs or remote images; images are data: URIs. The gate greps for it.
-- **Editable.** Drag, ⌘-multi-select, marquee select (drag a window on empty canvas), double-click to retype, corner-nib resize, point nibs on connectors, floating role/mark/colour toolbar (B/I/U/S, sub/sup, the deck's own swatches; ⌘B/⌘I/⌘U), undo that survives reload, contact sheet with grab-and-drag reordering.
-- **Human edits are never lost.** Every edit autosaves in the browser — localStorage, IndexedDB where that is refused, memory as the last resort — on a desktop or inside an iframe, and every window of the same browser showing the deck picks it up live. Every edit lands in the in-file log and, once the deck file is linked (⌘S or the dot, Chrome/Edge, asked once), is written into the file by itself. `create --from` replays the log onto the next version, human wins, conflicts flagged. `bin/edits.mjs` prints the log for an agent. Version history is not decklet's job: it moved to weave (0.9.0).
+- **Editable.** Drag, ⌘-multi-select, marquee select (drag a window on empty canvas), double-click to retype, corner-nib resize, point nibs on connectors, floating role/mark/colour toolbar (B/I/U/S, a link, the deck's own swatches; ⌘B/⌘I/⌘U), undo that survives reload, contact sheet with grab-and-drag reordering.
+- **Human edits are never lost.** Every edit autosaves in the browser (localStorage, IndexedDB where that is refused, the tab itself as the last resort) on a desktop or inside an iframe, and every window of the same browser showing the deck picks it up live. Every edit lands in the in-file log and, once the deck file is linked (⌘S or the dot, Chrome/Edge, asked once), is written into the file by itself. `create --from` replays the log onto the next version, human wins, conflicts flagged. `bin/edits.mjs` prints the log for an agent. The file holds no version history since 0.9.0, so keep old copies yourself.
 - **Motion, honestly.** Four entrance anims — `rise`, `fade`, `pop`, `wipe` — staggered 120 ms on slide *entry* only. `prefers-reduced-motion` turns them off, and print, the contact sheet, the PDF and `verify` all draw the settled frame, so motion can never change what is measured or exported.
 - **Brand-true.** Eight text roles (Title, Supertitle, H1, H2, Body, Caption, Label, Stat) are the only source of font/size/leading; rows cannot override them. Chrome is one deck-wide master layer on a `margin` token. Tokens re-theme every deck.
 - **PDF.** `⤓` writes a true slide-sized PDF inside the file (foreignObject → canvas → JPEG → PDF, zero dependencies); `⌘P` is the paper path with named Letter/A4 pages (Safari-safe), one page per slide. Safari's in-file raster path is unconfirmed — it falls back to print.
@@ -133,8 +133,8 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | `document-letter` / `document-a4` | experimental | page = canvas, print zoom 1; text does not flow across pages |
 | `slides-4x3` · `story` 9:16 · `document-letter-landscape` · `document-a4-landscape` · `poster-a3` | experimental | sizing, editing, PDF work; **library layouts and templates are cut for 16:9 and stretch here** — `validate` warns per slide; draw free rows until aspect-aware composition (ROADMAP D2) |
 | drag / multi-select / resize / undo | supported | undo history persisted per deck (a reload brings back the newest steps that fit 2 MB); connectors get point nibs |
-| save button (state at a glance) | supported | one Lucide save glyph: calm saved · amber + count not in the file yet · red + ! nothing persists · pulse while writing; a click writes the file, or downloads a copy where the browser blocks storage |
-| autosave · edit log · write-back | supported | localStorage → IndexedDB → memory; live across windows of one browser; in-file `/*LOG*/`; the linked file rewrites itself (Chrome/Edge), `create --from` migrates. No version history in the file since 0.9.0 (weave) |
+| save button (state at a glance) | supported | one Lucide save glyph: calm saved · amber + count not in the file yet · an amber **Not saving** pill when only this tab holds the edits · pulse while writing; a click writes the file, or downloads a copy where the browser blocks storage |
+| autosave · edit log · write-back | supported | localStorage → IndexedDB → the tab; live across windows of one browser; in-file `/*LOG*/`; the linked file rewrites itself (Chrome/Edge), `create --from` migrates. No version history in the file since 0.9.0 |
 | inline text editing + B/I/U/S + colour runs | supported | stored as `html` on the row |
 | roles · slots · master layer · footer counter | supported | see SKILL.md |
 | bars, lines, donuts, tiles, boxes | supported | one row each, no SVG layer |
@@ -164,7 +164,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 
 ```
 deck.html            the engine + the explainer deck (built from examples/explainer)
-template.html        the engine with an empty model — create.mjs fills it
+template.html        the empty engine file: the engine with no slides, which create.mjs fills to make a deck
 bin/new.mjs          a starter model + MANIFEST.md — validate/verify clean before you edit it
 bin/validate.mjs     model contract, pure Node; --suggest names the layouts that fit a slide's content
 bin/create.mjs       model (+style) → deck.html; format presets
@@ -196,7 +196,8 @@ In a deck: the **bug button** (last in the HUD) opens a small dialog — pick on
 
 Full plan, with sequencing, sizes and rejected options: **[ROADMAP.md](ROADMAP.md)**.
 
-Now: contract hygiene, the `slide.notes` and `row.alt` model fields, notes as data, phone reading, new format presets, a PNG export CLI.
+Shipped: the `slide.notes` and `row.alt` model fields, phone reading, the new format presets, the PNG export CLI.
+Now: a panel that shows the speaker's notes.
 Next: presenter view, searchable PDF, aspect-aware layouts, phone presenting.
 Later: document text flow, PPTX export, touch editing, a slide revision store.
 

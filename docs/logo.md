@@ -19,6 +19,8 @@ A logo row draws a company logo and its name as one row. You state the logo colu
 | `role` | `Body` | The type role of the name. |
 | `w` | none | The whole row's width. With `w` set, a long name wraps, and later lines run down from the first. Without it, the name stays on one line. |
 | `alt` | `<name> logo` | The image's alt text. |
+| `entity` | none | The company in `deck.entities` this logo stands for, by name or alias. Without it `validate` reads the asset id, then `alt`, then `name`. |
+| `placeholder` | none | `placeholder: '<name>'` marks a row as a stand-in logo. `validate` fails on it, unless the model says `draft: true` at its top level, the mark of a sample sheet: one warning then names every stand-in. Never ship a deck with `draft`. |
 
 ## Geometry
 

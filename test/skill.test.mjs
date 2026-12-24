@@ -48,7 +48,7 @@ test('skill: SKILL.md keeps the authoring rules the split must not take with it'
   assert.match(doc, /A template carries its own density and \*\*overrides the deck's\*\*/, 'DENSITY states the override (U7.2)');
   assert.match(doc.slice(doc.indexOf('## TEMPLATE LIBRARY')), /is \*\*reading\*\*/, 'TEMPLATE LIBRARY says which templates are reading (U7.2)');
   assert.match(doc, /\| `slides` \|/, 'the formats table shows the supported format');
-  assert.ok(/[Ee]ight more are \*\*experimental\*\*/.test(doc), 'and names the experimental rest in one line');
+  assert.ok(/[Nn]ine more are \*\*experimental\*\*/.test(doc), 'and names the experimental rest in one line');
   assert.ok(!/^## (CHART ROW|CONNECTORS|GIFS AND IMAGES)/m.test(doc), 'the moved sections are gone from SKILL.md');
   assert.match(doc, /an animated GIF plays as-is/, 'the GIF rule folded into GRAPHICS');
 });

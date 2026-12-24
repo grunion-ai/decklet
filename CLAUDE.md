@@ -13,7 +13,8 @@ A slide engine for agents: the deck is a JSON model, the renderer is the editor,
   - `node bin/create.mjs --model model.json --style style.json --out deck.html --format slides`
   - `node bin/verify.mjs deck.html --strict`
 - Rebuild the explainer deck: `npm run build:deck`
-- Rebuild the template pack: `npm run build:library`
+- Check the explainer deck: `npm run verify:deck`
+- Rebuild the gallery, `library.html`: `npm run build:library`
 - Host a deck so any browser can save edits: `node bin/serve.mjs deck.html`
 - Regenerate the brand assets: `node brand/build-logos.mjs`
 
