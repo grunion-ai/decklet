@@ -212,7 +212,7 @@ live('⌘S writes the file: the first press links it (picker, mocked), the file 
     window.__writes = []; let mod = 1; const h = {kind: 'file', name: 'fsa.html', queryPermission: async () => 'granted', requestPermission: async () => 'granted',
       getFile: async () => ({lastModified: mod, text: async () => window.__writes.at(-1) || document.documentElement.outerHTML}), // the changed-on-disk guard reads it
       createWritable: async () => ({write: async s => { window.__writes.push(s); }, close: async () => { mod++; }})};
-    window.showOpenFilePicker = async () => [h];
+    window.showSaveFilePicker = async () => h;
   });
   const p = await ctx.newPage(); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(150); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(150);
   await p.evaluate(() => { snap(); slide().els[1].x = 200; save(); });

@@ -220,6 +220,8 @@ Each `slideN.xml` relates to a `notesSlideN.xml` whose root is a shape tree stru
 
 ## Mobile & touch
 
+**Touch viewer shipped (Net Tasks#289, 2026-12).** A touch screen now opens a viewer in place of the editor: a swipe strip with scroll snap, tap zones on the left and right fifths, progress bubbles, slide thumbnails and an Export menu for HTML and PDF. Kyle ruled that a phone or tablet needs no edit tools, so M3 (touch editing) is closed until he reopens it, and M2 (present from the phone) has no button on a touch screen. The coarse-pointer editor rules from M1.3 are no longer reached on touch and can be removed in their own change.
+
 The rendered slide already scales correctly. `fit()` (`template.html:314`) is a uniform scale-to-fit, so a slide looks right at any size. The gaps are in the chrome and the input layer.
 
 ### M1. Read it on a phone · `S` · Now → supported · M1.1 + M1.4 done (#49)

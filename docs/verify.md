@@ -25,6 +25,7 @@
 | `deck` | path and sha256 of the written deck, `null` when `create` did not run |
 | `stages` | `validate`, `create`, `verify`, each `{status, errors, warnings, ms}`; status is `pass`, `fail`, `skipped` or `not-run` |
 | `ok` | true only when all three passed |
+| `update` | the CLI only: `{installed, available, noticeRequired, source}`, `available` read from `package.json` on main once a day (`source` is `network`, `cache` or `unavailable`); `DECKLET_NO_UPDATE_CHECK=1` turns it off, and it never changes `ok` |
 
 A verify that cannot render (Playwright absent) is `skipped`, and `ok` stays false: a gate that did not run is not a pass. The deck stays on disk when only `verify` fails, so its PNGs can be read.
 
@@ -45,14 +46,19 @@ Every `validate` finding also lands in `diagnostics`, one per line of `errors` a
 | `template/` | template names and fill keys | `template/fill` |
 | `format/` | 16:9 cuts on another canvas | `format/stretched-layout` |
 | `density/` | density, word budgets, the foot band | `density/budget` |
-| `coverage/` | a slide with words and no graphic | `coverage/text-only` |
+| `coverage/` | a slide with words and no graphic, or `textOnly` on a layout made for pictures | `coverage/text-only`, `coverage/text-only-picture` |
+| `view/` | the view-only option | `view/only` |
+| `export/` | the PPTX download option | `export/pptx` |
 | `fit/` | text wider than its box, rows off the canvas | `fit/nowrap-width` (evidence `{need, have}`) |
 | `air/` | the gap gate: rows, arrow ends and the foot line | `air/gap` |
 | `logo/` | logo row props | `logo/plate` |
 | `assets/` | `deck.assets`, image sources, monograms, placeholders | `assets/monogram-known` |
 | `entity/` | `deck.entities` and the logo each named company needs | `entity/named-without-logo` |
+| `deck/` (verify) | the deck reaches the network | `deck/network` |
+| `parity/` (verify) | what rendered: overflow, nowrap lines, line count, ink through text, a straddled container, text over text, an arrow in a fill, the canvas edge, occlusion, the counter, page errors, crowding (a warning) | `parity/overflow` (evidence `{need, have}`) |
+| `ae/` (verify) | the pixel diff against a reference | `ae/over-threshold` (evidence `{pct}`) |
 
-`fixes` lists the usual repairs for the common codes (`fit/nowrap-width` gives `w: <need>`, `w: 'auto'` and a shorter text) and is empty elsewhere. A code never changes once shipped; a new check takes a new code.
+`fixes` lists the usual repairs for the common codes (`fit/nowrap-width` gives `w: <need>`, `w: 'auto'` and a shorter text) and is empty elsewhere. `verify` returns the same shape as `diagnostics` and writes it into `results.json`: the contract's codes first, then one per rendered problem, each with its `engine` (`chromium` or `webkit`) and `subject` `{slide, el, id}` or `{slide, master, id}`. `node bin/verify.mjs deck.html --json` prints them, and the `finalize` receipt carries them on the verify stage. A code never changes once shipped; a new check takes a new code.
 `node bin/finalize.mjs --check deck.html` exits 0 only when the deck's receipt passed and its `deck.sha256` still matches the file; otherwise it prints `receipt is for <a>…, file is <b>…: rerun finalize` and exits 1. `verify` writes the same identity into `results.json` as `deck: {sha256, id, rev}`, so a rebuilt deck never inherits an older pass. `create` and `finalize` write the deck through a temp file and a rename, so a crash never leaves half a deck.
 ## One slide at a time
 
@@ -77,4 +83,5 @@ Every check the two tools run, and what passes:
 | engines | `verify` parity | every parity check passes in Chromium and in WebKit (macOS by default, `--webkit` forces, `--no-webkit` skips) |
 | font stack | `verify` | warning only: no role's stack leads with `ui-monospace`, `ui-sans-serif`, `ui-serif`, `ui-rounded` or `system-ui` |
 | page errors | `verify` | none, in either engine |
+| look | `verify` | advice only: `look` lines name slides that break a design rule ([design.md](design.md#what-verify-says-about-them)), and `--before` adds `since` lines |
 | AE | `verify --refs` | `< 0.5%` pixels at `-fuzz 2%` (set `--threshold`) |

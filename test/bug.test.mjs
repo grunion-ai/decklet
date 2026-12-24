@@ -117,9 +117,9 @@ test('the builder is ONE source: template.html carries it between /*BUG*/ marker
 });
 
 // ── the deck door: ⓘ → Report a bug ──
-test('template: a HUD bug button (last in the view group) opens a native dialog: four category tiles, a description, Open mail app + Copy', () => {
+test('template: a HUD bug button (beside ⓘ in the view group) opens a native dialog: four category tiles, a description, Open mail app + Copy', () => {
   assert.match(tpl, /<button id="bug" class="mi mi-bug" data-ms="\d+" data-tip="Report a bug" aria-label="Report a bug" aria-haspopup="dialog">/, 'a real HUD control with the hover label and the motion beat');
-  assert.ok(tpl.indexOf('id="bug"') > tpl.indexOf('id="helpwrap"') && tpl.indexOf('id="bug"') < tpl.indexOf('id="sheet"'), 'after ⓘ, inside #hud');
+  assert.ok(tpl.indexOf('id="bug"') > tpl.indexOf('id="fs"') && tpl.indexOf('id="bug"') < tpl.indexOf('id="helpwrap"'), 'before ⓘ, inside #hud');
   assert.ok(!/<a id="bug"/.test(tpl), 'the popover anchor is gone: the button is the one door');
   assert.match(tpl, /<dialog id="bugdlg" aria-labelledby="bugdlg-title">/, 'a native <dialog>: showModal traps focus, Esc closes, the backdrop is free');
   assert.ok(tpl.indexOf('<dialog id="bugdlg"') > tpl.indexOf('id="sheet"'), 'the dialog sits outside #hud, so the HUD id set only gains the button');
@@ -139,7 +139,7 @@ test('create stamps the package version into the ENGINE marker; the SKILL.md HUD
   const {html} = create(structuredClone(explainer), {title: 'bug'});
   assert.ok(html.includes(`const ENGINE=/*ENGINE*/'${pkg}'/*/ENGINE*/;`), `deck carries ENGINE='${pkg}'`);
   assert.ok(read('docs/editor.md').includes('Report a bug'), 'docs/editor.md documents the door');
-  assert.match(read('docs/editor.md'), /<!-- HUD: [^>]* help bug -->/, 'the HUD manifest ends in bug');
+  assert.match(read('docs/editor.md'), /<!-- HUD: [^>]* bug help -->/, 'the HUD manifest ends in bug, then the shortcuts card');
   assert.match(read('SKILL.md'), /bin\/bug\.mjs/, 'SKILL.md keeps the agent-side door');
   assert.ok(read('README.md').includes('decklet@grunion.ai'), 'README names the address');
   assert.match(read('SECURITY.md'), /private vulnerability reporting/, 'security keeps GitHub private reporting');
