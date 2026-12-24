@@ -20,11 +20,12 @@ deck, and beat the reference on three briefs of five at the same 14-minute mean 
 node bin/new.mjs --out model.json --slides 8 --density reading [--style warm] [--space 960x540]
 ```
 
-That writes three files in the run directory: `model.json` — format, canvas, `styles.margin`, a right-anchored master
-footer and a run of slides that climbs the shape ladder, all of it `validate --strict` and `verify --strict` clean
-before you touch it — `MANIFEST.md`, the table below with an empty row per slide, and, with `--style`, the kit as
-`style.json`. Every line of copy in the model starts `Replace`, and the footer says `PLACEHOLDER` on every slide, so a
-deck that was never written cannot be mistaken for one that was. The slide count is the ladder's: 3 to 12.
+That writes three files in the run directory: `model.json` (format, canvas, a right-anchored master footer and a run of
+slides that climbs the shape ladder, all of it `validate --strict` and `verify --strict` clean before you touch it),
+`MANIFEST.md` (the table below with an empty row per slide) and, with `--style`, the kit as `style.json`. The model
+names no margin, so the one in the style file applies. With no style file it is 60, and a style file that sets none
+gives 6% of the width. Every line of copy in the model starts `Replace`, and the footer says `PLACEHOLDER` on every
+slide, so a deck that was never written cannot be mistaken for one that was. The slide count is the ladder's: 3 to 12.
 
 Now fill `MANIFEST.md`, before any JSON.
 

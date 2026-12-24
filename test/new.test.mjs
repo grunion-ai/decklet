@@ -10,7 +10,8 @@ import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {create} from '../bin/create.mjs';
-import {verify} from '../bin/verify.mjs';
+import {finalize} from '../bin/finalize.mjs';
+import {modelOf, verify} from '../bin/verify.mjs';
 import {LIBRARY} from '../lib/layouts.mjs';
 import {TEMPLATE} from '../lib/templates.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,11 +35,11 @@ function run(args, dir = fs.mkdtempSync(path.join(tmp, 'run-'))) {
   return {dir, out, stdout: r.stdout, model: JSON.parse(fs.readFileSync(out, 'utf8'))};
 }
 
-test('new: what it writes is a deck top level — format, canvas, margin and a master footer anchored to the right foot', () => {
+test('new: what it writes is a deck top level: format, canvas and a master footer anchored to the right foot, with the margin left to the style', () => {
   const {model: m} = run(['--slides', '8', '--density', 'reading']);
   assert.equal(m.format, 'slides');
   assert.deepEqual([m.w, m.h], [960, 540], 'the canvas is written out, not left to the preset');
-  assert.equal(m.styles.margin, 60);
+  assert.equal(m.styles, undefined, 'a margin written here would beat the one in the style file');
   assert.equal(m.density, 'reading');
   const foot = m.master.find(r => r.footer === 1);
   assert.ok(foot, 'exactly one master row carries footer:1');
@@ -85,6 +86,23 @@ test('new: --style copies the kit beside the model, and the model is strict-clea
   const bad = spawnSync(process.execPath, [path.join(root, 'bin/new.mjs'), '--out', path.join(tmp, 'y.json'), '--style', 'no-such-kit'], {encoding: 'utf8'});
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /warm/, 'an unknown kit lists the shelf');
+});
+
+test('new: with no style file the deck is the one a margin of 60 builds, on any canvas', () => {
+  for (const space of [[], ['--space', '1600x900']]) {
+    const {model} = run(['--slides', '8', ...space]);
+    const [bare, sixty] = [model, {...model, styles: {margin: 60}}].map(m => { const {id, rev, ...deck} = create(m).deck; return deck; });
+    assert.equal(bare.styles.margin, 60);
+    assert.deepEqual(bare, sixty);
+  }
+});
+
+test('new: a starter finalized with a style file gets the margin in it', async () => {
+  const {dir, out} = run(['--slides', '8']), deck = path.join(dir, 'deck.html');
+  const passVerify = async () => ({ok: true, errors: [], warnings: [], skipped: [], parity: []});
+  const r = await finalize(out, {style: path.join(root, 'examples/styles/cyan-charcoal/style.json'), out: deck, verifyFn: passVerify, log: () => {}});
+  assert.equal(r.ok, true, JSON.stringify(r.stages));
+  assert.equal(modelOf(fs.readFileSync(deck, 'utf8')).styles.margin, 48);
 });
 
 test('new: the placeholder is a fictional company and it says so on every slide, so nobody ships it by accident', () => {
