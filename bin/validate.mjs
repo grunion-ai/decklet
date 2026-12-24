@@ -115,8 +115,8 @@ export const FIXES = {
   'air/gap': () => ['move the rows styles.gap apart', 'over: 1 for a deliberate overlay'],
   'air/arrow-end': () => BOX_END,
   'air/touches-box': () => BOX_END,
-  'source/unlisted': () => ['a row in the research file: figure, document, link, date', 'take the number off the slide'],
-  'source/entry-incomplete': () => ['the link and the retrieval date on that row', 'brief or derived, where that is the source'],
+  'source/unlisted': () => ['a row in the research file: figure, document, link, date', 'the word name in that row, for a number inside a name', 'take the number off the slide'],
+  'source/entry-incomplete': () => ['the link and the retrieval date on that row', 'a cell that says brief, derived or name, where that is the source'],
   'source/category': () => ['the document name and its date'],
   'coverage/text-only-picture': () => ['add one graphic: a chart, figure, image or logo group', 'a layout made of words: content, bullets or two-cols'],
   'coverage/text-only': () => ['add one graphic: a chart, figure, image or logo group', 'textOnly: true for a words slide'],
@@ -776,7 +776,7 @@ export function validateModel(model, style = null, research = null) {
   const canvas = resolveCanvas(deck);
   if (canvas.w != null && canvas.h != null) { deck.w = canvas.w; deck.h = canvas.h; if (canvas.page) deck.page = deck.page || canvas.page; }
   deck.layouts = {...libraryFor(deck), ...(deck.layouts || {})}; fillKpi(deck); expandCharts(deck);
-  return {...validate(deck, research && {...research, model}), notes};
+  return {...validate(deck, research && {...research, model: {...model, w: deck.w, h: deck.h}}), notes};
 }
 
 if (isMain(import.meta.url)) {
