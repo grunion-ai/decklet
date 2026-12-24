@@ -160,6 +160,7 @@ for (const bn of projects()) live(`sheet (${bn}): a narrower or wider window kee
   for (const width of [900, 1500, 1280]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const [k, top] = await first(); assert.ok(k === n && Math.abs(top - y) <= 0.05, `${width}px: slide ${k + 1}, ${top.toFixed(2)} of it above the edge, was slide ${n + 1}, ${y.toFixed(2)}`); }
   await p.setViewportSize({width: 1440, height: 800}); await p.evaluate(() => { sheet.scrollTop = 0; }); await p.waitForTimeout(150);
   for (const width of [720, 480, 1440]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const back = await p.evaluate(() => [sheet.scrollTop, document.getElementById('sheet-back').getBoundingClientRect().top >= 0]); assert.deepEqual(back, [0, true], `${width}px: a sheet at its top stays there, with the Back button in view`); }
+  await p.evaluate(() => { sheet.scrollTop = 5; }); await p.waitForTimeout(150); await p.setViewportSize({width: 480, height: 800}); await p.waitForTimeout(250); assert.ok(await p.evaluate(() => sheet.scrollTop <= 5), 'a sheet scrolled by a hair does not slide down');
   assert.deepEqual(p.errs, []);
 }, {timeout: 60000}));
 

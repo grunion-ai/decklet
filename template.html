@@ -1414,7 +1414,7 @@ function asTick(){asId=0;if(!pd||!pd.on)return;const v=asSpeed(pd.ly),t=sheet.sc
 const asKick=()=>{if(!asId)asId=requestAnimationFrame(asTick)},asStop=()=>{cancelAnimationFrame(asId);asId=0};
 let seat=null;
 sheet.addEventListener('scroll',()=>{if(pd&&pd.on)track();const c=[...grid.children].find(c=>c.offsetTop+c.offsetHeight>sheet.scrollTop);seat=c&&[c,(sheet.scrollTop-c.offsetTop)/c.offsetHeight]},{passive:true});
-addEventListener('resize',()=>{if(sheet.scrollTop&&seat&&seat[0].isConnected)sheet.scrollTop=seat[0].offsetTop+seat[1]*seat[0].offsetHeight});
+addEventListener('resize',()=>{if(sheet.scrollTop&&seat&&seat[1]>0&&seat[0].isConnected)sheet.scrollTop=seat[0].offsetTop+seat[1]*seat[0].offsetHeight});
 const pend=()=>{asStop();if(!pd)return;const d=pd;pd=null;if(!d.on)return;document.body.classList.remove('dragging');
   if(ins==null){d.c.classList.remove('lift');d.cells.forEach(c=>c.style.transform='');return}
   const to=d.rects[landing().indexOf(d.n)],from=d.rects[d.n];d.c.classList.replace('lift','drop');d.c.style.transform=`translate(${to.left-from.left}px,${to.top-from.top}px)`;
