@@ -71,7 +71,7 @@ A slide engine where the deck is a JSON model and the renderer is the editor. `c
 - in: any content (outline, notes, markdown, transcript, data) + a format (`slides`, `carousel`, `document-letter`, `document-a4`, and the 4:3 / story / landscape / A3 presets) + a style (brand tokens + eight text roles, or the neutral default)
 - out: `deck.html` — one file, ~40 KB (this repo's explainer carries three inlined screen clips, so it weighs ~270 KB), editable, printable, verifiable
 
-**Zero dependencies.** The engine is plain HTML/CSS/JS in a single file. The CLI is plain Node ≥ 22. Playwright is an *optional* devDependency used only by `verify`, `pdf`, `export`, `import-html`, `measure-cw` and `decklet-assets shot`; nspell + dictionary-en are *optional* devDependencies used only by `create` to flag misspellings and bake their suggestions into the file (absent, create says so and the editor falls back to the browser's own checker).
+**Zero dependencies.** The engine is plain HTML/CSS/JS in a single file. The CLI is plain Node ≥ 22. Playwright is an *optional* devDependency: `verify`, `pdf`, `export`, `import-html`, `measure-cw` and `decklet-assets shot` need it, and `decklet-assets logo` measures a logo better with it; nspell + dictionary-en are *optional* devDependencies that `create`, `finalize` and `serve` use to flag misspellings and bake their suggestions into the file (absent, create says so and the editor falls back to the browser's own checker).
 
 **One file.** The model, the styles, the renderer and the editor ship inside the deck. Copy it, email it, commit it.
 
@@ -164,7 +164,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 
 ```
 deck.html            the engine + the explainer deck (built from examples/explainer)
-template.html        the empty engine file: the engine with no slides, which create.mjs fills to make a deck
+template.html        the empty engine file: the engine with one blank slide, which create.mjs fills to make a deck
 bin/new.mjs          a starter model + MANIFEST.md — validate/verify clean before you edit it
 bin/validate.mjs     model contract, pure Node; --suggest names the layouts that fit a slide's content
 bin/create.mjs       model (+style) → deck.html; format presets

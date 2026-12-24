@@ -40,10 +40,10 @@ All commands run from the repo root with plain Node ≥ 22. Installed as a Claud
 
 ## INPUTS
 
-### 1. Content — anything
+### 1. Content: anything
 Outline, markdown, meeting notes, a transcript, a spreadsheet, a brief; finished HTML pages: [docs/import-html.md](docs/import-html.md). You distil it; nothing is pasted verbatim. One idea per slide. Numbers become marks drawn to scale, lists become rows on hairlines, sequences become steps joined by arrows, comparisons become the same rows in two columns.
 
-### 2. Format — one of
+### 2. Format: one of
 | format | canvas (model px) | print page | status |
 |---|---|---|---|
 | `slides` | 960×540 (or 1600×900 via `--space 1600x900`) | Letter, slide zoomed to page width | **supported** |
@@ -74,7 +74,7 @@ Read [docs/design.md](docs/design.md) first: fifteen rules for how a deck looks.
 Discipline, in order of importance:
 - **Role discipline.** Every text row has a `role` (or a `slot` whose layout slot has one). A row never sets `font`, `size`, `lh`, `ls` or `mono`: the validator rejects it, the engine ignores it. Rows may set `weight`, `color`, `tt`, `italic`, `align`.
 - **Slot discipline.** Supertitle and title geometry lives in `layouts.<name>`; the slide row is `{slot:'title', text:'…'}` with no x/y/w. Define one layout per slide family (`title`, `content`; add `section`, `two-col` as needed).
-- **Master discipline.** Anything that appears on every slide (footer, rule, mark) is a `master` row, once (§ MASTER layer). Exactly one master row has `footer:1` and carries the page counter (§ MASTER layer): `{id:'foot', footer:1, right: 60, y: 506, w:'auto', role:'Label', nowrap:1}`. Never type `3 / 9` into a row.
+- **Master discipline.** Anything that appears on every slide (footer, rule, mark) is a `master` row, once (§ MASTER layer). Exactly one master row has `footer:1` and carries the page counter: `{id:'foot', footer:1, right: 60, y: 506, w:'auto', role:'Label', nowrap:1}`. Never type `3 / 9` into a row.
 - **Text-fit.** A label that must stay on one line gets `nowrap:1` and enough `w` (≈ `cw` × size × chars — the role's measured glyph width, 0.46 for the neutral sans, 0.69 for the mono Label), or `w:'auto'` to hug. Chips/pills: `w:'auto'` + `p:'chip'` (+ `bg`/`bd`/`radius`); one that sits on a right edge takes `right:` instead of `x`. Body copy gets a `w` that yields ≤ 3 lines at the role's size.
 - **Charts are rows.** Write the data in one `chart` row; `create` draws it as bars, lines, dots and `Label` rows by the drawing rules. A ranking is `mark:'hbar'`.
 - **Images are assets.** `node bin/assets.mjs logo "Xometry" --out assets/` (also `shot <url>`, `monogram <name>`) writes the file and its `{aspect, plate}` into `assets/manifest.json`. Put each file once in `deck.assets` and name it `'#id'` wherever it appears. A logo with its name is one `logo` row ([docs/logo.md](docs/logo.md)); a list template takes one per item (`m1…mn`).
@@ -98,10 +98,10 @@ Refuses an invalid model (`--force` to override while iterating). Stamps `deck.i
 **Revising a deck a human has touched — `--from` is mandatory.** The file fences its data in comments: `/*DECK*/` holds the model, `/*TOKENS*/` the colours, `/*LOG*/` the human's edits. Run, in this order:
 ```
 node bin/edits.mjs deck.html                       # 1. READ what the human changed
-node bin/create.mjs --model model.json --out deck.html --from deck.html   # 2. write the new version
+node bin/create.mjs --model model.json [--style style.json] --out deck.html --from deck.html   # 2. write the new version
 node bin/verify.mjs deck.html                      # 3. verify the result
 ```
-`--from` inherits the deck id and the slide/row ids and replays every logged edit onto the new build; where you both changed a value, the human's wins. An edit still unsaved in an open page when you rebuild yields to yours: `bin/edits.mjs` prints both values, so ask before you drop it. Full flow: [docs/editor.md](docs/editor.md#revising-an-edited-deck).
+`--from` inherits the deck id and the slide/row ids and replays every logged edit onto the new build; where you both changed a value, the human's wins. One exception: an edit that an open page had not written to the file when you rebuilt. Your value stays and `bin/edits.mjs` prints both, so ask before you drop theirs. Full flow: [docs/editor.md](docs/editor.md#revising-an-edited-deck).
 
 ### Step 5 — verify (mandatory)
 ```
@@ -128,7 +128,7 @@ Hand off the HTML file only: make a PDF only when the human asks for one (the de
 5. When the receipt's `update.noticeRequired` is true, mention the update once; never install.
 
 ### Hosting the deck for editing
-Default: do not host. Chrome and Edge on `file://` write the file after one ⌘S ("Allow on every visit"). Host with `node bin/serve.mjs deck.html` when the person edits in Safari, Firefox or an embedded browser pane, when you will rebuild while it is open, or when edits must survive refresh and close. Give them the printed URL. Beside the deck the server keeps `.decklet-history/`, every file a save replaced, and `.decklet-host.json`, its port and token (never send it). A deck older than the server's decklet shows **Update**: one press renews it and keeps its edits. Before you rebuild while their page is open, check the deck out: [docs/editor.md](docs/editor.md#hosting).
+Default: do not host. Chrome and Edge on `file://` write the file after one ⌘S ("Allow on every visit"). Host with `node bin/serve.mjs deck.html` when the person edits in Safari, Firefox or an embedded browser pane, when you will rebuild while it is open, or when edits must survive refresh and close. Give them the printed URL. Beside the deck the server keeps `.decklet-history/`, every file a save replaced, and `.decklet-host.json`, its port and token (never send it). A deck older than the server's decklet shows **Update**: one press renews it and keeps its edits. Before you rebuild while their page is open, check the deck out: `node bin/serve.mjs deck.html --checkout --by <name>` makes the page read-only (exit 1 means retry). Rebuild, then run it with `--checkin` ([docs/editor.md](docs/editor.md#hosting)).
 
 ---
 
@@ -142,15 +142,15 @@ Top level:
 | `format` | enum | `slides` | `"carousel"` |
 | `page` | `letter`, `a4`, `letter-landscape`, `a4-landscape`, `a3` | from `format` | the paper ⌘P prints on; `create` always sets it from `format` |
 | `title` | string | `decklet` | the deck's own name, short and human, `"Q3 update"`: the browser tab and the `⤓`/`⌘S` filenames, never on a slide; `--title` overwrites it. A slide's heading is the `title` slot |
-| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag; names in `entities` pass already; case-blind |
+| `spell` | `{ignore: ["decklet", …]}` | none | words the build's spellcheck must not flag; names in `entities` pass already; case-blind. `create` prints the flagged words, `finalize` does not |
 | `counter` | `0` | on | the number `0` draws no page counter anywhere (canvas, print, PDF); `false` still draws it. For a letter or a one-page document, where `1 / 1` is noise |
 | `lang` | BCP 47 tag | `en` | `"de"` — the dictionary the browser's spellcheck uses on the canvas; optional |
 | `viewOnly` | true | off | every device opens the viewer and nobody can edit in the page; `create --view-only` sets it |
 | `id` | string | content hash, by create | the deck's identity: the browser's storage namespace, kept across versions by `--from`. Leave it out: two decks with one `id` share one set of saved edits |
 | `rev` | string | content hash, by create | names this build ([docs/editor.md](docs/editor.md#persistence-honestly)) |
-| `styles` | object | neutral scale | this model's own look, in the four keys below; a value here wins over `style.json` |
+| `styles` | object | neutral scale | this model's own look, in the four keys below; a value here wins over `style.json`, role by role |
 | `styles.roles` | `{Role: treatment}` | neutral scale | see STYLE CONTRACT |
-| `styles.margin` | number | `round(w × 0.06)` | content inset chrome sits on: the footer counter's right edge = `w − margin` |
+| `styles.margin` | number | neutral scale's own, else `round(w × 0.06)` | content inset chrome sits on: the footer counter's right edge = `w − margin`. Set it to match your layouts' left edge |
 | `styles.pad` | `{token: css}` | `{chip:'3px 8px', pill:'5px 12px'}` | paddings by name; a row takes one with `p:'chip'` |
 | `styles.gap` | number | `4` | the air every row owes its neighbours, in px; `validate` fails two declared boxes closer than this (see VERIFY → Air). Raise it for a roomier deck |
 | `slots` | `{slot: geometry}` | `{}` | deck-scope slots under every layout (`{supertitle:{x:60,y:52,w:840,role:'Supertitle'}}`) |
@@ -196,9 +196,9 @@ Row — every prop optional; a row is whatever its props make it:
 | `line` | `[x2,y2]` | — | straight line from (x,y) to (x2,y2); `h` = thickness (3), `bg` = colour |
 | `arrow` | `start`\|`end`\|`both` | — | arrow head on a `line` or a `curve`; its tip lands on the stated end point |
 | `to`, `from` | row id \| row index | — | terminate a connector **against another row**: the engine clips where the stroke crosses that row's box and backs off `gap`. Aim at the target, never a hand-computed standoff. Prefer an id; indices shift |
-| `gap` | number | `10` | the air `to:`/`from:` leaves between the tip and the target's border, or `after:` leaves after the named row. `0` is flush |
+| `gap` | number | `10`; connector row `styles.gap`, else 6; logo row 8 | the air `to:`/`from:` leaves between the tip and the target's border, or `after:` leaves after the named row. `0` is flush |
 | `after` | row id | none | x = the named row's **rendered** right edge + `gap`; y = its top unless stated. A `line` is translated whole. Exclusive with `x` (box rows) and `right`. For a chip or arrow after auto-width text |
-| `style` | `arrow`\|`dashed`\|`blocked` | none | a **connector row** (see GRAPHICS); its `gap` defaults to `styles.gap`, else 6, and `blocked` draws a midpoint marker |
+| `style` | `arrow`\|`dashed`\|`blocked` | none | a **connector row** (see GRAPHICS); `blocked` draws a midpoint marker |
 | `curve`, `head`, `dash`, `waive`, `butt` | | | a bent stroke, the head's shape, dashes, and two ways to mark a broken rule as meant: [docs/connectors.md](docs/connectors.md#props) |
 | `over` | 1 | — | declares a deliberate overlay: `validate`'s gap gate and `verify`'s collision check leave this row (and what it crosses) alone |
 | `href` | url \| `#slide` | — | http/https/mailto, or **into the deck**: `'#7'` (1-based) or `'#<slide id>'`; `validate` fails a `#` that names no slide. Put it on a painted button **and** its label ([docs/editor.md](docs/editor.md)) |
@@ -209,8 +209,8 @@ Row — every prop optional; a row is whatever its props make it:
 | `img` | data: URI \| `'#id'` | — | image; `fit` (default `contain`, never stretched; `cover`/`fill` opt in), `pos` = object-position |
 | `logo` | data: URI \| `'#id'` \| `''` | none | a **logo row**: `{logo, name, x, y, h, col, gap, plate, aspect, monogram}`. `name` starts at `x + col + gap` whatever the logo's shape (`col` defaults to `2×h`), `plate` (`auto`, `light`, `dark`, `none`, `any`) is the chip behind it, `''` draws a monogram. Same `col` down a list and the names align ([docs/logo.md](docs/logo.md)) |
 | `alt` | string | none | what the row shows, for a reader who cannot see it. The deck puts it on a logo; an `img` or `svg` does not carry it yet |
-| `anim` | `rise`\|`fade`\|`pop`\|`wipe` | — | entrance motion (see MOTION) |
-| `chart` | `{mark, data, …}` | none | a `bar`, `hbar` (ranked, `sort`, one `highlight`, `lead` px) or `line` chart drawn into this row's x/y/w/h at create time: `{x: 60, y: 150, w: 600, h: 200, chart: {mark: 'hbar', sort: 'desc', data: [{label: 'Acme', value: 52, text: '$52M', highlight: true}, {label: 'Beta', value: 31}]}}`. A bar or hbar datum may carry `logo`/`aspect`/`plate` once `lead` makes room ([docs/charts.md](docs/charts.md)) |
+| `anim` | `rise`\|`fade`\|`pop`\|`wipe` | none | entrance motion (see MOTION) |
+| `chart` | `{mark, data, …}` | none | a `bar`, `hbar` or `line` chart drawn into this row's x/y/w/h at create time: `{x: 60, y: 150, w: 600, h: 200, chart: {mark: 'hbar', sort: 'desc', data: [{label: 'Acme', value: 52, text: '$52M', highlight: true}, {label: 'Beta', value: 31}]}}`. On `hbar` alone, `sort` ranks the bars and `highlight: true` on one datum greys the rest. A bar or hbar datum may carry `logo`/`aspect`/`plate` once the chart's `lead` (px) makes room ([docs/charts.md](docs/charts.md)) |
 | `css` | string | — | raw CSS escape hatch — validator warns |
 | `override` | masterId | — | partial row: only the props it carries replace the master's on this slide |
 | `footer` | 1 | — | master only: the page counter renders with this row (§ MASTER layer) |
@@ -239,14 +239,12 @@ Resolution order for any row: slot geometry ← master row (for `override` rows)
 ```
 - `tokens` → CSS custom properties on `:root`. `card` colours every slide; `bg` colours only what lies around it, the editor and the bare part of a ⌘P sheet. `fg` is the main text, `muted` the quiet text, `accent` the colour that marks the point, `line` the hairline of rules and card borders, `box` the fill of a `box` row, `sel` the selection.
 - The eight roles are the whole type system — exactly these names: `Title` (display headline for cover/closing slides), `Supertitle` (kicker), `H1` (content-slide title), `H2`, `Body`, `Caption`, `Label` (mono, uppercase — chips, axis labels, footer), `Stat`. No H3 and no Subtitle role (the `subtitle` slot wears `H2`). One allowance: **`Stat2`**, an optional ninth role for the KPI tile; a style that omits it gets `Stat` at **0.6**, derived only when a row asks for it. A role is a complete treatment: `font`, `size`, `weight`, `lh`, `ls`, `color`, optional `tt`. One font and one size per role — never two sizes of "Body".
-- `margin` is the content inset the chrome sits on (footer counter's right edge, default 6% of `w`). Set it to match your layouts' left edge.
 - `cw` on a role is the measured average glyph width in em. `validate` sizes `w:'auto'` rows and line counts with it; without it a blanket 0.55 runs ~20% off. Measure it with `node bin/measure-cw.mjs <style.json> --write`.
-- The model's own `styles.roles` win over `style.json` per role; a model with no roles wears the neutral scale.
 
 ## LAYOUTS (slots)
 - `layouts.<name>.<slot> = {x, y, w, h?, role}`; a slide opts in with `layout:'<name>'`.
 - Edit the slot in the model to move every slide at once.
-- Conventional slot names: `supertitle`, `title`, `body`, `body2`. The `title` slot wears `H1` on a content slide, `Title` on a cover, a section or a closer. Open on the layout `cover`; the layout `title` is a bare display heading for a divider of your own.
+- Conventional slot names: `supertitle`, `title`, `body`, `body2`. The `title` slot wears `H1` on a content slide, `Title` on most covers, a section or a closer. Open on the layout `cover`; the layout `title` is a bare display heading for a divider of your own.
 - A slot may carry any row treatment besides geometry and role — `tile:1`, `bg`, `p:'chip'`, `align`, `nowrap`, `italic`, even `line` — and the engine spreads it onto the bound row. A roleless slot with `h` is paint or media: `{slot:'rule'}` alone draws it.
 
 ## LAYOUT LIBRARY
@@ -302,7 +300,7 @@ Picking a layout by what the content is:
 A slide names one and fills its keys: `{template: 'three-up-cards', fill: {t1: 'What you get', t2: 'Three things, one price.', t3: '01', …}}`.
 - **Text keys** `t1`…`tn`, one per text row in row order, take a string. A key left out keeps the sample text, so fill them all.
 - **Value keys** take a number in the range printed beside them: `r1c1`…`r3c4` on `harvey-balls` (0 to 4 quarters), `p1`…`p4` on `progress-tracker`, `v1`… on the gauge and the donuts (0 to 100). The key `data` takes a series, `[{label, value, compare}]` on `chart-grouped`. A filled slide names every required one, so no graphic is drawn from the sample.
-- **Media keys** `m1…mn`, one per item on twenty list templates, take `{logo, plate, aspect, monogram, col, h}`, `{img, fit, w, h}` or `{icon, color, h}` (`logo`/`img` may be `'#id'`). The media sits beside the item's lead text, and a logo turns the lead into a logo row. The layouts `agenda`, `process-steps`, `timeline`, `three-up-cards` and `proof-strip` have `<item>-media` slots for the same job: `{slot: 'item1-media', icon: 'factory'}` on `agenda`.
+- **Media keys** `m1…mn`, one per item on list templates, take `{logo, plate, aspect, monogram, col, h}`, `{img, fit, w, h}` or `{icon, color, h}` (`logo`/`img` may be `'#id'`). The media sits beside the item's lead text, and a logo turns the lead into a logo row. The layouts `agenda`, `process-steps`, `timeline`, `three-up-cards` and `proof-strip` have `<item>-media` slots for the same job: `{slot: 'item1-media', icon: 'factory'}` on `agenda`.
 - **Scorecard cells**, the keys printed as `Cell` on `scorecard-grid`, take a short string or a whole number from 0 to 4, drawn as a ring.
 
 An unknown template or key, or a value out of range, is an error listing what exists; `fixed:` counts the rows no key reaches. `create` expands the slide into the template's rows scaled to the canvas, sets its `layout` and `density`, and keeps any free `els` after them. Edit the rows it produced, add rows beside them, or draw free.
@@ -311,7 +309,7 @@ Plain content has plain templates: `bullet-page` (a title and five points), `ima
 
 **Figure templates**, ten from `figure-decision` to `figure-layers`, are ready diagrams: [docs/figures.md](docs/figures.md).
 
-Covers, dividers, quotes, statements, one hero number, the single donut and gauge, and ids that end in `-speaker` are **speaker** density; everything with a table, a series or a figure is **reading**.
+Covers, dividers, closers, quotes, statements, one hero number, the single donut and gauge, and ids that end in `-speaker` are **speaker** density; everything with a table, a series or a figure is **reading** (`--templates` prints each).
 
 ## Status templates
 Fourteen templates report where one thing stands ([docs/status.md](docs/status.md)): `status-rail`, `status-hero`, `status-title-block`, `status-title-strip`, `status-margin-notes`, `status-columns`, `status-filled`, `status-split`, `status-corner-lamp`, `status-stage-rail`, `status-trajectory`, `status-decision`, `status-owner-note`, and `status-roster-rail` for many. A lamp state is a value key (`0` not started, `1` green, `2` amber, `3` red) and the status word is a text key. Lamp colours are the optional tokens `ok`, `warn`, `stop` and `idle`, with `on-status` for ink on a coloured ground. The same keys serve a Project, a Program and a System: [docs/status.md](docs/status.md#project-program-system).
@@ -348,7 +346,7 @@ Five kinds of picture, one rule each. Colour is always a token; nothing loads fr
 - Exactly one `footer:1` row, anchored to the content edge: **right-anchored** when it declares `right` (snapped to `w − styles.margin`) or its centre sits past W/2, **left-anchored** otherwise. `w:'auto'` suits both. **The corner is the counter's:** a right-anchored row carries `· n / N` inline; a left-anchored row keeps its text at the left and the counter sits alone in the corner on the same top. Either way the counter's right edge is `w − margin` on every slide, and `verify` fails parity when it moves (a slide that hides the footer gets the pin). With no footer row the counter renders as a pin at the same margin.
 
 ## MOTION (`anim`)
-Four words, and no fifth: `rise` (text — the default), `fade` (quiet chrome), `pop` (marks of 24px or less), `wipe` (bars, lines, rules). Anything else is an error in `validate`. Still text never sits on a row that animates. **Entry only:** animated rows enter in model order when a slide is *entered*; print, the contact sheet, the ⤓ PDF and `verify` all draw the settled frame, the slide with its motion finished. Timing, reduced motion and when to animate: [docs/editor.md](docs/editor.md#motion).
+Four words: `rise` (text), `fade` (quiet chrome), `pop` (marks of 24px or less), `wipe` (bars, lines, rules). Anything else is an error in `validate`. Still text never sits on a row that animates. **Entry only:** animated rows enter in model order when a slide is *entered*; print, the contact sheet, the ⤓ PDF and `verify` all draw the settled frame, the slide with its motion finished. Timing, reduced motion and when to animate: [docs/editor.md](docs/editor.md#motion).
 
 ## VERIFICATION thresholds
 [docs/verify.md](docs/verify.md#thresholds) lists every check with its pass criterion. `FINALIZE PASS` holds the two that stop a hand-off: `validate --strict` at 0 errors and 0 warnings, and `verify --strict` on every slide.

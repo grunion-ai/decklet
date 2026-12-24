@@ -2,8 +2,9 @@
 
 `validate` and `verify` measure geometry. Neither one has read the brief, so a deck can pass both and still drop a
 must-include (a fact the brief wants on a slide), put a five-year series in a bullet list, or print a number the brief
-never gave. This page is the loop that closes that gap: the brief checklist, `MANIFEST.md`, filled before the model, then
-a mandatory second pass over the rendered PNGs. Step 5 of [SKILL.md](../SKILL.md) is where it hangs.
+never gave. This page is the loop that closes that gap: the brief checklist, `MANIFEST.md` (its heading says
+"Coverage manifest"), filled before the model, then a mandatory second pass over the rendered PNGs. Step 5 of
+[SKILL.md](../SKILL.md) is where it hangs.
 
 A model `bin/new.mjs` writes starts with `"$schema"` pointing at `schemas/model.schema.json`, so an editor completes props and flags a bad enum (an unknown template, anim or format) while you type. The schema holds structure and enums only; `validate` still owns fit, air, density and coverage. `style.json` has `schemas/style.schema.json`. Both are written from the engine's own constants by `node schemas/build.mjs`, and test/schema.test.mjs fails when they drift.
 
@@ -24,10 +25,12 @@ That writes three files in the run directory: `model.json` — format, canvas, `
 footer and a run of slides that climbs the shape ladder, all of it `validate --strict` and `verify --strict` clean
 before you touch it — `MANIFEST.md`, the table below with an empty row per slide, and, with `--style`, the kit as
 `style.json`. Every line of copy in the model starts `Replace`, and the footer says `PLACEHOLDER` on every slide, so a
-deck that was never written cannot be mistaken for one that was. The shape ladder is the order in which `new` takes its
-layouts: one layout or template per slide, none used twice, so a starter deck has 3 to 12 slides.
+deck that was never written cannot be mistaken for one that was. The slide count is the ladder's: 3 to 12.
 
 Now fill `MANIFEST.md`, before any JSON.
+
+Its Shape column already names a layout or template for each slide. They come from the shape ladder, the order in which
+`new` adds layouts as `--slides` grows, and none comes twice.
 
 - Copy the brief's **must-include** list verbatim, one line each, then add every numbered content bullet the brief
   gives. Beside each line write the slide number that will carry it and the shape that will carry it — template or
@@ -67,8 +70,8 @@ appears in that line. A word in `spell.ignore` covers its possessive too.
 ## 5. `verify --strict`
 
 Contract and layout parity on every slide. `node bin/finalize.mjs model.json --style style.json --out deck.html` runs
-steps 3, 4 and 5 in one command and prints `FINALIZE PASS` when all three passed. That is the first pass, half of the
-build.
+steps 3, 4 and 5 in one command and prints `FINALIZE PASS` when all three passed. It does not print the spell flags,
+so run `create` once for those. That `FINALIZE PASS` is the first pass, half of the build.
 
 ## 6. The second pass (mandatory)
 
