@@ -18,6 +18,7 @@ import {loadChecker} from '../lib/spell.mjs';
 import {createCheck} from '../lib/update/check.mjs';
 import {engineVersion} from '../lib/update/engine.mjs';
 import {isMain} from '../lib/is-main.mjs';
+import {exitOnInput, readDeck, readJson, readStyle} from '../lib/input.mjs';
 import {changedLines, lookLines} from '../lib/look.mjs';
 
 const sha = buf => createHash('sha256').update(buf).digest('hex');
@@ -54,9 +55,7 @@ export function checkReceipt(deckFile) {
 }
 
 export async function finalize(modelFile, {style = null, out, format, space, title, from = null, verifyOut = null, webkit = 'auto', verifyFn = verify, update = null, log = console.log} = {}) {
-  const model = JSON.parse(fs.readFileSync(modelFile, 'utf8'));
-  const styleObj = style ? JSON.parse(fs.readFileSync(style, 'utf8')) : null;
-  const before = from ? modelOf(fs.readFileSync(from, 'utf8')) : null;
+  const model = readJson(modelFile), styleObj = style ? readStyle(style) : null, before = from ? modelOf(readDeck(from)) : null;
   const checking = update ? updateCheck({installed: engineVersion(), ...update}) : null;
   const receipt = {engine: engineVersion(), model: ident(modelFile), style: style ? ident(style) : null, deck: null, stages: [], ok: false};
   const stage = (name, run) => async () => {
@@ -88,7 +87,7 @@ export async function finalize(modelFile, {style = null, out, format, space, tit
   for (const name of ['validate', 'create', 'verify'].slice(receipt.stages.length)) receipt.stages.push({stage: name, status: 'not-run', errors: [], warnings: [], ms: 0});
   receipt.ok = receipt.stages.every(s => s.status === 'pass');
   if (checking) { const u = await checking; if (u) receipt.update = u; }
-  fs.writeFileSync(receiptPath(out), JSON.stringify(receipt, null, 1));
+  fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true}); fs.writeFileSync(receiptPath(out), JSON.stringify(receipt, null, 1));
   return receipt;
 }
 
@@ -102,7 +101,7 @@ if (isMain(import.meta.url)) {
   }
   for (let k = 0; k < a.length; k++) if (a[k].startsWith('--')) o[a[k].slice(2)] = a[k + 1] && !a[k + 1].startsWith('--') ? a[++k] : true; else file = a[k];
   if (!file || !o.out) { console.error('usage: node bin/finalize.mjs model.json [--style style.json] --out deck.html [--format …] [--space WxH] [--title …] [--from prev.html] [--verify-out dir] [--webkit | --no-webkit]'); process.exit(2); }
-  const r = await finalize(file, {style: o.style || null, out: o.out, format: o.format, space: o.space, title: o.title, from: o.from || null, verifyOut: o['verify-out'] || null, webkit: o['no-webkit'] ? false : o.webkit ? true : 'auto', update: {}});
+  const r = await finalize(file, {style: o.style || null, out: o.out, format: o.format, space: o.space, title: o.title, from: o.from || null, verifyOut: o['verify-out'] || null, webkit: o['no-webkit'] ? false : o.webkit ? true : 'auto', update: {}}).catch(exitOnInput);
   const mark = {pass: '✓', fail: '✗', skipped: '–', 'not-run': ' '};
   for (const s of r.stages) {
     console.log(`${mark[s.status]} ${s.stage.padEnd(9)} ${s.status}${s.status === 'not-run' ? '' : ` · ${s.errors.length} errors · ${s.warnings.length} warnings · ${s.ms} ms`}`);

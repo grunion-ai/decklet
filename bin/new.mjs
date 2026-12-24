@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 import {diagramSlide} from '../lib/diagram.mjs';
 import KITS from '../examples/styles/index.mjs';
 import {isMain} from '../lib/is-main.mjs';
+import {FORMATS} from './validate.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CO = 'Meridian Freight';                 // fictional: no client residue in anything this writes
@@ -159,11 +160,17 @@ ${layouts.map((l, i) => `|  | ${i + 1} | ${l} |  |`).join('\n')}
 `;
 }
 
+const startOf = format => 'examples/' + (/^(carousel|story)/.test(format) ? 'launch-carousel' : format === 'slides-4x3' ? 'quarterly-update' : 'one-pager');
+
 if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), o = {};
   for (let k = 0; k < a.length; k++) if (a[k].startsWith('--')) o[a[k].slice(2)] = a[k + 1] && !a[k + 1].startsWith('--') ? a[++k] : true;
   const die = m => { console.error(m); process.exit(2); };
-  if (!o.out) die('usage: node bin/new.mjs --out model.json [--slides 8] [--density reading|speaker] [--style <kit>] [--space WxH]');
+  const usage = 'usage: node bin/new.mjs --out model.json [--slides 8] [--density reading|speaker] [--style <kit>] [--space WxH]';
+  const odd = Object.keys(o).find(k => !['out', 'slides', 'density', 'style', 'space', 'format'].includes(k)); if (odd) die(`--${odd} is not an option of new.mjs\n${usage}`);
+  if (o.format != null && !FORMATS.includes(o.format)) die(`"${o.format}" is not a format: ${FORMATS.join(', ')}`);
+  if (o.format != null && o.format !== 'slides') die(`new.mjs writes the slides format. For ${o.format}, copy ${startOf(o.format)}/model.json and its style.json, set "format": "${o.format}" and replace every word`);
+  if (!o.out) die(usage);
   const slides = o.slides == null ? 8 : Number(o.slides);
   if (!Number.isInteger(slides) || slides < MIN || slides > MAX) die(`--slides must be ${MIN}..${MAX} — the shape ladder has ${MAX} rungs, and a deck that repeats a layout is worse than a shorter one`);
   const density = o.density == null ? 'reading' : String(o.density);
@@ -171,7 +178,7 @@ if (isMain(import.meta.url)) {
   if (o.style && !KITS.includes(o.style)) die(`--style "${o.style}" is not on the shelf: ${KITS.join(', ')}`);
   if (o.space && !/^\d+x\d+$/.test(o.space)) die('--space must be WxH, e.g. 960x540');
 
-  const dir = path.dirname(path.resolve(o.out));
+  const dir = path.dirname(path.resolve(o.out)); fs.mkdirSync(dir, {recursive: true});
   const model = newModel({slides, density, space: o.space || null});
   const $schema = path.relative(dir, fileURLToPath(new URL('../schemas/model.schema.json', import.meta.url))).split(path.sep).join('/');
   fs.writeFileSync(o.out, JSON.stringify({$schema, ...model}, null, 2) + '\n');
