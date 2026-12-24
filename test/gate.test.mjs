@@ -113,7 +113,7 @@ test('⤓ PDF writer: slide-sized pages from foreignObject rasters, byte-exact x
   assert.match(tpl, /\/Subtype \/Link[\s\S]{0,120}\/S \/URI/, 'links reach the PDF as annotations — LinkedIn document posts read those');
   assert.doesNotMatch(tpl, /jspdf|pdf-lib|html2canvas/i);
   // the rasteriser never touches the visible page: the clone lives in an offscreen host and the page colour is read off the clone
-  assert.match(tpl, /const host=document\.createElement\('div'\);host\.style\.cssText='position:fixed;left:-99999px/, 'one offscreen host holds every clone');
+  assert.match(tpl, /const host=document\.createElement\('div'\);host\.id='raster';host\.style\.cssText='position:fixed;left:-99999px/, 'one offscreen host holds every clone');
   assert.doesNotMatch(tpl, /canvas\.style\.background=s\.bg/, 'the visible canvas is never repainted mid-export (that was the colour flash)');
   assert.doesNotMatch(tpl, /cv\.style\.left='0'/, 'the clone is never moved on-screen to be serialised');
   assert.match(tpl, /pdfbtn\.setAttribute\('aria-busy'/, '⤓ reports that it is working');
