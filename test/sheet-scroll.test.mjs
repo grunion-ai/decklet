@@ -154,6 +154,13 @@ for (const bn of projects(['webkit'])) live(`sheet auto-scroll (${bn}): Escape l
   assert.deepEqual(p.errs, []);
 }, {timeout: 150000}));
 
+for (const bn of projects()) live(`sheet (${bn}): a narrower or wider window keeps the thumbnails you were looking at (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+  const p = await openSheet(context, `width-${bn}.html`), first = () => p.evaluate(() => { const t = sheet.getBoundingClientRect().top, c = [...grid.children].find(c => c.getBoundingClientRect().bottom > t + 1); return [+c.dataset.n, (t - c.getBoundingClientRect().top) / c.offsetHeight]; });
+  await p.evaluate(() => { sheet.scrollTop = 1500; }); await p.waitForTimeout(150); const [n, y] = await first(); assert.ok(n >= 15, `slide ${n + 1}`);
+  for (const width of [900, 1500, 1280]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const [k, top] = await first(); assert.ok(k === n && Math.abs(top - y) <= 0.05, `${width}px: slide ${k + 1}, ${top.toFixed(2)} of it above the edge, was slide ${n + 1}, ${y.toFixed(2)}`); }
+  assert.deepEqual(p.errs, []);
+}, {timeout: 60000}));
+
 test('sheet auto-scroll: a requestAnimationFrame loop, 64px zones, 20px a frame, halved under reduced motion; no CSS smooth scroll', () => {
   const tpl = fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8');
   assert.match(tpl, /const EDGE=64,VMAX=20;/);
