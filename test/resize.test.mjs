@@ -222,6 +222,16 @@ live('resize handles: a row turned or scaled by its own css resizes from its sta
   });
 });
 
+for (const name of projects().filter(n => n !== 'embedded')) live(`selection (${name}): a double-click on a master row opens its copy on this slide for typing`, async () => session(name, model([TITLE], {master: [{id: 'foot', x: 60, y: 440, w: 300, role: 'Body', text: 'On every slide'}]}), async (p, h) => {
+  const c = await p.$eval('.el[data-m="foot"]', e => { const r = e.getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; });
+  await p.mouse.dblclick(...c); await p.waitForTimeout(100); await p.keyboard.type('Here only'); await p.mouse.click(5, 300); await p.waitForTimeout(100);
+  assert.deepEqual(await p.evaluate(() => [slide().els.at(-1), deck.master[0].text]), [{...(await p.evaluate(() => slide().els.at(-1))), override: 'foot', text: 'Here only'}, 'On every slide']);
+}));
+
+live('resize handles: the toolbar stays off the ends of a line too, on a large screen', async () => session('chromium', model([{x: 100, y: 300, line: [300, 300], h: 3}, {x: 100, y: 60, line: [100, 200], h: 3}]), async (p, h) => {
+  for (const k of [0, 1]) { await h.pick(k); assert.deepEqual(await p.evaluate(() => { const t = tb.getBoundingClientRect(), all = [...canvas.querySelectorAll('.h')].map(a => a.getBoundingClientRect()); return [tb.hidden, all.length, all.filter(r => r.right > t.left && r.left < t.right && r.bottom > t.top && r.top < t.bottom).length]; }), [false, 2, 0], `line ${k}`); }
+}, {width: 2560, height: 1440}));
+
 live('resize handles: presenting, print, the sheet and the saved file carry none', async () => session('chromium', model([ROWS.box]), async (p, h) => {
   await h.pick(0); assert.equal((await h.handles()).length, 8);
   assert.equal(await p.evaluate(() => fileHtml().includes('class="h rz"')), false, 'the file');

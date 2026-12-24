@@ -1259,7 +1259,7 @@ $('wrap').addEventListener('mousedown',e=>{
   else if(!sel.has(k)){sel.clear();sel.add(k)}
   // double-click handled via e.detail — the selection re-render on click 1 destroys the
   // node, so a real dblclick event never fires on it (this was the "can't edit" bug)
-  if(e.detail>=2){if(k!==keyOf(t))e.preventDefault();edit(k);return}
+  if(e.detail>=2){if(typeof k!=='number'||k!==keyOf(t))e.preventDefault();edit(k);return}
   drag={mode:'move',items:[...sel].map(m=>{const el=typeof m==='number'?slide().els[m]:deck.master.find(x=>x.id===m.slice(2));return {k:m,el,o:at(m,res(el,slide()))}}),
         sx:e.clientX/scale,sy:e.clientY/scale,moved:false,next,now,top:ks[0]};
   e.preventDefault(); // the press is a grab, not a text selection: without this the browser starts selecting the text under the moving pointer
@@ -1367,7 +1367,7 @@ function placeTb(){
   $('tb-colors').innerHTML=deckColors().map(c=>`<button class="sw${c===(cur||'').trim()?' on':''}" data-color="${c}" style="background-color:${c}" title="${c}" aria-label="${c}"></button>`).join('');
   $('tb-master').hidden=!(el&&el.override);
   // above the row, unless that covers another text row or leaves the viewport: then below it (a Body edit left the Title visible)
-  const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),hs=editing?[]:[...canvas.querySelectorAll('.h.rz')].map(a=>a.getBoundingClientRect()),up=Math.min(rect.top-4,...hs.map(a=>a.top))-h-4;
+  const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),hs=editing?[]:[...canvas.querySelectorAll('.h')].map(a=>a.getBoundingClientRect()),up=Math.min(rect.top-4,...hs.map(a=>a.top))-h-4;
   const covers=y=>[...canvas.querySelectorAll('.el')].some(e=>{if(e===node||!e.textContent.trim())return false;const b=e.getBoundingClientRect();return b.right>x&&b.left<x+w&&b.bottom>y&&b.top<y+h});
   tb.style.left=x+'px';tb.style.top=(up<4||covers(up)?Math.max(rect.bottom+4,...hs.map(a=>a.bottom))+4:up)+'px';
 }
