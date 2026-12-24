@@ -18,7 +18,7 @@ import {loadChecker} from '../lib/spell.mjs';
 import {createCheck} from '../lib/update/check.mjs';
 import {engineVersion} from '../lib/update/engine.mjs';
 import {isMain} from '../lib/is-main.mjs';
-import {NO_STYLE, exitOnInput, readJson, readText} from '../lib/input.mjs';
+import {exitOnInput, readDeck, readJson, readStyle} from '../lib/input.mjs';
 import {changedLines, lookLines} from '../lib/look.mjs';
 
 const sha = buf => createHash('sha256').update(buf).digest('hex');
@@ -55,7 +55,7 @@ export function checkReceipt(deckFile) {
 }
 
 export async function finalize(modelFile, {style = null, out, format, space, title, from = null, verifyOut = null, webkit = 'auto', verifyFn = verify, update = null, log = console.log} = {}) {
-  const model = readJson(modelFile), styleObj = style ? readJson(style, NO_STYLE) : null, before = from ? modelOf(readText(from)) : null;
+  const model = readJson(modelFile), styleObj = style ? readStyle(style) : null, before = from ? modelOf(readDeck(from)) : null;
   const checking = update ? updateCheck({installed: engineVersion(), ...update}) : null;
   const receipt = {engine: engineVersion(), model: ident(modelFile), style: style ? ident(style) : null, deck: null, stages: [], ok: false};
   const stage = (name, run) => async () => {
@@ -87,7 +87,7 @@ export async function finalize(modelFile, {style = null, out, format, space, tit
   for (const name of ['validate', 'create', 'verify'].slice(receipt.stages.length)) receipt.stages.push({stage: name, status: 'not-run', errors: [], warnings: [], ms: 0});
   receipt.ok = receipt.stages.every(s => s.status === 'pass');
   if (checking) { const u = await checking; if (u) receipt.update = u; }
-  fs.writeFileSync(receiptPath(out), JSON.stringify(receipt, null, 1));
+  fs.mkdirSync(path.dirname(path.resolve(out)), {recursive: true}); fs.writeFileSync(receiptPath(out), JSON.stringify(receipt, null, 1));
   return receipt;
 }
 

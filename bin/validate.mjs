@@ -15,7 +15,7 @@ import {checkChart, expandCharts} from '../lib/chart.mjs';
 import {stampIds} from '../lib/edits.mjs';
 import {PLATES, isLogoRow, logoGeom} from '../lib/logo.mjs';
 import {isMain} from '../lib/is-main.mjs';
-import {NO_STYLE, orExit, readJson} from '../lib/input.mjs';
+import {orExit, readJson, readStyle} from '../lib/input.mjs';
 import {suggest} from '../lib/suggest.mjs';
 import {STYLES as CSTYLES, isConnector, route, gapOf, strokeOf} from '../lib/connector.mjs';
 
@@ -782,7 +782,7 @@ if (isMain(import.meta.url)) {
   }
   const file = (si < 0 ? a : a.filter((_, k) => k !== si && k !== si + 1)).find(x => !x.startsWith('--'));
   if (!file) { console.error('usage: node bin/validate.mjs model.json [--style style.json] [--strict] [--json]'); process.exit(2); }
-  const [model, style] = orExit(() => [readJson(file), si >= 0 ? readJson(a[si + 1], NO_STYLE) : null]);
+  const [model, style] = orExit(() => [readJson(file), si >= 0 ? readStyle(a[si + 1]) : null]);
   const r = validateModel(model, style);
   for (const m of r.notes) console.error('note    ' + m);
   if (a.includes('--json')) { console.log(JSON.stringify({file, ok: r.ok, diagnostics: r.diagnostics}, null, 1)); process.exit(r.ok && !(strict && r.warnings.length) ? 0 : 1); }

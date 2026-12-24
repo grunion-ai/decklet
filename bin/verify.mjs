@@ -21,7 +21,7 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {validate, linksOf, slideNo} from './validate.mjs';
 import {isMain} from '../lib/is-main.mjs';
-import {exitOnInput, readText} from '../lib/input.mjs';
+import {exitOnInput, readDeck} from '../lib/input.mjs';
 import {changedLines, changedSlides, lookDeck, lookLines, readSlides, smallType} from '../lib/look.mjs';
 
 export const modelOf = html => JSON.parse(html.match(/\/\*DECK\*\/([\s\S]*?)\/\*\/DECK\*\//)[1].replace(/<\\\/script/g, '</script'));
@@ -74,7 +74,7 @@ export function diagnosticsOf(res, deck) {
 }
 
 export async function verify(file, {refs = null, out = null, threshold = 0.5, fuzz = '2%', strict = false, report = null, fonts = null, webkit = 'auto', slides = null, before = null, log = console.log} = {}) {
-  const html = readText(file);
+  const html = readDeck(file);
   const res = {file, contract: null, parity: [], engines: {}, ae: [], errors: [], warnings: [], skipped: []};
   // self-containment — the guarantee the whole engine rests on
   if (/(src|href)\s*=\s*["']https?:/i.test(html) || /@import|<link[^>]+stylesheet|fetch\s*\((?!'\/(?!\/))|new\s+EventSource\s*\((?!'\/(?!\/))|XMLHttpRequest|new\s+WebSocket/i.test(html)) res.errors.push('deck references the network'); // fetch('/…') and EventSource('/…'): the bin/serve.mjs host route, same origin only
@@ -82,7 +82,7 @@ export async function verify(file, {refs = null, out = null, threshold = 0.5, fu
   res.deck = {sha256: createHash('sha256').update(fs.readFileSync(file)).digest('hex'), id: deck.id || null, rev: deck.rev || null};
   const scope = slides ? scopeOf(deck, slides) : null;
   if (scope) res.scope = scope;
-  const prior = typeof before === 'string' ? modelOf(readText(before)) : before;
+  const prior = typeof before === 'string' ? modelOf(readDeck(before)) : before;
   if (prior) res.moved = changedSlides(prior, deck);
   const v = validate(deck); res.contract = v; res.links = linksOf(deck); // every link, for a reviewer to check; an unresolved '#' is a contract error
   if (!v.ok) res.errors.push(`model contract: ${v.errors.length} errors`);

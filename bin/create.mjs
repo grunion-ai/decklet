@@ -18,7 +18,7 @@ import {stampIds, diffDecks, applyLog, blockOf, hasBlock, putBlock, stillIn} fro
 import {engineOf} from '../lib/bug.mjs';
 import {put, template as tplFile, withEngine} from '../lib/update/engine.mjs';
 import {isMain} from '../lib/is-main.mjs';
-import {NO_STYLE, orExit, readJson, readText} from '../lib/input.mjs';
+import {orExit, readDeck, readJson, readStyle} from '../lib/input.mjs';
 
 // page-size presets of ONE model space: the FORMAT table lives in validate.mjs (the module create builds on), re-exported
 // here so `import {create, FORMAT} from './create.mjs'` is unchanged and the validator can never size a deck differently.
@@ -104,7 +104,7 @@ if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), o = {};
   for (let k = 0; k < a.length; k++) if (a[k].startsWith('--')) o[a[k].slice(2)] = a[k + 1] && !a[k + 1].startsWith('--') ? a[++k] : true;
   if (!o.model || !o.out) { console.error('usage: node bin/create.mjs --model model.json [--style style.json] --out deck.html [--format …] [--space WxH] [--title …] [--from prev.html] [--view-only] [--pptx] [--force]'); process.exit(2); }
-  const [model, style] = orExit(() => [readJson(o.model), o.style ? readJson(o.style, NO_STYLE) : null, o.from && readText(o.from)]);
+  const [model, style] = orExit(() => [readJson(o.model), o.style ? readStyle(o.style) : null, o.from && readDeck(o.from)]);
   const spell = await loadChecker(model.lang || 'en'); // optional: nspell + dictionary-en; absent → no flags, the browser's own checker only
   const {html, deck, hash, migrate} = create(model, {style, format: o.format, space: o.space, title: o.title, from: o.from || null, spell, viewOnly: o['view-only'] === true, pptx: o.pptx === true});
   const flagged = spell ? spellFlags(deck, spell) : null;

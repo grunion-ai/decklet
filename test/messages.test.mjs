@@ -13,6 +13,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-messages-'));
 const say = (bin, ...args) => { const r = spawnSync(process.execPath, [path.join(root, 'bin', bin + '.mjs'), ...args], {cwd: dir, encoding: 'utf8', env: {...process.env, DECKLET_NO_UPDATE_CHECK: '1'}}); return {code: r.status, text: (r.stdout + r.stderr).trim()}; };
 fs.writeFileSync(path.join(dir, 'model.json'), JSON.stringify({format: 'slides', title: 'x', slides: [{els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'One'}]}]}));
 fs.writeFileSync(path.join(dir, 'half.json'), '{"slides": [\n');
+fs.writeFileSync(path.join(dir, 'page.html'), '<!doctype html><title>x</title>');
+fs.writeFileSync(path.join(dir, 'bad.json'), JSON.stringify({format: 'slides', title: 'x', slides: [{els: [{x: 60, y: 80, w: 800, role: 'Nope', text: 'One'}]}]}));
 test.after(() => fs.rmSync(dir, {recursive: true, force: true}));
 
 test('a command that cannot read a file says which one and why in one line (harness#1139)', () => {
@@ -28,6 +30,14 @@ test('a command that cannot read a file says which one and why in one line (harn
     ['nope.html: no such file', 'verify', 'nope.html'],
     ['nope.html: no such file', 'edits', 'nope.html'],
     ['.: a folder, not a file', 'validate', '.'],
+    ['model.json/x.json: no such file', 'validate', 'model.json/x.json'],
+    ['page.html: not a decklet file', 'verify', 'page.html'],
+    ['page.html: not a decklet file', 'edits', 'page.html'],
+    ['page.html: not a decklet file', 'create', '--model', 'model.json', '--from', 'page.html', '--out', 'z.html'],
+    ['page.html: not a decklet file', 'finalize', 'model.json', '--from', 'page.html', '--out', 'z.html'],
+    ['--style names no file. Leave --style out for the built-in look, or copy a kit from examples/styles/', 'validate', 'model.json', '--style'],
+    ['--style names no file. Leave --style out for the built-in look, or copy a kit from examples/styles/', 'create', '--model', 'model.json', '--out', 'z.html', '--style'],
+    ['--style names no file. Leave --style out for the built-in look, or copy a kit from examples/styles/', 'finalize', 'model.json', '--out', 'z.html', '--style'],
   ]) assert.deepEqual(say(bin, ...args), {code: 2, text: want}, [bin, ...args].join(' '));
   for (const [bin, ...args] of [['validate', 'half.json'], ['create', '--model', 'half.json', '--out', 'z.html'], ['finalize', 'model.json', '--style', 'half.json', '--out', 'z.html']]) {
     const r = say(bin, ...args); assert.equal(r.code, 2, r.text); assert.match(r.text, /^half\.json: not valid JSON\. [^\n]+$/, [bin, ...args].join(' '));
@@ -51,4 +61,5 @@ test('new.mjs refuses an option it does not know, and names where another format
   assert.equal(fs.existsSync(path.join(dir, 'a.json')), false, 'nothing is written');
   const ok = say('new', '--out', 'q3/deck/model.json', '--slides', '3', '--format', 'slides'); assert.equal(ok.code, 0, ok.text); assert.ok(fs.existsSync(path.join(dir, 'q3/deck/model.json')), 'the folder is made');
   const made = say('create', '--model', 'model.json', '--out', 'q4/deck.html'); assert.equal(made.code, 0, made.text); assert.ok(fs.existsSync(path.join(dir, 'q4/deck.html')), 'and so is the deck\'s own');
+  const bad = say('finalize', 'bad.json', '--out', 'q5/deck.html'); assert.equal(bad.code, 1); assert.match(bad.text, /ERROR .*Nope/); assert.match(bad.text, /FINALIZE FAIL$/); assert.ok(fs.existsSync(path.join(dir, 'q5/deck.finalize.json')), 'a model with errors still gets its receipt');
 });

@@ -4,7 +4,7 @@
 // prints: deck id + rev, every logged edit (slide/row, keys before → after, conflicts the last migrate kept, and edits a hosted page yielded to the agent)
 import {blockOf} from '../lib/edits.mjs';
 import {isMain} from '../lib/is-main.mjs';
-import {orExit, readText} from '../lib/input.mjs';
+import {orExit, readDeck} from '../lib/input.mjs';
 
 export function edits(html) {
   const deck = blockOf(html, 'DECK'), log = blockOf(html, 'LOG');
@@ -21,7 +21,7 @@ export function describe(e) {
 if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), file = a.find(x => !x.startsWith('--'));
   if (!file) { console.error('usage: node bin/edits.mjs deck.html [--json]'); process.exit(2); }
-  const r = edits(orExit(() => readText(file)));
+  const r = edits(orExit(() => readDeck(file)));
   if (a.includes('--json')) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
   console.log(`${r.title || 'deck'} · id ${r.id} · rev ${r.rev} · ${r.log.length} human edit(s)`);
   for (const e of r.log) console.log('  ' + describe(e));
