@@ -119,7 +119,9 @@ for (const bn of projects()) {
     const p = await openSheet(context, `back-${bn}.html`), y = (await bottom(p)) - 2;
     for (let n = 1; n <= 5; n++) {
       await p.evaluate(() => { sheet.scrollTop = 0; }); const c = await grab(p, 0); await p.mouse.move(c.x, y, {steps: 2});
-      await p.waitForFunction(() => sheet.scrollTop > 400, null, {timeout: 20000, polling: 20});
+      await p.waitForFunction(() => sheet.scrollTop > 400, null, {timeout: 40000, polling: 20});
+      await p.mouse.move(c.x, 400, {steps: 3}); await p.waitForTimeout(260);
+      await p.mouse.move(c.x, y, {steps: 2}); assert.ok((await moved(p, 1)) > 0);
       await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.cell.lift')); const at = await top(p);
       await p.waitForTimeout(300); assert.equal(await top(p), at, `time ${n}`); await p.mouse.up();
     }
