@@ -782,7 +782,8 @@ if (isMain(import.meta.url)) {
   }
   const file = (si < 0 ? a : a.filter((_, k) => k !== si && k !== si + 1)).find(x => !x.startsWith('--'));
   if (!file) { console.error('usage: node bin/validate.mjs model.json [--style style.json] [--strict] [--json]'); process.exit(2); }
-  const r = validateModel(...orExit(() => [readJson(file), si >= 0 ? readJson(a[si + 1], NO_STYLE) : null]));
+  const [model, style] = orExit(() => [readJson(file), si >= 0 ? readJson(a[si + 1], NO_STYLE) : null]);
+  const r = validateModel(model, style);
   for (const m of r.notes) console.error('note    ' + m);
   if (a.includes('--json')) { console.log(JSON.stringify({file, ok: r.ok, diagnostics: r.diagnostics}, null, 1)); process.exit(r.ok && !(strict && r.warnings.length) ? 0 : 1); }
   for (const m of r.errors) console.error('ERROR   ' + m);
