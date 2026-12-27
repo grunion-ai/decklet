@@ -51,6 +51,10 @@
     "rev": {
       "type": "string"
     },
+    "research": {
+      "type": "string",
+      "description": "the research file beside the model; validate warns on a figure it does not list"
+    },
     "spell": {
       "type": "object",
       "properties": {
