@@ -328,6 +328,17 @@ test('chart: a curve that flattens never prints one number over another unless t
   assert.ok(stopped > 0, 'the sample holds charts that are too crowded');
 });
 
+test('chart: two numbers on a line keep air between them, and a long number on the stroke is never excused (harness#1137)', () => {
+  const half = {x: 420, y: 176, w: 480, h: 250}, at = (chart, k) => ({...chart, annotations: [{at: k, text: 'Launch day'}]});
+  const joined = rows => { const L = rows.filter(r => r.role === 'Label' && r.color === 'var(--fg)' && r.text).map(inkOf); return L.filter((a, k) => L.some((b, j) => j !== k && a.y < b.y + b.h && b.y < a.y + a.h && b.x >= a.x && b.x - a.x - a.w < 4)).length; };
+  for (const [box, chart] of [[half, at(lineOf([217, 224, 230, 307, 333, 392, 513, 715, 735, 738, 760, 794, 924, 925]), 2)], [half, at(lineOf([17443242, 16095441, 15834465, 16177634, 17247724, 16261542]), 1)],
+    [{x: 60, y: 176, w: 840, h: 250}, lineOf([3316290, 4499961, 6266052, 8608494, 11273737, 13825217, 15894333, 17358040, 18296323, 18860357, 19186407, 19370638, 19473395, 19530297, 19561679, 19578949])]])
+    assert.ok(!joined(chartRows({...box, chart}, roles)) || strict(box, chart).length, 'two numbers read as one: ' + JSON.stringify(chart.data.map(d => d.value)));
+  const steep = chartRows({...half, chart: lineOf([7333274, 7133612, 7575474, 15076412, 6531806, 5659275, 16871546, 16074886, 7095112])}, roles), strokes = steep.filter(r => r.line && r.h === 2.5).map(r => [r.x, r.y, ...r.line]);
+  const on = steep.filter(r => r.role === 'Label' && r.color === 'var(--fg)' && strokes.some(s => hits(s, inkOf(r))));
+  assert.ok(on.every(r => !r.over), 'verify may judge every long number that sits on the stroke: ' + JSON.stringify(on));
+});
+
 test('chart: an emptied label takes up no room (harness#1137)', () => {
   const steep = lineOf(Array.from({length: 24}, (_, k) => 1000000 + 400000 * k), k => k % 6 === 0 || k === 23), rows = chartRows({...BOX, chart: steep}, roles);
   const strokes = rows.filter(r => r.line && r.h === 2.5).map(r => [r.x, r.y, ...r.line]);
@@ -335,7 +346,7 @@ test('chart: an emptied label takes up no room (harness#1137)', () => {
   assert.deepEqual(strict({}, lineOf(Array.from({length: 30}, (_, k) => 8 + 3 * k), k => k % 2 === 0)), [], 'thirty points with every second number');
 });
 
-test('chart: a long text on a ranked bar is named by the gate and never shrinks the bars, and a wide scale label stays in the box (harness#1137)', () => {
+test('chart: a long text on a ranked bar takes at most 30% of the chart and is then named by the gate, and a wide scale label stays in the box (harness#1137)', () => {
   const said = {mark: 'hbar', data: [{label: 'A', value: 90, text: '90% of the whole installed base, up from 41%'}, {label: 'B', value: 60}, {label: 'C', value: 30}]};
   assert.ok(Math.max(...chartRows({...BOX, chart: said}, roles).filter(r => r.bar).map(r => r.w)) > 300);
   assert.ok(strict({}, said).some(x => /wider|need/.test(x)), JSON.stringify(strict({}, said)));
