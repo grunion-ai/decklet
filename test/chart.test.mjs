@@ -300,6 +300,15 @@ test('chart: value labels on a line stay inside the chart and never cover each o
   assert.deepEqual(said(series(24, k => k % 6 === 0 || k === 23)), [], 'labels on the points that matter');
 });
 
+test('chart: the number of a peak that reaches the top of the scale sits above the peak, clear of the line (harness#1137)', () => {
+  const crossed = values => { const rows = chartRows({...BOX, chart: {mark: 'line', data: values.map((value, k) => ({label: 'P' + (k + 1), value}))}}, roles);
+    const strokes = rows.filter(r => r.line && r.h === 2.5).map(r => [r.x, r.y, ...r.line]);
+    return rows.filter(r => r.role === 'Label' && r.color === 'var(--fg)').filter(r => { const tw = r.text.length * 6.6, ink = {x: r.x + (r.w - tw) / 2, y: r.y + 3, w: tw, h: 8}; return strokes.some(s => hits(s, ink)); }).map(r => r.text); };
+  let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const peaks = Array.from({length: 300}, () => { const v = Array.from({length: 5 + Math.floor(rnd() * 8)}, () => 20 + Math.round(rnd() * 70)); v[1 + Math.floor(rnd() * (v.length - 2))] = 100; return v; });
+  for (const values of [[3, 72, 81, 95, 29, 18, 80, 95, 73, 100, 80, 44, 26], [35, 48, 100, 52, 40, 38, 36, 33], [80, 95, 200, 110, 90, 85, 70], [240, 310, 600, 350, 280, 260], ...peaks]) assert.deepEqual(crossed(values), [], JSON.stringify(values));
+});
+
 test('chart: a season or a fiscal year on the axis is not a page counter, and a typed counter still is (harness#1137)', () => {
   const said = text => validateModel({w: 960, h: 540, slides: [{els: [{x: 60, y: 60, w: 200, role: 'Label', text}]}]}).diagnostics.filter(d => d.code === 'contract/hardcoded-counter').length;
   for (const text of ['2022/23', '2023/24', '24/7', '5/1']) assert.equal(said(text), 0, text);
