@@ -26,7 +26,10 @@ before you touch it — `MANIFEST.md`, the table below with an empty row per sli
 `style.json`. Every line of copy in the model starts `Replace`, and the footer says `PLACEHOLDER` on every slide, so a
 deck that was never written cannot be mistaken for one that was. The slide count is the ladder's: 3 to 12.
 
-Now fill `MANIFEST.md`, before any JSON.
+The words come next ([docs/writing.md](writing.md)): write `copy.md` beside the model, with a title, a proof, the
+sentences and a source per slide, and put it through the prose check before you choose a layout.
+
+Then fill `MANIFEST.md`, still before any JSON.
 
 - Copy the brief's **must-include** list verbatim, one line each, then add every numbered content bullet the brief
   gives. Beside each line write the slide number that will carry it and the shape that will carry it — template or
@@ -35,7 +38,8 @@ Now fill `MANIFEST.md`, before any JSON.
   nine things and eight slides.
 - Every number in the brief gets a manifest line and a slide. A number with no slide is a gap in the plan, and the plan
   is cheap to change. Derived numbers get their arithmetic written out beside them (`0.65 × 14 + 0.35 × 23 = 17.15`),
-  so the second pass checks a computation rather than re-doing it.
+  so the second pass checks a computation rather than re-doing it. Where a number came from goes in `research.md`
+  ([docs/research.md](research.md)), which `validate` holds the slides to.
 
 The columns are `Must-include | Slide | Shape | Checked`. A manifest that turns up nothing missing still pays: it is the thing that makes you read each slide later as a set of
 claims instead of as a layout.
@@ -61,7 +65,8 @@ Run it once and **read the spell flags it prints**. Under the flag line `create`
 `spell: {"ignore": ["tallyline", "qoq"]}`, the same words lowercased as `spell.ignore` matches them. Paste it into the
 model, drop back anything that is a real typo, and rebuild — a red underline under a customer's name is the first thing
 a human sees. A company listed in `entities` is a known word already, aliases and possessive included, so it never
-appears in that line. A word in `spell.ignore` covers its possessive too.
+appears in that line. A word in `spell.ignore` covers its possessive too. Decklet knows about 250
+business words the dictionary lacks, such as onboarding and roadmap (`lib/business-words.mjs`).
 
 ## 5. `verify --strict`
 
