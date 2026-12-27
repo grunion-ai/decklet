@@ -80,7 +80,7 @@ live('hud: C opens the sheet, G toggles guides, the dot\'s tooltip carries the s
   await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => sheet.hidden), true);
   assert.match(await p.getAttribute('#autosave', 'data-tip'), /^Saved in this browser only · \d\d:\d\d:\d\d · ⌘S links the file$/, 'the tooltip is the state, its time and the way to the file');
   assert.match(await p.getAttribute('#autosave', 'aria-label'), /^Saved in this browser only · \d\d:\d\d:\d\d · ⌘S links the file$/, 'the full sentence stays on the dot for screen readers');
-  await p.evaluate(() => { snap(); slide().els[1].x = 99; save(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { snap(); slide().els[1].x = 99; save(); }); await p.waitForFunction(() => document.getElementById('autosave').dataset.state === 'local', null, {timeout: 5000});
   assert.match(await p.getAttribute('#autosave', 'data-tip'), /^Saved in this browser · 1 not in the file · ⌘S$/, 'amber names the pending count and the door');
   assert.deepEqual(p.errs, []); await b.close();
 });

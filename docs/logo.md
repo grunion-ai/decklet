@@ -40,6 +40,23 @@ const row = {logo: dataUri(m.file), aspect: m.aspect, plate: m.plate, name: 'Xom
 
 The manifest's `plate` names the background a logo needs. `dark` gets a dark chip, `light` a white one, and `any` gets no chip. Run `decklet-assets logo` with `--style` and the plate is measured against that deck's surface instead (`none` gets no chip either; see [assets.md](assets.md)). To make every chip in a list the same colour, set `plate: "light"` on each row.
 
+## A pair on a timeline event
+
+A timeline of company deals names two companies per event. Each media key of the `timeline-horizontal` template, `m1` to `m5`, takes one logo, picture or icon, or a pair: `from` is the buyer and `to` is the target.
+
+```json
+{"template": "timeline-horizontal", "fill": {
+  "t3": "Mar 2025", "t4": "Halvern buys Orbello",
+  "m1": {"from": {"logo": "#halvern", "aspect": 4.4, "plate": "light", "alt": "Halvern"},
+         "to": {"logo": "#orbello", "aspect": 1, "plate": "light", "alt": "Orbello"}}}}
+```
+
+`create` draws two logo rows and a small arrow from the first to the second, centred on the event inside the 180px its words have. The pair sits on the outer side of the words, above the date on the upper events and under the text on the lower ones, so the words stay where they are. Events with a pair, with one logo and with none can share a timeline.
+
+- **Each side** takes `logo`, `aspect`, `plate` and `alt`, and nothing else. `aspect` and `plate` come from the manifest and mean what they mean in a logo row. An empty `logo` draws the initials of `alt`.
+- **`alt` is the company's name, and it is required.** With `deck.entities` set, it tells the entity check whose logo each side is, so a pair covers both companies and the slide needs no extra logo row. Initials are not a logo: a listed company drawn as initials still gets the `monogram for` warning.
+- **Size.** Both logos start at the height one logo has there, 24px in the neutral style, and step down together until the pair fits. A wordmark (3:1 or wider) stops at 14px and any other logo at 20px, the limits every template logo keeps. If the pair is still too wide, `validate` refuses it and names both logos, the width they need and the width they have. Two 7:1 wordmarks fit on plates and two 5:1 wordmarks fit without. For a wider one, use the company's symbol.
+
 ## What validate checks
 
 - `logo` must be a `data:` URI or empty. `h` must be positive. `col`, `gap` and `aspect` must be numbers in range. `plate` must be one of the five words.

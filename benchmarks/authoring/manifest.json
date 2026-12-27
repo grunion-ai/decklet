@@ -1,0 +1,51 @@
+{
+  "benchmark": "decklet-authoring",
+  "version": 1,
+  "cases": [
+    {"id": "pitch", "prompt": "prompts/pitch.md", "format": "slides", "density": "speaker", "slides": [8, 12], "entities": [],
+      "about": {"wait": "wait|dock|door|queue|in line|idle|delay|unload", "fees": "fee|detention|cost|penalt|demurrage", "warehouses": "warehouses|sites|live|today|now", "ask": "rais(e|es|ing)|seed|round|\\bask|capital|funding|to reach|(gets|takes) us|18 months"},
+      "says": [
+        ["the company's name", "Tidewater"],
+        {"what": "a truck waits 2.4 hours", "about": "wait", "as": ["\\b2\\.4[- ]?h", "\\b2 ?h(ou)?r?s? ?(and )?24", "\\b144 min", "two hours (and )?twenty[- ]four"]},
+        {"what": "detention fees cost $310,000", "about": "fees", "as": ["\\$310(,000| ?k| thousand)", "\\$0?\\.31 ?M"]},
+        {"what": "38 warehouses are live", "about": "warehouses", "as": ["\\b38\\b"]},
+        {"what": "the ask is $6M", "about": "ask", "as": ["\\$6(\\.0)? ?(M|million)\\b", "\\bsix million"]},
+        {"what": "the goal is 250 warehouses", "about": "warehouses", "as": ["\\b250\\b", "two hundred (and )?fifty"]}],
+      "draws": [{"from": 41, "to": 186}]},
+    {"id": "qbr", "prompt": "prompts/qbr.md", "format": "slides", "density": "reading", "slides": [6, 10], "entities": [],
+      "about": {"tickets": "ticket|volume|contacts|requests", "first response": "respon|repl(y|ies)|answer|wait", "CSAT": "CSAT|satisf", "backlog": "backlog|unresolved|open at|closed with|still open", "self-serve": "self-?\\s?serv|deflect|help[- ]cent"},
+      "says": [
+        {"what": "18,400 tickets", "about": "tickets", "as": ["\\b18[,.]?4"]},
+        {"what": "a first response of 2h10m", "about": "first response", "as": ["\\b2 ?h(ou)?r?s?,? ?(and )?10", "\\b2:10", "\\b130 min"]},
+        {"what": "CSAT at 91%", "about": "CSAT", "as": ["\\b91 ?(%|percent|per cent)"]},
+        {"what": "a backlog of 640", "about": "backlog", "as": ["\\b640\\b"]},
+        {"what": "self-serve at 27%", "about": "self-serve", "as": ["\\b27 ?(%|percent|per cent)"]},
+        {"what": "the goal of 92% CSAT", "about": "CSAT", "as": ["\\b92 ?(%|percent|per cent)"]},
+        ["chat for enterprise accounts", "enterprise"]],
+      "draws": [
+        {"about": "tickets", "from": 16900, "to": 18400, "was": "Q2|before", "now": "Q3|after"},
+        {"about": "first response", "from": 185, "to": 130, "was": "Q2|before", "now": "Q3|after"},
+        {"about": "CSAT", "from": 88, "to": 91, "was": "Q2|before", "now": "Q3|after"},
+        {"about": "backlog", "from": 1120, "to": 640, "was": "Q2|before", "now": "Q3|after"},
+        {"about": "self-serve", "from": 18, "to": 27, "was": "Q2|before", "now": "Q3|after"}]},
+    {"id": "one-pager", "prompt": "prompts/one-pager.md", "format": "document-letter", "density": "reading", "slides": [1, 1], "entities": [],
+      "says": [
+        ["the checklist", "checklist"],
+        ["40 engineers", "\\b(40|forty)\\b"],
+        ["nine days before", "\\b(9|nine)\\b"],
+        ["four days after", "\\b(4|four)\\b"],
+        ["the next step in November", "\\bNov"],
+        ["the source", "onboarding tracker"]],
+      "draws": [{"from": 9, "to": 4, "was": "\\b(before|without|no|not|old|earlier|previous|prior|last|pre)\\b|baseline|unguided", "now": "\\b(after|with|now|new|pilot|checklist|guided)\\b"}]},
+    {"id": "carousel", "prompt": "prompts/carousel.md", "format": "carousel-4x5", "density": "speaker", "slides": [5, 8], "entities": [],
+      "says": [
+        ["changes under 200 lines", "\\b200\\b[^\\n]*(line|LOC)", "line[^\\n]*\\b200\\b"],
+        ["a review inside four hours", "\\b(4|four)[- ]?(h\\b|hrs?\\b|hours?)", "\\b240 min"],
+        ["a day saved a week", "\\b(work)?day\\b[^\\n]*\\bweek", "\\bweek\\b[^\\n]*\\b(work)?day\\b"],
+        ["one habit for a month", "month", "\\b(30|thirty) days", "\\b(4|four) weeks"]],
+      "graphicOnEverySlide": true},
+    {"id": "landscape", "prompt": "prompts/landscape.md", "format": "slides", "density": "speaker", "slides": [2, 4],
+      "entities": ["Northwind", "Bluefin", "Corvid", "Delta Loom", "Emberly", "Fathom", "Gridline", "Halcyon", "Ironleaf", "Juniper", "Kestrel", "Lumen"],
+      "says": [], "logos": 12, "inputs": "inputs/landscape"}
+  ]
+}
