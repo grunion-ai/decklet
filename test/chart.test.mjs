@@ -309,6 +309,39 @@ test('chart: the number of a peak that reaches the top of the scale sits above t
   for (const values of [[3, 72, 81, 95, 29, 18, 80, 95, 73, 100, 80, 44, 26], [35, 48, 100, 52, 40, 38, 36, 33], [80, 95, 200, 110, 90, 85, 70], [240, 310, 600, 350, 280, 260], ...peaks]) assert.deepEqual(crossed(values), [], JSON.stringify(values));
 });
 
+const inkOf = r => { const w = Math.min(r.w, r.text.length * 6.6); return {x: r.x + (r.w - w) / 2, y: r.y + 2, w, h: 10}; };
+const covered = rows => { const L = rows.filter(r => r.role === 'Label' && r.color === 'var(--fg)' && r.text).map(r => ({...inkOf(r), text: r.text})); return L.filter((a, k) => L.some((b, j) => j < k && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)).map(r => r.text); };
+const lineOf = (values, keep = () => true) => ({mark: 'line', data: values.map((value, k) => ({label: String(k + 1), value, ...(keep(k) ? {} : {text: ''})}))});
+const strict = (box, chart) => { const v = validateModel({w: 960, h: 540, density: 'reading', slides: [{layout: 'chart', els: [{slot: 'title', text: 'Growth'}, {slot: 'chart', ...box, chart}, {slot: 'takeaway', text: 'Up.'}, {slot: 'source', text: 'Desk log, 2026'}]}]}); return [...v.errors, ...v.warnings].filter(x => !/text only/.test(x)); };
+test('chart: a curve that flattens never prints one number over another unless the gate names it (harness#1137)', () => {
+  const half = {x: 420, y: 176, w: 480, h: 250}, trend = {x: 230, y: 176, w: 690, h: 250};
+  const short = lineOf([12, 13, 15, 18, 25, 35, 48, 62, 74, 83, 88, 90, 92, 92, 93]);
+  assert.deepEqual([covered(chartRows({...half, chart: short}, roles)), strict(half, short)], [[], []], 'short numbers fit side by side');
+  const dense = lineOf([12, 13, 14, 16, 18, 22, 28, 36, 46, 57, 67, 75, 82, 86, 89, 90, 92, 92, 93, 93]);
+  assert.deepEqual([covered(chartRows({...trend, chart: dense}, roles)), strict(trend, dense)], [[], []], 'twenty short numbers that do not touch pass');
+  let seed = 9, stopped = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const curves = Array.from({length: 200}, (_, t) => { const n = 4 + Math.floor(rnd() * 21), top = [90, 9000, 1840000, 9700000][t % 4], bend = 0.15 + rnd() * 0.5; return Array.from({length: n}, (_, k) => Math.round(top * (0.12 + 0.88 / (1 + Math.exp((bend - k / n) * 14))))); });
+  for (const values of [[1470000, 4458967, 6375435, 7604236, 8392119, 8897294, 9221203, 9428887, 9562049, 9647431], ...curves]) {
+    const over = covered(chartRows({...half, chart: lineOf(values)}, roles)); if (!over.length) continue;
+    stopped++; assert.ok(strict(half, lineOf(values)).some(x => /overlap/.test(x)), 'covered in silence: ' + JSON.stringify([over, values]));
+  }
+  assert.ok(stopped > 0, 'the sample holds charts that are too crowded');
+});
+
+test('chart: an emptied label takes up no room (harness#1137)', () => {
+  const steep = lineOf(Array.from({length: 24}, (_, k) => 1000000 + 400000 * k), k => k % 6 === 0 || k === 23), rows = chartRows({...BOX, chart: steep}, roles);
+  const strokes = rows.filter(r => r.line && r.h === 2.5).map(r => [r.x, r.y, ...r.line]);
+  assert.deepEqual(rows.filter(r => r.role === 'Label' && r.color === 'var(--fg)' && r.text && strokes.some(s => hits(s, inkOf(r)))).map(r => r.text), [], 'the kept numbers stay off the line');
+  assert.deepEqual(strict({}, lineOf(Array.from({length: 30}, (_, k) => 8 + 3 * k), k => k % 2 === 0)), [], 'thirty points with every second number');
+});
+
+test('chart: a long text on a ranked bar is named by the gate and never shrinks the bars, and a wide scale label stays in the box (harness#1137)', () => {
+  const said = {mark: 'hbar', data: [{label: 'A', value: 90, text: '90% of the whole installed base, up from 41%'}, {label: 'B', value: 60}, {label: 'C', value: 30}]};
+  assert.ok(Math.max(...chartRows({...BOX, chart: said}, roles).filter(r => r.bar).map(r => r.w)) > 300);
+  assert.ok(strict({}, said).some(x => /wider|need/.test(x)), JSON.stringify(strict({}, said)));
+  for (const r of chartRows({...BOX, chart: {mark: 'hbar', data: [{label: 'A', value: 9e12, text: '$9T'}, {label: 'B', value: 6e12, text: '$6T'}]}}, roles)) if (!r.line) assert.ok(r.x + r.w <= BOX.x + BOX.w, JSON.stringify(r));
+});
+
 test('chart: a season or a fiscal year on the axis is not a page counter, and a typed counter still is (harness#1137)', () => {
   const said = text => validateModel({w: 960, h: 540, slides: [{els: [{x: 60, y: 60, w: 200, role: 'Label', text}]}]}).diagnostics.filter(d => d.code === 'contract/hardcoded-counter').length;
   for (const text of ['2022/23', '2023/24', '24/7', '5/1']) assert.equal(said(text), 0, text);
