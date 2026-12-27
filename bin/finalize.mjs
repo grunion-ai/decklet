@@ -19,6 +19,7 @@ import {createCheck} from '../lib/update/check.mjs';
 import {engineVersion} from '../lib/update/engine.mjs';
 import {isMain} from '../lib/is-main.mjs';
 import {changedLines, lookLines} from '../lib/look.mjs';
+import {researchOf} from '../lib/research.mjs';
 
 const sha = buf => createHash('sha256').update(buf).digest('hex');
 const ident = file => ({path: path.resolve(file), sha256: sha(fs.readFileSync(file))});
@@ -66,7 +67,7 @@ export async function finalize(modelFile, {style = null, out, format, space, tit
   };
   const stages = [
     stage('validate', () => {
-      const v = validateModel(model, styleObj);
+      const v = validateModel(model, styleObj, researchOf(modelFile, model));
       return {status: v.ok && !v.warnings.length ? 'pass' : 'fail', errors: v.errors, warnings: v.warnings, diagnostics: v.diagnostics};
     }),
     stage('create', async () => {
