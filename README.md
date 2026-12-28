@@ -139,7 +139,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | roles · slots · master layer · footer counter | supported | see SKILL.md |
 | bars, lines, donuts, tiles, boxes | supported | one row each, no SVG layer |
 | SVG / raster images | supported | inline `svg`, data: `img`, `contain` by default |
-| logos | supported | `logo` row: fixed column, contain fit, light/dark plate, aligned name, monogram fallback ([docs/logo.md](docs/logo.md)); a logo per template item (`m1…mn`) and per chart datum |
+| logos | supported | `logo` row: fixed column, contain fit, light/dark plate, aligned name, monogram fallback ([docs/logo.md](docs/logo.md)); a logo per template item (`m1…mn`) and per chart datum, a pair per timeline event |
 | asset table | supported | `deck.assets` embeds each image once, rows name it `'#id'` |
 | logo and screenshot gathering | supported | `decklet-assets logo / shot / monogram` writes files plus `manifest.json` with aspect and plate ([docs/assets.md](docs/assets.md)) |
 | icons | supported | every Lucide name (2,147), inlined at create |

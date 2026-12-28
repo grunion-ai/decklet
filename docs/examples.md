@@ -38,6 +38,8 @@ node bin/verify.mjs carousel.html
 ```
 Experimental: 1:1 sizing, editing and one-page-per-card PDF work; per-card PNGs come from `node bin/export.mjs carousel.html --png --scale 2` (one square PNG per card, the way LinkedIn and Instagram take a carousel); `node bin/pdf.mjs carousel.html` gives one card per page (vector) for a document post.
 
+Every format but `slides` starts from an example. `node bin/new.mjs --out model.json --format carousel-4x5` names the one to copy.
+
 ### C — doc → two-page one-pager (`examples/one-pager`)
 Input: title, problem, three benefits, one number; page 2: three steps, pricing, contact. No brand → neutral light style in `style.json`. Canvas 816×1056 so roles scale ×0.75 (Title 48, H1 28, Body 12).
 

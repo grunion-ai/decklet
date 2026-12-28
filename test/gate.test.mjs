@@ -8,6 +8,7 @@ import os from 'node:os';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {validate, mergeStyle, ROLES, ANIMS, linksOf, resolveCanvas} from '../bin/validate.mjs';
+import {toPdf} from '../bin/pdf.mjs';
 import {create, FORMAT} from '../bin/create.mjs';
 import {loadChecker} from '../lib/spell.mjs';
 import {assemble, extract, extractInPage, classify, detectTitle} from '../bin/import-html.mjs';
@@ -581,7 +582,9 @@ test('create: --title is model data (clean tab title, clean ⤓/⌘S filename), 
   assert.match(a.html, /<title>decklet<\/title>/, 'no sentinel and no interpolation in <title> — the runtime titles the document');
   assert.doesNotMatch(a.html, /\/\*\/?TITLE\*\//, 'the TITLE marker is gone from the engine');
   assert.equal(modelOf(a.html).title, 'x<y&z', '--title lands in the model, escaped by JSON not by HTML');
-  assert.match(tpl, /document\.title=deck\.title\|\|'decklet'/, 'one source for the tab title, the ⤓ PDF name and the ⌘S copy name');
+  assert.match(tpl, /const deckName=\(\)=>deck\.title\|\|'decklet'/, 'one source for the tab title, the ⤓ PDF name and the ⌘S copy name');
+  assert.doesNotMatch(tpl, /\.download=\(?document\.title/, 'a download is named for the deck, never for the tab: the tab carries the slide count');
+  assert.equal((tpl.match(/\.download=\(?deckName\(\)/g) || []).length, 3, 'the PDF, the PPTX and the saved copy take the deck name');
   assert.equal(create(base, {}).deck.title, 'decklet');
   assert.equal(create({...base, title: 'from the model'}, {}).deck.title, 'from the model');
   assert.equal(create({...base, title: 'from the model'}, {title: 'from the flag'}).deck.title, 'from the flag', '--title wins');
@@ -1388,6 +1391,38 @@ live('live: the tab title is the model title — the ⤓ PDF and the ⌘S copy i
   const names = await p.evaluate(() => [document.title, document.title.replace(/[\/:*?"<>|]+/g, '-') + '.pdf']);
   await b.close();
   assert.deepEqual(names, ['Two deals, one re-read', 'Two deals, one re-read.pdf'], 'no /*TITLE*/ sentinel in the tab or the download');
+});
+live('live: the tab title counts the slides (deck title, then slide x of N) and the ⤓ PDF keeps the bare deck name', async () => {
+  const roles = modelOf(tpl).styles.roles, slides = [{els: []}, {els: []}, {els: []}];
+  const f = path.join(tmp, 'counted.html'), g = path.join(tmp, 'counted-letter.html');
+  fs.writeFileSync(f, create({styles: {roles}, slides}, {title: 'Two deals, one re-read'}).html);
+  fs.writeFileSync(g, create({w: 816, h: 1056, format: 'document-letter', styles: {roles}, slides: slides.slice(1)}, {title: 'Letter'}).html);
+  const b = await pw.chromium.launch(); const p = await b.newPage();
+  await p.goto(pathToFileURL(f).href); await p.evaluate(() => { localStorage.clear(); }); await p.reload();
+  const titles = [await p.title()];
+  await p.keyboard.press('ArrowRight'); titles.push(await p.title());
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); titles.push(await p.title());
+  const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 3e4}), p.click('#pdf')]);
+  await p.goto(pathToFileURL(g).href); const letter = await p.title();
+  await b.close();
+  assert.deepEqual(titles, ['Two deals, one re-read · slide 1 of 3', 'Two deals, one re-read · slide 2 of 3', 'Two deals, one re-read · slide 3 of 3']);
+  assert.equal(dl.suggestedFilename(), 'Two deals, one re-read.pdf', 'the download is named for the deck');
+  assert.equal(letter, 'Letter · page 1 of 2', 'a document counts pages');
+});
+live('live: the slide count stays in the tab: the contact sheet keeps it true, and a saved file and a printed PDF carry the bare name', async () => {
+  const f = path.join(tmp, 'count-kept.html'), pdf = path.join(tmp, 'count-kept.pdf');
+  fs.writeFileSync(f, create({styles: {roles: modelOf(tpl).styles.roles}, slides: Array.from({length: 5}, () => ({els: []}))}, {title: 'Q3 update'}).html);
+  const b = await pw.chromium.launch();
+  try {
+    const p = await b.newPage(); await p.goto(pathToFileURL(f).href); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+    assert.equal(await p.title(), 'Q3 update · slide 3 of 5');
+    assert.deepEqual(await p.evaluate(() => fileHtml().match(/<title>.*?<\/title>/g)), ['<title>Q3 update</title>']);
+    assert.deepEqual(await p.evaluate(() => { const at = []; for (const e of ['beforeprint', 'afterprint']) { dispatchEvent(new Event(e)); at.push(document.title); } return at; }), ['Q3 update', 'Q3 update · slide 3 of 5']);
+    const seen = []; await p.keyboard.press('c');
+    for (const step of [() => p.click('#dup'), () => p.keyboard.press('Delete'), () => p.keyboard.press('Delete'), () => p.keyboard.press('ControlOrMeta+z')]) { await step(); seen.push([await p.title(), await p.evaluate(() => `Q3 update · slide ${i + 1} of ${deck.slides.length}`)]); }
+    assert.deepEqual(seen.map(t => t[0]), seen.map(t => t[1])); assert.deepEqual(seen.map(t => t[0].split(' of ')[1]), ['6', '5', '4', '5']);
+  } finally { await b.close(); }
+  await toPdf(f, pdf); assert.doesNotMatch(fs.readFileSync(pdf, 'latin1').match(/\/Title\s*(\([^)]*\)|<[^>]*>)/)?.[1] ?? '', /slide/);
 });
 live('live: import-html --shots writes one reference PNG per page, named for the slide (verify --refs consumes it)', async () => {
   const dir = path.join(tmp, 'shots-new'), pages = ['alpha', 'beta'].map(n => {
