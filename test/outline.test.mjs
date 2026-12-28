@@ -43,7 +43,7 @@ live('one button in front of the colours of a text box switches them from the te
     assert.deepEqual([await dots(p), await segments(p)], before, 'no colour and no segment comes or goes');
     assert.equal(await p.locator('#tb .sw.on').count(), 0, 'no outline yet');
     await p.click('#tb [data-edge="var(--muted)"]');
-    assert.match((await row(p, 0)).bd, /^\d+px solid var\(--muted\)$/);
+    assert.equal((await row(p, 0)).bd, '2px solid var(--muted)');
     assert.equal((await row(p, 0)).color, undefined, 'the text keeps its colour');
     assert.deepEqual([await dots(p), await segments(p)], before, 'an outlined text box keeps one row of colours');
     assert.equal(await p.getAttribute('#tb .sw.on', 'data-edge'), 'var(--muted)');
@@ -64,7 +64,7 @@ live('on a box the button switches between fill and outline, and the outline kee
     const before = await dots(p); await p.click('#tb .aim');
     assert.deepEqual(await dots(p), before);
     await p.click('#tb [data-edge="var(--fg)"]');
-    assert.equal((await row(p, 1)).bg, '#1f6f78'); assert.equal((await edge(p, 1))[1], 'solid');
+    assert.equal((await row(p, 1)).bg, '#1f6f78'); assert.equal((await row(p, 1)).bd, '3px solid var(--fg)');
     await select(p, 2);
     assert.equal(await p.locator('#tb .aim').count(), 1, 'a box with words has one button, on its fill');
     await p.click('#tb .aim');

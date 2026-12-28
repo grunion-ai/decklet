@@ -189,7 +189,7 @@ body.present #update{display:none}
 #tb .seg button svg{display:block} /* the link mark is a currentColor glyph beside B I U S̶ — it inverts with .on like they do */
 #tb button:disabled{opacity:.35;cursor:default}
 #tb .sw{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;border-radius:50%;border:2px solid var(--line)}
-#tb .sw.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+#tb .sw.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg),inset 0 0 0 1px var(--bg)}
 @media (max-width:480px){#tb .seg{flex-wrap:wrap}} /* a phone: the eight roles and the swatches wrap inside the toolbar, never past the screen edge */
 /* contact sheet: the slide manager — 3 across, rows scroll, live thumbnails; ← Back (top-left) closes to the current slide */
 #sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;overflow-anchor:none;padding:24px;-webkit-user-select:none;user-select:none}
@@ -1372,7 +1372,7 @@ tb.addEventListener('click',e=>{
   if(b.dataset.edge){
     if(t0)commitEdit();snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k);tbAim.at=i+':'+k}
     const el=slide().els[k],r=res(el,slide()),e=edgeOf(r);
-    if(!b.classList.contains('on'))el.bd=`${e?e.w+' '+e.s:'2px solid'} ${b.dataset.edge}`;
+    if(!b.classList.contains('on'))el.bd=`${e?e.w+' '+e.s:(r.text||r.html?2:3)+'px solid'} ${b.dataset.edge}`;
     else if(r.text||r.html||r.box||r.tile||r.bar||r.bg){delete el.bd;if(edgeOf(res(el,slide())))el.bd='none'}
     save();render();return}
   if(b.dataset.fill){
