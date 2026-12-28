@@ -4,7 +4,7 @@ Fifteen rules for how a deck looks, on any topic. Read them before the slide pla
 
 ## Before drawing
 
-1. **Frame.** Every slide has one margin of 40 px, one title line, one footer line and one type scale on a slide 960 px wide: title 26, number 30 or more, heading 16, text 14, small text 12, labels 10, nothing under that. Grey is for sources and axis labels; what the reader needs is in full contrast. The drawing gets the whole band between title and footer.
+1. **Frame.** Every slide has one margin of 40 px, one title line, one line at the foot for the page count and one type scale on a slide 960 px wide: title 26, number 30 or more, heading 16, text 14, small text 12, labels 10, nothing under that. Grey is for sources and axis labels; what the reader needs is in full contrast. The drawing gets the whole band between title and footer.
 2. **Three forms.** For the two or three slides the deck stands on, draw three forms that differ in kind, with the real content, and keep the one a stranger reads fastest. If the author is choosing, put them in the deck right after the current slide.
 
 ## The picture
@@ -41,7 +41,7 @@ Rule 1 on a 960×540 canvas. Keep the brand's fonts and colours and take the siz
     "subtitle": {"x": 40, "y": 66, "w": 880, "role": "Body", "nowrap": 1},
     "source": {"x": 40, "y": 506, "w": "auto", "role": "Label", "nowrap": 1, "foot": "left"}
   }},
-  "master": [{"id": "foot", "footer": 1, "right": 40, "y": 506, "w": "auto", "role": "Label", "nowrap": 1, "text": "Deck name"}]
+  "master": [{"id": "foot", "footer": 1, "right": 40, "y": 506, "w": "auto", "role": "Label", "nowrap": 1}]
 }
 ```
 

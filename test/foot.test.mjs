@@ -12,6 +12,9 @@ import {pathToFileURL} from 'node:url';
 import {create} from '../bin/create.mjs';
 import {validate} from '../bin/validate.mjs';
 import {LIBRARY, DENSE, FOOT, NEUTRAL_LH} from '../lib/layouts.mjs';
+import {TEMPLATE} from '../lib/templates.mjs';
+import {renew} from '../lib/update/engine.mjs';
+import {newModel} from '../bin/new.mjs';
 let pw = null; try { pw = await import('playwright'); } catch {}
 const live = pw ? test : test.skip;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'decklet-foot-'));
@@ -20,12 +23,12 @@ const RIGHT = {id: 'foot', footer: 1, right: 60, y: 506, w: 'auto', role: 'Label
 const LEFT = {id: 'foot', footer: 1, x: 60, y: 506, w: 340, role: 'Label', text: 'Landscape · Sep 2026'};
 const chart = (extra = []) => ({layout: 'chart', els: [{slot: 'supertitle', text: 'Market'}, {slot: 'title', text: 'Tickets climb through the week'},
   {slot: 'subtitle', text: 'Desk count, Monday to Thursday.'}, {slot: 'chart', bg: 'var(--box)'}, {slot: 'takeaway', text: 'Thursday carries half again what Monday does.'},
-  {slot: 'source', text: 'Source · desk log, one week'}, {slot: 'legend', text: '● tickets'}, ...extra]});
+  {slot: 'source', text: 'Source · desk log, one week'}, {slot: 'legend', foot: 'right', text: '● tickets'}, ...extra]});
 const deck = (foot, slides) => ({w: 960, h: 540, title: 'foot', styles: {margin: 60}, density: 'reading', master: [foot], slides});
 
-test('K17: source and legend are foot-line slots; the note has no generic seat in the lower third', () => {
+test('footer: decklet seats only the page count; a source joins the line when it is bound, a legend only when its row says so', () => {
   assert.equal(DENSE.source.foot, 'left', 'the source joins the footer line on the left');
-  assert.equal(DENSE.legend.foot, 'right', 'the legend joins the same line, left of the deck name');
+  assert.deepEqual(DENSE.legend, {role: 'Label', w: 'auto', nowrap: 1}, 'the legend has a look and no seat');
   assert.equal(DENSE.note, null, 'no generic note position: a layout names a caption seat beside its visual, or drops the note');
   assert.equal(typeof FOOT.y, 'number');
   for (const [name, lay] of Object.entries(LIBRARY)) {
@@ -45,6 +48,22 @@ test('K17: validate warns on a text row between the content area and the footer;
   const own = chart(); own.els = own.els.map(r => r.slot === 'source' ? {...r, y: 476} : r);
   const pinned = validate(create(deck(RIGHT, [own])).deck);
   assert.ok(pinned.warnings.some(w => /foot band/.test(w) && /desk log/.test(w)), pinned.warnings.join(' | '));
+});
+
+const legendless = (more = {}) => ({...chart(), els: chart().els.map(r => { if (r.slot !== 'legend') return r; const {foot, ...rest} = r; return {...rest, ...more}; })});
+test('footer: a legend with no place is an error that names both choices, and either one is accepted', () => {
+  const said = more => { const v = validate(create(deck(RIGHT, [legendless(more)])).deck); return [...v.errors, ...v.warnings].filter(m => /legend/.test(m)); };
+  const [m, ...rest] = said({}); assert.deepEqual(rest, []); assert.match(m, /slides\[0\]\.els\[6\]: .*x and y.*foot: 'right'/);
+  const bare = {...deck(RIGHT, [legendless({foot: 'right'})]), master: [], counter: 0}; assert.equal(validate(create(bare).deck).errors.filter(m => /legend/.test(m)).length, 1, 'with no footer and no page count there is no line to join');
+  assert.equal(said({foot: 'right', y: 126}).length, 1, 'a y of its own takes the row off the line, so it needs an x too'); assert.equal(said({foot: 'right', text: undefined, svg: '<svg viewBox="0 0 9 9"></svg>', w: 9, h: 9}).length, 1, 'only words join the line');
+  assert.deepEqual(said({x: 700, y: 126}), []); assert.deepEqual(said({right: 60, y: 126}), []); assert.deepEqual(said({foot: 'right'}), []);
+});
+
+test('footer: a deck built before this keeps its legend on the footer line when the Update button renews it', () => {
+  const before = {...DENSE.legend, right: 168, y: 500, foot: 'right'}, m = deck(RIGHT, [legendless()]);
+  const old = create({...m, layouts: {chart: {...LIBRARY.chart.slots, legend: before}}}).html, now = renew(old), read = h => JSON.parse(h.match(/\/\*DECK\*\/([\s\S]*?)\/\*\/DECK\*\//)[1]);
+  assert.deepEqual(read(now).layouts.chart.legend, before); assert.deepEqual(read(now), read(old));
+  assert.deepEqual(validate(read(now)).errors, [], 'and it is still a valid deck');
 });
 
 test('K17: a note bound where the layout dropped it names the fix', () => {
@@ -105,4 +124,92 @@ test('K26: validate warns when a long source collides with the legend on the foo
   assert.deepEqual(collide(short), [], short.warnings.join(' | '));
   const noLegend = validate(create(deck(RIGHT, [{...chart(), els: footSlide(long).filter(r => r.slot !== 'legend')}])).deck);
   assert.deepEqual(collide(noLegend), []);
+});
+
+test('footer: a filled template writes no source line of its own; its sample source shows only on the bare sample', () => {
+  const {els: raw} = TEMPLATE['area-bubbles'], sample = raw.find(r => r.slot === 'source').text, data = [3, 2, 1].map((value, k) => ({label: 'Part ' + k, value}));
+  const shown = fill => create({w: 960, h: 540, density: 'reading', slides: [{template: 'area-bubbles', ...(fill && {fill})}]}).deck.slides[0].els.filter(r => r.slot === 'source').map(r => r.text);
+  const words = {t1: 'Cost', t2: 'Three parts of the cost', t3: 'Most of it is one part.', t4: 'The first part is half.', data};
+  assert.deepEqual(shown(null), [sample]); assert.deepEqual(shown(words), []); assert.deepEqual(shown({...words, t5: 'Source · cost ledger, 2026'}), ['Source · cost ledger, 2026']);
+});
+
+test('footer: a sample source that is a plain line, not a slot, is not printed for the author either', () => {
+  const t = TEMPLATE['density-reading'], n = t.els.filter(r => r.text != null).findIndex(r => /^Source/.test(r.text)) + 1; assert.ok(n > 0);
+  const made = fill => create({w: 960, h: 540, density: 'reading', slides: [{template: 'density-reading', fill: {t1: 'Yard', t2: 'Most boats leave in April.', ...fill}}]}).deck.slides[0].els.map(r => r.text).filter(x => /^Source/.test(x));
+  const label = create({w: 960, h: 540, density: 'reading', slides: [{template: 'area-bubbles', fill: {t1: 'A', t2: 'B', data: [{label: 'Source: direct', value: 3}, {label: 'Partners', value: 2}, {label: 'Web', value: 1}]}}]}).deck.slides[0].els.map(r => r.text);
+  assert.ok(label.includes('Source: direct'), 'a label the author wrote stays, whatever it says');
+  assert.deepEqual(made({}), []); assert.deepEqual(made({['t' + n]: 'Source · yard log'}), ['Source · yard log']);
+});
+
+live('footer: a row on the footer line moves from where it stands', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const [slot, more] of [['source', {}], ['legend', {}], ['legend', {right: 60}]]) {
+      const f = path.join(tmp, `move-${slot}.html`); fs.writeFileSync(f, create(deck(RIGHT, [{...chart(), els: chart().els.map(r => r.slot === slot ? {...r, ...more} : r)}])).html);
+      const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(150);
+      const n = chart().els.findIndex(r => r.slot === slot), at = () => p.evaluate(n => { const c = canvas.getBoundingClientRect(), z = c.width / W, r = canvas.querySelector(`[data-n="${n}"]`).getBoundingClientRect(); return [(r.left - c.left) / z, (r.top - c.top) / z]; }, n);
+      const was = await at(); await p.evaluate(n => { sel.clear(); sel.add(n); render(); nudgeSel('ArrowUp', 10); nudgeSel('ArrowLeft', 10); }, n); const now = await at();
+      assert.ok(Math.abs(now[0] - was[0] + 10) <= 1.5 && Math.abs(now[1] - was[1] + 10) <= 1.5, `${slot}: ${was.map(Math.round)} went to ${now.map(Math.round)}`); await p.close();
+    }
+  } finally { await b.close(); }
+});
+
+live('footer: the copy of slide 1 for readers without script keeps the author\'s words on the footer line', async () => {
+  const f = path.join(tmp, 'no-script.html'); fs.writeFileSync(f, create(deck(RIGHT, [chart()])).html);
+  const b = await pw.chromium.launch(); try {
+    const p = await (await b.newContext({viewport: {width: 1100, height: 700}, javaScriptEnabled: false})).newPage(); await p.goto(pathToFileURL(f).href);
+    const box = await p.locator('.still').boundingBox(), l = await p.locator('.still .el', {hasText: '● tickets'}).boundingBox(), foot = await p.locator('.still .el', {hasText: 'Landscape'}).boundingBox();
+    assert.ok(Math.abs(l.y - foot.y) < 14 && l.x + l.width <= foot.x + 1 && l.x > box.x + box.width / 3, JSON.stringify({l, foot}));
+  } finally { await b.close(); }
+});
+
+live('footer: the starter shows the page count and nothing else on the footer line, on every slide', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const density of ['reading', 'speaker']) {
+      const f = path.join(tmp, `starter-${density}.html`); fs.writeFileSync(f, create(newModel({slides: 12, density})).html);
+      const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(150);
+      const low = await p.evaluate(() => deck.slides.map((s, k) => { i = k; render(); const c = canvas.getBoundingClientRect(), z = c.width / W, n = canvas.querySelector('.num');
+        return [n ? n.textContent.trim() : '', [...canvas.querySelectorAll('.el')].filter(d => (d.getBoundingClientRect().top - c.top) / z > 480 && d.textContent.replace(n && d.contains(n) ? n.textContent : '', '').trim()).map(d => d.textContent)]; }));
+      low.forEach(([n, more], k) => { assert.ok(n === `${k + 1} / 12` || !n, `${density} slide ${k + 1}: ${n}`); assert.deepEqual(more, [], `${density} slide ${k + 1}`); });
+      assert.ok(low.filter(([n]) => n).length >= 10); await p.close();
+    }
+  } finally { await b.close(); }
+});
+
+live('a legend with no source line stays on the slide beside a footer on the left or on the right (harness#1136)', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const [name, foot] of [['right', RIGHT], ['left', LEFT]]) {
+      const f = path.join(tmp, `legend-${name}.html`); fs.writeFileSync(f, create(deck(foot, [{...chart(), els: chart().els.filter(r => r.slot !== 'source')}])).html);
+      const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(200);
+      const at = await p.evaluate(() => { const c = canvas.getBoundingClientRect(), k = c.width / W, box = d => { const r = d.getBoundingClientRect(); return [(r.left - c.left) / k, (r.right - c.left) / k].map(Math.round); }; return {legend: box(canvas.querySelector('[data-foot]')), name: box(canvas.querySelector('[data-footer]')), num: box(canvas.querySelector('.num'))}; });
+      assert.ok(at.legend[0] >= 60 && at.legend[1] < at.name[0] && at.num[1] <= 901, `${name}: ${JSON.stringify(at)}`); await p.close();
+    }
+  } finally { await b.close(); }
+});
+
+live('the foot line stands in the same place on the canvas, in the contact sheet, on the printed page, in the viewer and in the PDF button\'s picture (harness#1136)', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const [name, foot] of [['right', RIGHT], ['left', LEFT]]) {
+      const at = {};
+      for (const viewOnly of [false, true]) {
+        const f = path.join(tmp, `everywhere-${name}-${viewOnly}.html`); fs.writeFileSync(f, create(deck(foot, [chart(), chart()]), {viewOnly}).html);
+        const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(300);
+        Object.assign(at, await p.evaluate(async viewOnly => {
+          const line = cv => [...cv.querySelectorAll('[data-foot],[data-footer],.num')].map(d => [d.textContent.trim().slice(0, 9), ...['left', 'right', 'top'].map(k => Math.round(parseFloat(d.style[k]) || 0))]);
+          if (viewOnly) return {viewer: line(document.querySelector('#vstrip .cv'))};
+          const out = {canvas: line(canvas)}, seen = [], real = XMLSerializer.prototype.serializeToString;
+          sheetOpen(); out.sheet = line(grid.children[0].querySelector('.cv')); sheetRender(); out.redrawn = line(grid.children[0].querySelector('.cv')); sheetClose();
+          dispatchEvent(new Event('beforeprint')); out.print = line(document.querySelector('#print .cv')); dispatchEvent(new Event('afterprint'));
+          XMLSerializer.prototype.serializeToString = function (n) { if (n.querySelectorAll) seen.push(line(n)); return real.call(this, n); }; HTMLAnchorElement.prototype.click = () => {};
+          await exportPdf(); XMLSerializer.prototype.serializeToString = real; out.pdf = seen.find(l => l.length); return out;
+        }, viewOnly));
+        await p.close();
+      }
+      assert.ok(at.canvas.length >= 4, name);
+      for (const where of ['sheet', 'redrawn', 'print', 'viewer', 'pdf']) at.canvas.forEach((row, k) => row.forEach((v, j) => assert.ok(j ? Math.abs(v - at[where][k][j]) <= 4 : v === at[where][k][0], `${name} footer, ${where}: ${at[where][k]} where the canvas has ${row} inside its 1px border`)));
+    }
+  } finally { await b.close(); }
 });

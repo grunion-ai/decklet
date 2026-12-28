@@ -51,7 +51,7 @@ const RUNGS = [
       ...(d === 'speaker' ? keys(3, vals) : {
         t3: 'Replace with the one line the three values add up to.',
         t4: 'Circle area is the value. Replace with the reading of the circles, not a repeat of the labels.',
-        t5: `${MARK} · name the source`, ...keys(6, vals)}),
+        ...keys(6, vals)}),
       data}};
   }},
   {rank: 2, build: d => ({name: 'trend', layout: 'chart', els: [
@@ -60,7 +60,7 @@ const RUNGS = [
     {slot: 'chart', chart: {mark: 'bar', data: [
       {label: 'One', value: 10}, {label: 'Two', value: 20}, {label: 'Three', value: 30}, {label: 'Four', value: 40}]}},
     {slot: 'takeaway', text: 'Replace with the takeaway. The bars above are a placeholder ramp, not data.'},
-    ...(d === 'speaker' ? [] : [{slot: 'source', text: `${MARK} · name the source`}]),
+    ...(d === 'speaker' ? [] : [{slot: 'subtitle', text: 'Replace with the period, the unit and the source.'}]),
   ]})},
   {rank: 3, build: d => ({name: 'process', layout: 'process-steps', textOnly: true, els: [
     {slot: 'supertitle', text: 'PROCESS'},
@@ -86,7 +86,7 @@ const RUNGS = [
     ...(d === 'speaker' ? [] : [
       {slot: 'left', text: 'Replace with what option A costs and buys. Two lines at most.'},
       {slot: 'right', text: 'Replace with what option B costs and buys. Two lines at most.'},
-      {slot: 'source', text: `${MARK} · name the source`}]),
+      {slot: 'subtitle', text: 'Replace with what decides between the two.'}]),
   ]})},
   {rank: 8, build: d => ({name: 'timeline', layout: 'timeline', els: [
     {slot: 'supertitle', text: 'TIMELINE'},
@@ -133,7 +133,7 @@ export function newModel({slides = 8, density = 'reading', space = null} = {}) {
     format: 'slides', w, h, density,
     // Master discipline (SKILL.md): one master row carries footer:1 and the engine draws the page counter with it.
     // Right-anchored with w:'auto' is the anchoring that passes --strict; never type "3 / 9" into a row.
-    master: [{id: 'foot', footer: 1, right: 60, y: h - 34, w: 'auto', role: 'Label', nowrap: 1, text: `${CO} · ${MARK}`}],
+    master: [{id: 'foot', footer: 1, right: 60, y: h - 34, w: 'auto', role: 'Label', nowrap: 1}],
     slides: run(slides, density),
   };
 }

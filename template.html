@@ -501,6 +501,8 @@ function still(deck){
   const items=[...(deck.master||[]).filter(m=>!(s.hide||[]).includes(m.id)&&!(s.els||[]).some(e=>e.override===m.id)),...(s.els||[])];
   let foot=null;const rows=[];
   for(const el of items){const r=res(el);
+    if(r.foot&&!r.footer&&el.y==null&&(r.text||r.html)){const F=foot?foot.r:{},t=(foot&&foot.right&&foot.text?foot.text+' · ':'')+'1 / '+deck.slides.length;r.y=F.y??r.y??H*500/540;
+      if(r.foot==='right'){r.right=MG+Math.ceil(t.length*((F.size||11)*(F.cw||.7)+(F.ls||0)))+16;delete r.x}}
     if(r.after!=null||(['arrow','dashed','blocked'].includes(r.style)&&r.line==null&&r.curve==null))continue;
     let h='',fr=false;const lh=r.h||24,col=r.col??lh*2,gap=r.gap??8;
     if(logo(r)){const nl=r.lh??(r.size||14)*1.25;
@@ -530,7 +532,7 @@ function still(deck){
       h=`<svg width="${bw}" height="${bh}" viewBox="0 0 ${bw} ${bh}" fill="none"><path d="M${P(sx,sy)}C${P(a,b)} ${P(cx,cy)} ${P(ex,ey)}" stroke="${Q(r.bg||'var(--accent)')}" stroke-width="${sw}"/></svg>`;c+=`left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px;padding:0;background:none;border:0;`}
     if(r.donut!=null){const ho=r.hole??55;c+=`width:${r.w}px;height:${r.w}px;padding:0;border-radius:50%;background:conic-gradient(${r.color||'var(--accent)'} ${r.donut}%,var(--line) 0);`+(ho>0?`-webkit-mask:radial-gradient(#0000 ${ho}%,#000 ${ho+1}%);mask:radial-gradient(#0000 ${ho}%,#000 ${ho+1}%);`:'')}
     const row={cls:'el'+(r.box?' box':'')+(r.tile?' tile':'')+(r.bullet?' bul':''),c,h};rows.push(row);
-    if(r.footer&&!foot)foot={row,right:fr,text:String(r.text??r.html??'').trim()}}
+    if(r.footer&&!foot)foot={row,r,right:fr,text:String(r.text??r.html??'').trim()}}
   // the counter, as num() seats it: inline in a right-anchored footer, the footer's corner beside a left one, else the pin
   let tail='';const n='1 / '+deck.slides.length;
   if(deck.counter!==0){if(foot&&foot.right)foot.row.h+=`<span class="num">${foot.text?' · ':''}${n}</span>`;
@@ -1084,8 +1086,9 @@ function render(){
 // of the footer's text. A left-anchored footer gives the left to the source: its text moves right, next to the counter, which
 // stays a detached corner so its box is the same on every slide (verify's parity). No footer → the pin is the baseline.
 const baseOf=e=>{const p=document.createElement('i');p.style.cssText='display:inline-block;width:0;height:0;padding:0;margin:0;border:0';e.insertBefore(p,e.firstChild);const y=e.offsetTop+e.clientTop+p.offsetTop;p.remove();return y};
-const num=(root,n)=>{const f=root.querySelector('[data-footer]'),ft=[...root.querySelectorAll('[data-foot]')],flip=!!(f&&f.style.right===''&&ft.some(d=>d.dataset.foot==='left'));
-  if(flip){f.style.left='auto';f.style.right=MG()+'px'}
+const num=(root,n)=>{const f=root.querySelector('[data-footer]'),ft=[...root.querySelectorAll('[data-foot]')],flip=!!(f&&(f.dataset.flip||f.style.right===''&&ft.length));
+  if(ft.length&&!root.isConnected){const at=root.parentNode,next=root.nextSibling,box=document.createElement('div');box.style.cssText=`position:fixed;left:-99999px;top:0;width:${W}px;height:${H}px;visibility:hidden`;box.append(root);document.body.append(box);num(root,n);at?at.insertBefore(root,next):root.remove();box.remove();return}
+  if(flip){f.dataset.flip=1;f.style.left='auto';f.style.right=MG()+'px'}
   let c=null;
   if(deck.counter!==0){const inl=f&&f.style.right!==''&&!flip;c=document.createElement(inl?'span':'div');c.className=inl?'num':f?'num corner':'num pin';c.textContent=(inl&&f.textContent.trim()?' · ':'')+n+' / '+deck.slides.length;
     if(f&&!inl){c.style.cssText=f.style.cssText;c.style.left='auto';c.style.width='auto';c.style.background='none';c.style.border='0'}if(!inl)c.style.right=MG()+'px';(inl?f:root).appendChild(c);
@@ -1119,9 +1122,10 @@ let drag=null;
 // far end (line:[x2,y2], curve:[c1,c2,end]); writing x/y alone dragged the tail and left the head pinned. Drag and nudge both use it.
 // a right-anchored row keeps its anchor: the drag writes `right`, never an x that would freeze a measured width into the model
 // an after-anchored row converts: the move starts from its placed geometry (at()) and writes x, never after
-const at=(k,o)=>{const d=o.after!=null&&canvas.querySelector(typeof k==='number'?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`);return d&&d.dataset.at?{...o,...JSON.parse(d.dataset.at)}:o};
+const at=(k,o)=>{const d=(o.after!=null||o.foot)&&canvas.querySelector(typeof k==='number'?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`);if(d&&d.dataset.at)return{...o,...JSON.parse(d.dataset.at)};
+if(d&&d.dataset.foot){const q=d.getBoundingClientRect(),c=canvas.getBoundingClientRect(),z=c.width/W,{right,...r}=o;return{...r,x:Math.round((q.left-c.left)/z)-canvas.clientLeft,y:Math.round((q.top-c.top)/z)-canvas.clientTop}}return o};
 const moveBy=(el,o,dx,dy)=>{if(isConn(o))return; // a connector follows the rows it joins: it has no x of its own to move
-if(o.after!=null){delete el.after;if(o.line||o.curve||el.gap==null||isLogo(el));else delete el.gap}if(o.right!=null){el.right=o.right-dx;delete el.x}else el.x=(o.x||0)+dx;el.y=(o.y||0)+dy;if(o.line)el.line=[o.line[0]+dx,o.line[1]+dy];if(o.curve)el.curve=o.curve.map((v,j)=>j%2?v+dy:v+dx)};
+if(o.after!=null){delete el.after;if(o.line||o.curve||el.gap==null||isLogo(el));else delete el.gap}if(o.right!=null){el.right=o.right-dx;delete el.x}else{el.x=(o.x||0)+dx;delete el.right}el.y=(o.y||0)+dy;if(o.line)el.line=[o.line[0]+dx,o.line[1]+dy];if(o.curve)el.curve=o.curve.map((v,j)=>j%2?v+dy:v+dx)};
 // every row is its own object: a press takes the one row under the pointer. Several rows travel together only while the
 // human holds them together — ⌘-click adds one, a marquee takes what it contains — and the selection is gone at the next click.
 // guides: the slide's slot rectangles (its layout's content slots over the deck-wide ones), the content margin and the canvas
