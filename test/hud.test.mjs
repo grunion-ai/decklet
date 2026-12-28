@@ -26,7 +26,7 @@ const open = async (b) => {
 
 test('hud: the buttons run navigate · save state · edit · file · view, in that order, with a divider between groups', () => {
   const ids = [...hud.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]).filter(id => !['add-text', 'add-box', 'sadd', 'ask-update'].includes(id));
-  assert.deepEqual(ids, ['prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'snap', 'spell', 'spellbad', 'pdf', 'grid-btn', 'fs', 'bug', 'help'], 'the spell count badge is a button of its own; save is ONE button, not two');
+  assert.deepEqual(ids, ['prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'snap', 'spell', 'spellbad', 'pdf', 'shot', 'grid-btn', 'fs', 'bug', 'help'], 'the spell count badge is a button of its own; save is ONE button, not two');
   assert.equal((hud.match(/class="sep"/g) || []).length, 3, 'three dividers = four groups after the spacer');
   assert.ok(hud.indexOf('class="spacer"') < hud.indexOf('id="autosave"'), 'the save-state button leads the right-hand cluster');
 });

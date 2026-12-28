@@ -156,6 +156,7 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | HTML pages → model | supported | `bin/import-html.mjs` (Playwright) |
 | spellcheck · suggestions | supported | the build's dictionary flags the words (optional peer); the editor washes and underlines them on every slide in every engine, the badge opens a panel of them with the build's suggestions, a pick rewrites the row, `spell.ignore` silences a name |
 | validate / verify | supported | parity mandatory, AE optional |
+| copy slide as a picture | supported | the camera button puts the slide on the clipboard as a PNG at twice its size, or downloads it where the browser refuses |
 | PPTX download | trial, off by default | `"pptx": true` or `create --pptx` adds Download PPTX: one picture per slide, the same pixels as the PDF button, no editable text |
 | Google Slides export | no | out of scope |
 | presenter view, notes | roadmap | |
