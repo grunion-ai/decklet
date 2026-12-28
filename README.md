@@ -97,7 +97,7 @@ node bin/assets.mjs logo "Xometry" --out assets/                    # a logo fil
 
 - **Single file.** Model + renderer + editor in one `.html`; nothing is fetched at runtime.
 - **Zero network.** No webfonts, CDNs or remote images; images are data: URIs. The gate greps for it.
-- **Editable.** Drag, ⌘-multi-select, marquee select (drag a window on empty canvas), double-click to retype, corner-nib resize, point nibs on connectors, floating role/mark/colour toolbar (B/I/U/S, a link, up to eight swatches from the deck's own text colours; ⌘B/⌘I/⌘U), undo that survives reload, contact sheet with grab-and-drag reordering.
+- **Editable.** Drag, ⌘-multi-select, marquee select (drag a window on empty canvas), double-click to retype, corner-nib resize, point nibs on connectors, floating role/mark/colour toolbar (B/I/U/S, a link, up to eight swatches from the deck's own text colours; ⌘B/⌘I/⌘U; up to eight fills for a selected block), undo that survives reload, contact sheet with grab-and-drag reordering.
 - **Human edits are never lost.** Every edit autosaves in the browser (localStorage, IndexedDB where that is refused, the tab itself as the last resort) on a desktop or inside an iframe, and every window of the same browser showing the deck picks it up live. Every edit lands in the in-file log and, once the deck file is linked (⌘S or the dot, Chrome/Edge, asked once), is written into the file by itself. `create --from` replays the log onto the next version, human wins, conflicts flagged. `bin/edits.mjs` prints the log for an agent. The file holds no version history since 0.9.0, so keep old copies yourself.
 - **Motion, honestly.** Four entrance anims — `rise`, `fade`, `pop`, `wipe` — staggered 120 ms on slide *entry* only. `prefers-reduced-motion` turns them off, and print, the contact sheet, the PDF and `verify` all draw the settled frame, so motion can never change what is measured or exported.
 - **Brand-true.** Eight text roles (Title, Supertitle, H1, H2, Body, Caption, Label, Stat) are the only source of font/size/leading; rows cannot override them. Chrome is one deck-wide master layer on a `margin` token. Tokens re-theme every deck.
@@ -156,6 +156,8 @@ A row is text by default; `box`, `tile`, `bar`, `line`, `donut`, `svg`, `img` ar
 | HTML pages → model | supported | `bin/import-html.mjs` (Playwright) |
 | spellcheck · suggestions | supported | the build's dictionary flags the words (optional peer); the editor washes and underlines them on every slide in every engine, the badge opens a panel of them with the build's suggestions, a pick rewrites the row, `spell.ignore` silences a name |
 | validate / verify | supported | parity mandatory, AE optional |
+| update to a newer decklet | supported | served by a newer decklet, the toolbar shows **Update**: a press writes the waiting edits, puts the deck on the newer engine and reloads on the same slide ([docs/editor.md](docs/editor.md)) |
+| research file | supported | `"research": "research.md"` in the model; `validate` and `finalize` warn about a figure with no row, and a row with no link and date ([docs/research.md](docs/research.md)) |
 | copy slide as a picture | supported | the camera button puts the slide on the clipboard as a PNG at twice its size, or downloads it where the browser refuses |
 | PPTX download | trial, off by default | `"pptx": true` or `create --pptx` adds Download PPTX: one picture per slide, the same pixels as the PDF button, no editable text |
 | Google Slides export | no | out of scope |
