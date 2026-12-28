@@ -58,7 +58,7 @@ for (const name of projects().filter(n => n !== 'embedded')) live(`resize handle
     for (const k of [...NAMES.filter(n => n !== 'line').map(at), 'm:foot']) {
       await h.pick(k); const hs = await h.handles(), who = `${typeof k === 'number' ? NAMES[k] : k} at ${size.width}px`, [x, y] = await h.corner(k);
       assert.deepEqual(hs.map(a => [a.k, a.hit]), [[String(k), true]], who); assert.ok(Math.abs(hs[0].size - 13) < 1, `${who}: ${hs[0].size}px on screen`);
-      const far = Math.hypot(hs[0].x - x, hs[0].y - y); assert.ok(far <= (k === at('corner') ? 14 : 2), `${who}: ${far}px from the corner`);
+      const far = Math.hypot(hs[0].x - x, hs[0].y - y); assert.ok(far <= (k === at('corner') ? 20 : 2), `${who}: ${far}px from the corner`);
       if (k !== at('corner')) assert.equal(await p.evaluate(k => { const d = nodeOf(k), r = d.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && d.contains(e); }, k), true, `${who}: its middle can still be grabbed`);
     }
     await h.pick(at('line')); assert.deepEqual(await h.handles(), [], 'a line keeps its two point handles');
@@ -118,6 +118,26 @@ live('selection: a second click on the same spot, or an alt-click, reaches the r
   });
 });
 
+live('resize handle: rows that share a corner each keep a handle a pointer can reach', async () => session('chromium', model([{x: 100, y: 100, w: 300, h: 100, bg: 'var(--card)'}, {x: 100, y: 100, w: 300, h: 100, role: 'Body', text: 'Words on the card'}, {x: 200, y: 120, w: 200, h: 80, bg: '#888'}]), async (p, h) => {
+  await h.pick(0, 1, 2); assert.deepEqual((await h.handles()).map(a => [a.k, a.hit]), [['0', true], ['1', true], ['2', true]]);
+  await h.drag(0, 40, 20); assert.deepEqual([await h.row(0), await h.row(1), await h.row(2)].map(r => [r.w, r.h]), [[340, 120], [300, 100], [200, 80]]);
+}));
+
+live('resize handle: on a large screen the rounded corner of the slide leaves it whole, and a row lifted by its own css does not cover it', async () => {
+  for (const size of [{width: 2560, height: 1300}, {width: 2560, height: 1440}, {width: 1280, height: 800}]) await session('chromium', model([{x: 0, y: 0, w: 960, h: 540, bg: 'var(--box)'}, {x: 700, y: 400, w: 260, h: 140, bg: '#888'}, {x: 100, y: 100, w: 200, h: 80, bg: '#444', css: 'z-index:9'}]), async (p, h) => {
+    for (const k of [0, 1, 2]) {
+      await h.pick(k); const [a] = await h.handles(); assert.equal(a.hit, true, `${k} at ${size.width}x${size.height}`);
+      assert.ok(await p.evaluate(([x, y, r]) => [[-r, -r], [r, -r], [-r, r], [r, r]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.classList.contains('rz')), [a.x, a.y, a.size / 2 - 3]), `${k}: every part of it at ${size.width}x${size.height}`);
+    }
+  }, size);
+});
+
+live('resize handle: the toolbar keeps off the handle of a thin rule near the top, and a press on it stops the second click', async () => session('chromium', model([{x: 100, y: 20, w: 300, h: 2, bg: '#888'}, {x: 100, y: 200, w: 300, h: 100, bg: 'var(--card)'}, {x: 100, y: 200, w: 300, h: 100, role: 'Body', text: 'Words on the card'}]), async (p, h) => {
+  await h.pick(0); assert.ok(await p.evaluate(() => { const t = tb.getBoundingClientRect(), r = canvas.querySelector('.h.rz').getBoundingClientRect(); return !tb.hidden && (t.top >= r.bottom || t.bottom <= r.top); }));
+  await h.pick(); await h.click(250, 250); await p.waitForTimeout(600); await h.click(250, 250); await p.locator('#tb-colors .sw').nth(1).click(); await p.waitForTimeout(400);
+  assert.deepEqual(await h.chosen(), [2], 'the words you coloured stay selected'); assert.ok((await h.row(2)).color);
+}));
+
 live('resize handle: a ring keeps its corner and a named logo keeps its width', async () => {
   await session('chromium', model([{x: 500, y: 200, w: 80, donut: 40}, {x: 560, y: 60, h: 32, logo: PIC, aspect: 2, name: 'Zyntora Robotics'}]), async (p, h) => {
     for (const dy of [2, 0, -2]) {
@@ -134,7 +154,8 @@ live('resize handle: it sits on the corner as it is painted, foot lines included
   const m = {...model([{x: 60, y: 200, w: 300, h: 60, bg: 'var(--box)'}, {x: 60, w: 300, role: 'Label', foot: 'left', text: 'Source line'}, {x: 60, y: 522, w: 300, role: 'Label', text: 'A note on the last line'}, {x: 400, y: 200, w: 24, h: 24, bg: '#888'}]), master: [{id: 'foot', footer: 1, right: 60, y: 500, w: 'auto', role: 'Label', nowrap: 1, text: 'Deck'}]};
   await session('chromium', m, async (p, h) => {
     const off = async k => { const [a] = await h.handles(), [x, y] = await h.corner(k); return Math.hypot(a.x - x, a.y - y); };
-    for (const k of [0, 1, 3, 'm:foot']) { await h.pick(k); assert.ok(await off(k) <= 2, `${k}: ${await off(k)}px off the painted corner`); }
+    await h.pick('m:foot'); assert.deepEqual(await h.handles(), [], 'the footer hugs its words, so it has nothing to drag');
+    for (const k of [0, 1, 3]) { await h.pick(k); assert.ok(await off(k) <= 2, `${k}: ${await off(k)}px off the painted corner`); }
     await h.pick(1); await h.drag(1, 20, 0); const r = await h.row(1); assert.deepEqual([r.w, r.y], [320, undefined], 'a foot line keeps its seat');
     const [x, y] = await p.evaluate(() => { sel.clear(); render(); const r = nodeOf(2).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
     await p.mouse.dblclick(x, y); await p.waitForTimeout(400); assert.equal(await p.evaluate(() => canvas.querySelector('[contenteditable="true"]')?.dataset.n), '2', 'a line at the bottom edge still opens for typing'); await p.evaluate(() => commitEdit());

@@ -75,7 +75,7 @@ body.present .el a.lk{pointer-events:auto}
 /* marquee = selection chrome too: the drag window render() paints while a band is being pulled; never in present/print */
 .band{position:absolute;z-index:9;pointer-events:none;border:1px solid var(--sel);background:color-mix(in srgb,var(--sel) 14%,transparent)}
 .el[contenteditable="true"]{cursor:text;outline:2px dashed var(--sel);outline-offset:2px}
-#canvas .h.rz{position:absolute;width:calc(13px/var(--S,1));height:calc(13px/var(--S,1));background:var(--accent);border:calc(2px/var(--S,1)) solid var(--bg);border-radius:calc(4px/var(--S,1));transform:translate(-50%,-50%);z-index:3;cursor:nwse-resize}
+#canvas .h.rz{position:absolute;width:calc(13px/var(--S,1));height:calc(13px/var(--S,1));background:var(--accent);border:calc(2px/var(--S,1)) solid var(--bg);border-radius:calc(4px/var(--S,1));transform:translate(-50%,-50%);z-index:9999;cursor:nwse-resize}
 /* connector point nibs: canvas children in model space, centred on the point; a control point is hollow */
 #canvas .h.pt{position:absolute;width:13px;height:13px;background:var(--accent);border:2px solid var(--bg);transform:translate(-50%,-50%);border-radius:50%;cursor:move;z-index:3}#canvas .h.ctl{background:var(--card);border-color:var(--accent)}
 /* a straight connector is a 3px shaft: give the press a 6px halo so it can be grabbed */
@@ -1197,10 +1197,12 @@ function painted(it){
 function handles(){
   canvas.querySelectorAll('.h.rz').forEach(a=>a.remove());if(deep!=null&&!(sel.size===1&&sel.has(deep)))deep=null;
   if(!sel.size||present()||drag&&drag.mode==='band'||canvas.querySelector('.el[contenteditable="true"]'))return;
-  const c=canvas.getBoundingClientRect(),S=c.width/W||1,half=(matchMedia('(pointer:coarse)').matches?28:13)/S/2,inset=half+2;
-  for(const{k,o}of held()){if(o.line||o.curve)continue;
+  const c=canvas.getBoundingClientRect(),S=c.width/W||1,half=(matchMedia('(pointer:coarse)').matches?28:13)/S/2,inset=half+2,set=[];
+  for(const{k,o}of held()){if(o.line||o.curve||o.footer)continue;
     const r=nodeOf(k).getBoundingClientRect(),put=(near,far,edge,max)=>Math.max(inset,Math.min(max-inset,Math.max(far-edge,(near+far)/2-edge+half*S+S)/S));
-    const a=document.createElement('i');a.className='h rz';a.dataset.rz=k;a.style.left=put(r.left,r.right,c.left+canvas.clientLeft*S,W)+'px';a.style.top=put(r.top,r.bottom,c.top+canvas.clientTop*S,H)+'px';canvas.appendChild(a)}
+    const a=document.createElement('i');a.className='h rz';a.dataset.rz=k;let x=put(r.left,r.right,c.left+canvas.clientLeft*S,W),y=put(r.top,r.bottom,c.top+canvas.clientTop*S,H);
+    const round=half+5.5;if(x>W-round&&y>H-round){x=W-round;y=H-round}while(set.some(q=>Math.abs(q[0]-x)<2*half&&Math.abs(q[1]-y)<2*half))x-=2*half+1;
+    set.push([x,y]);a.style.left=x+'px';a.style.top=y+'px';canvas.appendChild(a)}
 }
 addEventListener('resize',()=>{handles();placeTb()});
 function reshape({el,o,b,own},w,h){
@@ -1214,7 +1216,7 @@ var deep=null,above=null,pressed=null,spot=null,dig=null;
 const take=(k,top)=>{sel.clear();sel.add(k);deep=k===top?null:k;above=top;render()};
 const fillsSlide=k=>{const r=nodeOf(k).getBoundingClientRect(),c=canvas.getBoundingClientRect();return r.width>=c.width-4&&r.height>=c.height-4};
 const stackAt=e=>[...new Set(document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest&&n.closest('#canvas .el')).filter(Boolean))].map(keyOf);
-addEventListener('keydown',()=>clearTimeout(dig),true);
+for(const t of['keydown','pointerdown'])addEventListener(t,()=>clearTimeout(dig),true);
 $('wrap').addEventListener('mousedown',e=>{
   clearTimeout(dig);
   if(!e.target.closest('[contenteditable="true"]'))commitEdit(); // flush a live text edit BEFORE any deselect/re-render destroys its node
@@ -1400,7 +1402,7 @@ function placeTb(){
   // above the row, unless that covers another text row or leaves the viewport: then below it (a Body edit left the Title visible)
   const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),hs=editing?[]:[...canvas.querySelectorAll('.h')].map(a=>a.getBoundingClientRect()),up=Math.min(rect.top-4,...hs.map(a=>a.top))-h-4;
   const covers=y=>[...canvas.querySelectorAll('.el')].some(e=>{if(e===node||!e.textContent.trim())return false;const b=e.getBoundingClientRect();return b.right>x&&b.left<x+w&&b.bottom>y&&b.top<y+h});
-  tb.style.left=x+'px';tb.style.top=(up<4||covers(up)?rect.bottom+8:up)+'px';
+  tb.style.left=x+'px';tb.style.top=(up<4||covers(up)?Math.max(rect.bottom+4,...hs.map(a=>a.bottom))+4:up)+'px';
   const floor=$('hud').getBoundingClientRect().top||innerHeight-(present()?52:0),nibs=[...canvas.querySelectorAll('.h')].map(a=>a.getBoundingClientRect().top);
   if(tb.getBoundingClientRect().bottom>floor)tb.style.top=(up>=4?up:Math.max(4,Math.min(floor,...nibs.length?[Math.max(...nibs)]:[])-h-4))+'px';
 }
