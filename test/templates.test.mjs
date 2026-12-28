@@ -325,9 +325,9 @@ test('templates: media — a logo makes the lead row a logo row; its name is the
 
 test('templates: media — every list template validates with media filled: zero errors, no air finding the plain slide lacks', () => {
   for (const id of FILLABLE) {
-    const base = new Set(v(deck([{template: id}])).warnings);
+    const base = new Set(v(deck([{template: id}])).warnings), cited = Object.fromEntries(templateKeys(id).filter(k => k.role === 'source').map(k => [k.key, k.text]));
     for (const [kind, m] of Object.entries(MEDIA)) {
-      const r = v(deck([{template: id, fill: mediaFill(id, m)}]));
+      const r = v(deck([{template: id, fill: {...mediaFill(id, m), ...cited}}]));
       assert.deepEqual(r.errors, [], `${id} ${kind}: ${r.errors.join(' | ')}`);
       assert.deepEqual(r.warnings.filter(w => !base.has(w)), [], `${id} ${kind}: new warnings`);
     }

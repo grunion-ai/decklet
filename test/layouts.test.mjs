@@ -75,7 +75,7 @@ export const fill = (name, k = 0) => {
   const lay = LIBRARY[name];
   // `body` and b1…bn are alternatives — a column carries the paragraph or the points, and validate errors on the pair, so the
   // image layouts fill as their paragraph here; the bullets-beside-an-image slide is its own test below.
-  const els = Object.entries(lay.slots).filter(([slot]) => !(/^b\d$/.test(slot) && lay.slots.body) && !/-media$/.test(slot)).map(([slot, sl]) => {   // a media slot is the marker's alternative
+  const els = Object.entries(lay.slots).filter(([slot]) => slot !== 'legend' && !(/^b\d$/.test(slot) && lay.slots.body) && !/-media$/.test(slot)).map(([slot, sl]) => {   // a media slot is the marker's alternative
     if (slot === 'image') return {slot, img: IMG, fit: 'cover'};
     if (slot === 'chart') return {slot, bg: 'var(--box)'};   // a painted stand-in until the chart row lands
     if (!sl.role) return {slot};                              // paint slots (rule, dots, button): the slot carries the paint
@@ -112,6 +112,7 @@ test('library: every layout is complete, its slots wear a role from the scale (o
     for (const [slot, sl] of Object.entries(lay.slots)) {
       if (sl.role) assert.ok([...ROLES, 'Stat2'].includes(sl.role), `${name}.${slot}: role ${sl.role}`);
       else assert.ok(sl.h != null || sl.line, `${name}.${slot}: a roleless slot is paint or media and carries h (or a line)`);
+      if (slot === 'legend') continue;
       assert.equal(typeof sl.y, 'number', `${name}.${slot}.y`);
       assert.ok(typeof sl.x === 'number' || typeof sl.right === 'number', `${name}.${slot}: x or right`);
       assert.ok(typeof sl.w === 'number' || sl.w === 'auto', `${name}.${slot}.w`);
@@ -430,6 +431,7 @@ test('library: the catalogue prints every slot box and the free band under the c
     const fa = freeArea(lay);
     assert.ok(c.includes(`free: x ${fa.x} y ${fa.y} w ${fa.w} h ${fa.h}`), name + ' free band');
     for (const [s, sl] of Object.entries(lay.slots)) {
+      if (s === 'legend') { assert.match(c, /^ +legend +Label +you place it$/m); continue; }
       const x = sl.right != null ? 'r' + sl.right : String(sl.x ?? 0);
       assert.match(c, new RegExp('^ +' + s + ' +\\S+ +' + x + ' +' + (sl.y ?? 0) + ' +' + String(sl.w ?? '-').replace(/[-]/g, '\\-'), 'm'), `${name}.${s} box`);
     }
@@ -445,7 +447,7 @@ test('library: the free band starts under the lowest chrome slot and ends at the
     const fa = freeArea(lay);
     assert.ok(fa.h > 0, name + ' has a band');
     for (const n of ['supertitle', 'title', 'subtitle']) if (lay.slots[n]) assert.ok(lay.slots[n].y < fa.y, `${name}.${n} is chrome, above the band`);
-    for (const n of ['note', 'source', 'legend', 'footer']) if (lay.slots[n]) assert.ok(lay.slots[n].y >= fa.y + fa.h, `${name}.${n} is foot, below the band`);
+    for (const n of ['note', 'source', 'footer']) if (lay.slots[n]) assert.ok(lay.slots[n].y >= fa.y + fa.h, `${name}.${n} is foot, below the band`);
   }
 });
 
@@ -469,11 +471,10 @@ test('library: NEUTRAL_LH is the template scale — the printed geometry cannot 
 
 test('library: the counter owns the corner — COUNTER is the reserve, and no dense or right-anchored slot enters it on any layout', () => {
   assert.deepEqual(COUNTER, {right: 60, y: 466, w: 96, h: 74}, 'the bottom-right corner of the 960×540 cut: the right foot from y 466 down');
-  assert.equal(DENSE.legend.right, COUNTER.right + COUNTER.w + 12, 'the legend keeps its right alignment, left of the reserve plus a 12px gap');
   const LH = NEUTRAL_LH;
   const cx = 960 - COUNTER.right - COUNTER.w;
   for (const [name, lay] of Object.entries(LIBRARY)) for (const [slot, sl] of Object.entries(lay.slots)) {
-    if (!(slot in DENSE) && sl.right == null) continue;
+    if (slot === 'legend' || !(slot in DENSE) && sl.right == null) continue;
     if (sl.foot) continue;   // K17: a foot-line row is seated by the engine beside the footer's text, clear of the counter
     const x1 = sl.right != null ? 960 - sl.right : sl.x + sl.w, y1 = sl.y + (sl.h ?? LH[sl.role] ?? 0);
     assert.ok(x1 <= cx || y1 <= COUNTER.y || sl.y >= COUNTER.y + COUNTER.h, `${name}.${slot} enters the counter reserve (ends x ${x1}, y ${y1})`);

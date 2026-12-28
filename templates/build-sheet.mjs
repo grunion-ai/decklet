@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TEMPLATES } from './index.mjs';
 import { LIBRARY } from '../lib/layouts.mjs';
+import { templateKeys } from '../lib/templates.mjs';
 import { scale, pair, rect } from '../lib/templates/kit.mjs';
 import { chartRows } from '../lib/chart.mjs';
 import { KITS } from '../examples/styles/index.mjs';
@@ -156,7 +157,7 @@ const fill = (name) => {
   const lay = LIBRARY[name];
   // `body` and b1…bn are alternatives (validate errors on the pair): the image layouts review as their paragraph, and the
   // `bullets` layout — which has no `body` — reviews as its six points. The `image-bullets` template shows the other half.
-  const els = Object.entries(lay.slots).filter(([slot]) => TEXT[`${name}.${slot}`] !== '' && !(/^b\d$/.test(slot) && lay.slots.body) && !/-media$/.test(slot)).map(([slot, sl]) => {
+  const els = Object.entries(lay.slots).filter(([slot]) => slot !== 'legend' && TEXT[`${name}.${slot}`] !== '' && !(/^b\d$/.test(slot) && lay.slots.body) && !/-media$/.test(slot)).map(([slot, sl]) => {
     if (slot === 'image') return media(name, { slot });
     if (slot === 'chart') return { slot, chart: CHART };
     if (!sl.role) return { slot };                                        // paint: the slot carries it
@@ -244,7 +245,7 @@ const divider = (k, i, n = k.templates.length + k.layouts.length) => ({ name: `k
 // sheet fills proof-strip's media keys with monogram chips ({logo: ''}, initials from each name) as a `template:` slide, so
 // create() draws them the way a deck that fills m1..m5 gets them — the logo twin of MEDIA's photos above
 const MARKS = { 'proof-strip': { logo: '' }, 'three-up-cards': { logo: '' } };
-const marked = t => Object.fromEntries(t.media.map((_, i) => ['m' + (i + 1), MARKS[t.id]]));
+const marked = t => Object.fromEntries([...t.media.map((_, i) => ['m' + (i + 1), MARKS[t.id]]), ...templateKeys(t.id).filter(k => k.role === 'source').map(k => [k.key, k.text])]);
 const tslide = (t) => ({ name: t.id, layout: t.layout || undefined, hide: FULL_BLEED.includes(t.id) ? ['foot'] : undefined, textOnly: t.textOnly,
   ...(MARKS[t.id] ? { template: t.id, layout: undefined, fill: marked(t) } : {}),
   els: [...(MARKS[t.id] ? [] : scale(bind(t), 1)), ...(FULL_BLEED.includes(t.id) ? [] : [foot('template', t.id, t)])] });

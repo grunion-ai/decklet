@@ -33,7 +33,7 @@ test('density: every library layout with title chrome carries the four dense slo
     if (!lay.slots.title || lay.slots.title.role !== 'H1') continue;
     for (const k of Object.keys(DENSE)) assert.ok(lay.slots[k] || (lay.dense && lay.dense[k] === false), `${name}.${k}: present, or declared false`);
     if (lay.slots.subtitle) assert.equal(lay.slots.subtitle.role, 'H2'); if (lay.slots.source) assert.equal(lay.slots.source.role, 'Caption');
-    if (lay.slots.legend) { assert.equal(lay.slots.legend.role, 'Label'); assert.ok(lay.slots.legend.right != null, name + ': the legend hangs on the right margin'); }
+    if (lay.slots.legend) { assert.equal(lay.slots.legend.role, 'Label'); assert.ok(['x', 'y', 'right', 'foot'].every(k => lay.slots.legend[k] == null), name + ': the author says where the legend goes'); }
   }
   for (const t of TEMPLATES) assert.ok(['speaker', 'reading'].includes(t.density), t.id);
 });
@@ -146,7 +146,7 @@ test('density: a slide from exec-summary is a summary slide — capped at the su
 test('density: a template graphic\'s value and axis labels are not words — the cap counts the author\'s text', () => {
   const data = [{label: 'Farm sensors · 2026', value: 4.2, ring: 5.1, text: '$4.2–5.1B'}, {label: 'Farm software · 2026', value: 2.6, text: '$2.6B'},
     {label: 'Soil probes · 2026–30', value: 0.6, ring: 1.4, text: '$0.6B → $1.4B'}];
-  const model = n => deck([{template: 'area-bubbles', fill: {t4: lorem(n), data}}], {density: 'reading'});
+  const model = n => deck([{template: 'area-bubbles', fill: {t4: lorem(n), t5: 'Source · three analyst reports, 2026', data}}], {density: 'reading'});
   const built = create(model(26)).deck;
   for (const r of [validate(model(26)), validate(built), validate(JSON.parse(JSON.stringify(built)))])
     assert.ok(!r.warnings.some(w => /density carries/.test(w)), 'a 26-word note fits beside the circles: ' + r.warnings.join(' | '));

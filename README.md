@@ -111,7 +111,7 @@ node bin/assets.mjs logo "Xometry" --out assets/                    # a logo fil
   "w": 960, "h": 540,
   "layouts": { "content": { "supertitle": { "x": 60, "y": 52, "w": 840, "role": "Supertitle" },
                             "title":      { "x": 60, "y": 76, "w": 840, "role": "H1" } } },
-  "master": [ { "id": "foot", "footer": 1, "x": 660, "y": 500, "w": 240, "align": "right", "role": "Label", "text": "decklet" } ],
+  "master": [ { "id": "foot", "footer": 1, "right": 60, "y": 506, "w": "auto", "role": "Label", "nowrap": 1 } ],
   "slides": [ { "layout": "content", "els": [
     { "slot": "supertitle", "text": "THE MODEL" },
     { "slot": "title", "text": "Every slide is rows in a JSON array." },

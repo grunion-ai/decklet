@@ -324,16 +324,16 @@ Two densities, in `lib/layouts.mjs` (`DENSITY`), so "dense" and "fluffy" build t
 | density | aka | for | the slide carries | point and word caps |
 |---|---|---|---|---|
 | `speaker` | **fluffy** | a presented deck — the speaker carries the rest | supertitle · title · one figure, number or ≤ 3 points · a caption at most | 3 points · 40 words |
-| `reading` | **dense** | a leave-behind read without a speaker — the slide carries its own context | supertitle · title · `subtitle` (the claim in one sentence) · the figure or the points · `note` (what to make of it) · `source` · `legend` · footer naming the deck | 8 points · 140 words, 60 on a summary or number slide |
+| `reading` | **dense** | a leave-behind read without a speaker — the slide carries its own context | supertitle · title · `subtitle` (the claim in one sentence) · the figure or the points · `note` (what to make of it) · `source` · `legend` | 8 points · 140 words, 60 on a summary or number slide |
 
 The dense chrome is four optional slots (`DENSE`); a reading slide binds at least one, a speaker slide none:
 
 - `subtitle` states the claim in one line under the heading (`H2` at regular weight, muted, `nowrap`: parity fails a wrap): `{slot: 'subtitle', text: 'Returns fell by a third.'}`
 - `note` says what to make of the visual, beside or under it: `{slot: 'note', text: 'The drop started in May.'}`. Only some layouts seat one, `bullets` and `timeline` among them (`--layouts` prints it); on the rest it is an error. The slide key `notes` is the speaker's.
 - `source` says where the numbers came from: `{slot: 'source', text: 'Source: company filings, 2026'}`. A chart's own `source` prints inside the chart's box.
-- `legend` is the key to a figure's colours or signs. A chart labels its own bars.
+- `legend` is the key to a figure's colours, and you place it. A chart labels its own bars.
 
-**The slide foot is one line:** the engine seats `source` on the footer's baseline at the left margin and `legend` on the same line left of the deck name (`foot: 'left'|'right'`; a row with its own `y` opts out), and `validate` warns on any other text row between the content bottom (`FOOT.y`, 472 on 960×540) and the footer. **The counting rule:** a *point* is a text row whose slot is not `supertitle/title/subtitle/note/source/legend/caption/number` and role not Supertitle/Title/H1/Caption/Label; the word cap counts every text row, chrome included; over budget `validate` lists what it counted.
+**The footer holds the page count; any other word there is your choice:** `text` on the `footer` row, a bound `source` (at the left), or a row with `foot: 'left'|'right'`. It is one line. A row with its own `y` leaves it, and `validate` warns on any other text row between the content bottom (`FOOT.y`, 472 on 960×540) and the footer. **The counting rule:** a *point* is a text row whose slot is not `supertitle/title/subtitle/note/source/legend/caption/number` and role not Supertitle/Title/H1/Caption/Label; the word cap counts every text row, chrome included; over budget `validate` lists what it counted.
 ## GRAPHICS
 Five kinds of picture, one rule each. Colour is always a token; nothing loads from the network.
 - **Icons** — `{icon: 'factory', x, y, w: 24, h: 24, color: 'var(--accent)'}`. The set is all of Lucide (ISC), 2,147 names (`node bin/validate.mjs --icons`); `create` inlines the svg and `color` paints it. One icon per point, on the 24 grid (24/32/40 px), centred on its label's first line with an 8px gutter. An icon says what the label says, never a second idea or a filled emoji.

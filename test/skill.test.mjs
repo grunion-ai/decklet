@@ -152,7 +152,9 @@ test('skill: v0.13.0 routes summaries and numbers to graphics and hands off HTML
   assert.match(doc, /real logo/, 'every listed company needs its real logo');
   assert.match(doc, /missed:[^\n]*--domain[^\n]*never ship a monogram/, 'a missed logo gets --domain or a file, never a monogram');
   assert.match(doc, /style: 'arrow'\|'dashed'\|'blocked'/, 'connector rows are documented');
-  assert.match(doc, /foot is one line/, 'the one-line foot is documented');
+  assert.match(doc, /footer holds the page count; any other word there is your choice/, 'the footer is not prescribed');
+  assert.match(doc, /It is one line/, 'the one-line foot is documented');
+  assert.doesNotMatch(doc, /footer naming the deck/);
   assert.match(doc, /HTML file only[^\n]*PDF only when (asked|the human asks)/, 'hand-off is the HTML file; a PDF only when asked');
   assert.match(doc, /129 finished slides/, 'the template count is current');
 });

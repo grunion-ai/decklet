@@ -107,7 +107,8 @@ test('new: a starter finalized with a style file gets the margin in it', async (
 
 test('new: the placeholder is a fictional company and it says so on every slide, so nobody ships it by accident', () => {
   const {model} = run(['--slides', '12', '--density', 'reading']);
-  assert.match(String(model.master.find(r => r.footer === 1).text), /PLACEHOLDER/, 'the footer carries the word on every slide');
+  assert.equal(model.master.find(r => r.footer === 1).text, undefined, 'the footer holds the page count; its words are for the author to add');
+  assert.ok(!model.slides.some(s => (s.els || []).some(r => r.slot === 'source' || r.slot === 'legend' || r.foot)), 'no slide puts a line there either');
   for (const s of model.slides) {
     const texts = [...(s.els || []).filter(r => r.text != null).map(r => String(r.text)), ...Object.values(s.fill || {}).filter(v => typeof v === 'string')];
     assert.ok(texts.some(t => /^Replace |PLACEHOLDER/.test(t)), `${s.template || s.layout}: no row tells the author what to replace — ${texts.join(' / ')}`);

@@ -9,7 +9,7 @@ const live = pw ? test : test.skip;
 const model = () => ({w: 960, h: 540, title: 'Q3: plan', tokens: {'--card': '#ffffff', '--bg': '#ffffff'}, slides: [
   {els: [{x: 60, y: 60, w: 400, role: 'H1', text: 'One'}]},
   {bg: '#ffffff', els: [{x: 100, y: 100, w: 200, h: 100, bg: '#ff0000'}, {x: 500, y: 300, w: 100, h: 100, svg: '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#0000ff"/></svg>'}]}]});
-const footed = () => ({...model(), styles: {margin: 60}, density: 'reading', master: [{id: 'foot', footer: 1, right: 60, y: 506, w: 'auto', role: 'Label', nowrap: 1, text: 'Landscape · Sep 2026'}], slides: [...model().slides, {layout: 'chart', els: [{slot: 'title', text: 'Tickets climb'}, {slot: 'source', text: 'Source · desk log'}, {slot: 'legend', text: '● tickets'}]}]});
+const footed = () => ({...model(), styles: {margin: 60}, density: 'reading', master: [{id: 'foot', footer: 1, right: 60, y: 506, w: 'auto', role: 'Label', nowrap: 1, text: 'Landscape · Sep 2026'}], slides: [...model().slides, {layout: 'chart', els: [{slot: 'title', text: 'Tickets climb'}, {slot: 'source', text: 'Source · desk log'}, {slot: 'legend', foot: 'right', text: '● tickets'}]}]});
 const page = (name, body, opt = {}) => withProject(pw, name, async ({context}) => {
   const s = http.createServer((q, r) => { r.writeHead(200, {'content-type': 'text/html'}); r.end(create(opt.foot ? footed() : {...model(), ...(opt.pptx && {pptx: true})}).html); }); await new Promise(ok => s.listen(0, '127.0.0.1', ok));
   try {
