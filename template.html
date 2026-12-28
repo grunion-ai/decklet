@@ -180,8 +180,9 @@ body.present #update{display:none}
 #tb{position:fixed;z-index:12;display:flex;flex-wrap:wrap;align-items:center;max-width:calc(100vw - 8px);gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;font:12px ui-monospace,Menlo,monospace}
 #tb[hidden]{display:none}
 /* every segment is one centred line box: buttons and the 16px swatch circles share a vertical axis (symmetric margins/padding) */
-#tb .seg{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;border-right:1px solid var(--line)} /* symmetric top/bottom: the swatch row is centred, not baseline-hung */
-#tb .seg:last-of-type{border:0}
+#tb .seg{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;}
+#tb .seg:not([hidden])~.seg:not([hidden]){border-left:1px solid var(--line);padding-left:4px}
+#tb-fills>svg{flex:none;margin:0 2px;color:var(--muted)}
 #tb .seg[hidden]{display:none}
 #tb button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 #tb .seg button svg{display:block} /* the link mark is a currentColor glyph beside B I U S̶ — it inverts with .on like they do */
@@ -190,7 +191,7 @@ body.present #update{display:none}
 #tb .sw.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
 @media (max-width:480px){#tb .seg{flex-wrap:wrap}} /* a phone: the eight roles and the swatches wrap inside the toolbar, never past the screen edge */
 /* contact sheet: the slide manager — 3 across, rows scroll, live thumbnails; ← Back (top-left) closes to the current slide */
-#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:24px;-webkit-user-select:none;user-select:none}
+#sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;overflow-anchor:none;padding:24px;-webkit-user-select:none;user-select:none}
 #sheet-back{display:block;margin-bottom:16px;font:12px ui-monospace,Menlo,monospace}
 body.dragging,#canvas.dragging{-webkit-user-select:none;user-select:none}
 #sheet[hidden]{display:none}
@@ -299,6 +300,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
     <button data-link="1" title="Link (http, https, mailto or #slide) · ⌘K" aria-label="Link"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /> <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg></button>
   </span>
   <span class="seg" id="tb-colors"></span>
+  <span class="seg" id="tb-fills"></span>
   <button id="tb-master" hidden title="Promote this slide-local override back to every slide" aria-label="Promote this slide-local override back to every slide">Apply to all slides</button>
 </div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -400,7 +402,7 @@ body.present.peek #hud{gap:5px;padding:6px 10px}body.present.peek #hud button{pa
 //                on the same top and font); its right edge is always on the margin
 //  · nowrap / w:'auto' / p → text-fit intent: single line, shrink-to-fit, explicit padding (or a styles.pad token)
 // img (data-URI) and css (raw escape hatch) are supported but discouraged — the validator warns on css.
-const DECK=/*DECK*/{"w":960,"h":540,"styles":{"roles":{"Title":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":64,"weight":800,"lh":68,"ls":-1.5,"color":"var(--fg)","cw":0.45},"Supertitle":{"font":"Menlo,'SF Mono',Consolas,monospace","size":12,"weight":500,"lh":16,"ls":1.5,"color":"var(--accent)","tt":"uppercase","cw":0.73},"H1":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":34,"weight":800,"lh":40,"ls":-0.5,"color":"var(--fg)","cw":0.46},"H2":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":22,"weight":600,"lh":28,"ls":-0.3,"color":"var(--fg)","cw":0.44},"Body":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":16,"weight":400,"lh":24,"ls":0,"color":"var(--fg)","cw":0.46},"Caption":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":13,"weight":400,"lh":18,"ls":0,"color":"var(--muted)","cw":0.47},"Label":{"font":"Menlo,'SF Mono',Consolas,monospace","size":11,"weight":500,"lh":14,"ls":1,"color":"var(--muted)","tt":"uppercase","cw":0.69},"Stat":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":40,"weight":800,"lh":44,"ls":-1,"color":"var(--accent)","cw":0.45}},"margin":64,"pad":{"chip":"3px 8px","pill":"5px 12px"}},"slots":{},"layouts":{},"master":[],"slides":[{"els":[]}]}/*/DECK*/;
+const DECK=/*DECK*/{"w":960,"h":540,"styles":{"roles":{"Title":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":64,"weight":800,"lh":68,"ls":-1.5,"color":"var(--fg)","cw":0.45},"Supertitle":{"font":"Menlo,'SF Mono',Consolas,monospace","size":12,"weight":500,"lh":16,"ls":1.5,"color":"var(--accent)","tt":"uppercase","cw":0.73},"H1":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":34,"weight":800,"lh":40,"ls":-0.5,"color":"var(--fg)","cw":0.46},"H2":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":22,"weight":600,"lh":28,"ls":-0.3,"color":"var(--fg)","cw":0.44},"Body":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":16,"weight":400,"lh":24,"ls":0,"color":"var(--fg)","cw":0.46},"Caption":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":13,"weight":400,"lh":18,"ls":0,"color":"var(--muted)","cw":0.47},"Label":{"font":"Menlo,'SF Mono',Consolas,monospace","size":11,"weight":500,"lh":14,"ls":1,"color":"var(--muted)","tt":"uppercase","cw":0.69},"Stat":{"font":"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif","size":40,"weight":800,"lh":44,"ls":-1,"color":"var(--accent)","cw":0.45}},"margin":60,"pad":{"chip":"3px 8px","pill":"5px 12px"}},"slots":{},"layouts":{},"master":[],"slides":[{"els":[]}]}/*/DECK*/;
 
 // store: three tiers, one sync surface. localStorage when the browser allows it → IndexedDB when it does not (a cross-site iframe,
 // a locked-down file:) → memory. The tier is decided once, at load: LS is the probed localStorage or null; on the other two tiers
@@ -631,7 +633,7 @@ hydrate();
 // HUD icons move once: on load, a beat apart; then once per hover; never on a loop — one run per trigger
 const miPlay=(h)=>{const ms=+h.dataset.ms||0;if(!ms||h.dataset.on||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.dataset.on='1';const parts=[...h.querySelectorAll('[data-mi]')];for(const p of parts)p.classList.add(...p.dataset.mi.split(' '));setTimeout(()=>{for(const p of parts)p.classList.remove(...p.dataset.mi.split(' '));delete h.dataset.on},ms)};
 document.querySelectorAll('.mi').forEach((h,i)=>{h.addEventListener('mouseenter',()=>miPlay(h));setTimeout(()=>miPlay(h),300+i*90)});
-document.title=deck.title||'decklet'; // the deck names itself: tab title, ⤓ PDF filename and ⌘S copy filename are all this one string
+const deckName=()=>String(deck.title||'decklet').replace(/\s+/g,' ').trim();
 const W=deck.w||960,H=deck.h||540;
 // print pages: printable width in px at 96dpi, and the named @page size (Safari honours names only — and ignores `landscape`,
 // so a landscape or A3 deck prints right from Chromium / bin/pdf.mjs and Letter-portrait-clipped from Safari)
@@ -655,16 +657,18 @@ addEventListener('resize',fit);
 // The tooltip (title + hover label) always carries the last confirmed save time.
 const hms=d=>d?d.toTimeString().slice(0,8):'';
 const fname=()=>{let n='';if(/^(https?|file):$/.test(location.protocol))try{n=decodeURIComponent(location.pathname.split('/').pop()||'')}catch{}return n&&n.length<=120?n:'deck.html'};
-const TABMSG=()=>'This browser cannot save here. Edits survive reload in this tab only. ⌘S downloads a copy. Host it: node bin/serve.mjs '+fname();
+const OWNFILE=top===self&&(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))&&/\.html?$/i.test(fname());
+const LENT=top!==self&&!!LS&&!(LS instanceof Storage),KEPT=LENT?'Kept by the page around this deck':'Saved in this browser',hostIt=lead=>OWNFILE?lead+'node bin/serve.mjs '+fname():'';
+const TABMSG=()=>'This browser cannot save here. Edits survive reload in this tab only. ⌘S downloads a copy.'+hostIt(' Host it: ');
 // store route at rest: the edits are in this browser, not the file; say so, and name the way to the file
-const STOREMSG=()=>'Saved in this browser only · '+hms(lastSavedAt)+(FSA?' · ⌘S links the file':' · ⌘S downloads a copy · host it: node bin/serve.mjs '+fname());
+const STOREMSG=()=>KEPT+(LENT?' · ':' only · ')+hms(lastSavedAt)+(LENT?'':FSA?' · ⌘S links the file':' · ⌘S downloads a copy'+hostIt(' · host it: '));
 // LEASE (hosted): an agent's checkout {by, since, until, chg}; while it is held every state reads as agent (agent-edit for 10 s after a `changed`)
 let LEASE=null,agT=null;const hm=d=>new Date(d).toTimeString().slice(0,5);
 const filing=()=>!!fileH&&!(hosted()&&HOST.down);
 const autosave=(st,msg)=>{const a=$('autosave');if(!a)return;if(LEASE&&!/^agent/.test(st)){st=Date.now()-LEASE.chg<1e4?'agent-edit':'agent';msg=null}a.dataset.state=st;
   const L=LEASE||{by:'',since:0,until:0},held='Checked out by '+L.by+' since '+hm(L.since)+' · until '+hm(L.until),writes=L.by+' is writing a new version · since '+hm(L.since)+' · until '+hm(L.until),w=a.querySelector('.who');if(w)w.textContent=L.by;
   const rt=route(),green=st==='ok'&&(rt==='host'||rt==='file')&&!unsynced&&!LEASE;if(green)a.dataset.saved='file';else delete a.dataset.saved; // the green dot: a file route with nothing pending
-  const to='Saved to '+(fileH&&fileH.name||'file')+' · ',okt=rt==='store'?STOREMSG():fileAt?to+hms(fileAt):'Autosaved · '+hms(lastSavedAt);const txt=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' edit'+(unsynced===1?'':'s')+' not in the file yet'+(filing()?' — writing':FSA?' — ⌘S writes them':' — ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.dataset.full=txt;a.dataset.tip=msg||{ok:okt,local:'Saved in this browser · '+unsynced+' not in the file'+(filing()?'':FSA?' · ⌘S':' · ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.setAttribute('aria-label',txt);
+  const to='Saved to '+(fileH&&fileH.name||'file')+' · ',okt=rt==='store'?STOREMSG():fileAt?to+hms(fileAt):'Autosaved · '+hms(lastSavedAt);const txt=msg||{ok:okt,local:KEPT+' · '+unsynced+' edit'+(unsynced===1?'':'s')+' not in the file yet'+(filing()?' — writing':LENT?'':FSA?' — ⌘S writes them':' — ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.dataset.full=txt;a.dataset.tip=msg||{ok:okt,local:KEPT+' · '+unsynced+' not in the file'+(filing()||LENT?'':FSA?' · ⌘S':' · ⌘S downloads a copy'),tab:TABMSG(),busy:'Saving…',agent:held,'agent-edit':writes}[st];a.setAttribute('aria-label',txt);
   const bd=$('savebad');if(bd){const k=st==='local'&&unsynced?String(unsynced):'';bd.hidden=!k;bd.textContent=k;bd.setAttribute('aria-label',k+' edit'+(k==='1'?'':'s')+' not in the file yet')}};
 // save: every mutation lands here. base = the deck as last saved; the diff since then is appended to the log (stamped with
 // the file rev it was made on — an entry with no rev has not reached a file yet), then model + log persist, the other windows
@@ -1090,8 +1094,8 @@ const num=(root,n)=>{const f=root.querySelector('[data-footer]'),ft=[...root.que
   for(const d of ft){if(d.dataset.foot==='right'){d.style.left='auto';d.style.right=(W-L+16)+'px'}else d.style.left=Math.max(MG(),parseFloat(d.style.left)||0)+'px';
     d.style.top=(parseFloat(d.style.top)||0)+b-baseOf(d)+'px'}};
 // print: every slide becomes one page painted with its own bg — same drawEls, no handlers needed
-addEventListener('beforeprint',()=>{commitEdit();const p=$('print');p.innerHTML='';deck.slides.forEach((s,n)=>{const pg=document.createElement('div');pg.className='pg';pg.style.background=s.bg||'var(--card)';const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);pg.appendChild(cv);p.appendChild(pg)})});
-addEventListener('afterprint',()=>{$('print').innerHTML=''});
+addEventListener('beforeprint',()=>{commitEdit();document.title=deckName();const p=$('print');p.innerHTML='';deck.slides.forEach((s,n)=>{const pg=document.createElement('div');pg.className='pg';pg.style.background=s.bg||'var(--card)';const cv=document.createElement('div');cv.className='cv';drawEls(s,cv,false);num(cv,n+1);pg.appendChild(cv);p.appendChild(pg)})});
+addEventListener('afterprint',()=>{$('print').innerHTML='';tabTitle()});
 
 // master fork: the first edit of a master row on a slide adds {override:<id>} — a PARTIAL row holding only what the slide changed;
 // everything else keeps reading from the master (identical everywhere until edited)
@@ -1270,14 +1274,34 @@ function edit(k){
 }
 // ── floating mini toolbar (roles + inline marks + Apply to all slides) ──
 const tb=$('tb');
-// color swatches = the text colors ALREADY in the deck (roles first, then first appearance in rows/runs). No picker, no hex input.
-// dedupe on the RESOLVED value (#23262C and rgb(35, 38, 44) are one swatch); the first literal spelling is kept
-const deckColors=()=>{const seen=new Map();for(const c of [...Object.values(deck.styles&&deck.styles.roles||{}).map(r=>r.color),...[...(deck.master||[]),...deck.slides.flatMap(s=>s.els||[])].flatMap(e=>[e.color,...[...(e.html||'').matchAll(/color:\s*([^;"']+)/g)].map(m=>m[1].trim())])].filter(Boolean)){canvas.style.color=c;const k=getComputedStyle(canvas).color;if(!seen.has(k))seen.set(k,c)}canvas.style.color='';return [...seen.values()]};
+const SWATCH_MAX=8;
+const deckColors=()=>{
+  const seen=new Map(),key=c=>{if(!seen.has(c)){canvas.style.color='';canvas.style.color=c;seen.set(c,getComputedStyle(canvas).color)}return seen.get(c)};
+  const roles=Object.values(deck.styles&&deck.styles.roles||{}).map(r=>r.color).filter(Boolean);
+  const rows=[...(deck.master||[]),...deck.slides.flatMap(s=>s.els||[])].filter(e=>e.text||e.html||e.override);
+  const used=rows.flatMap(e=>[e.color,...[...(e.html||'').matchAll(/(?:^|[^-\w])color:\s*([^;"']+)/g)].map(m=>m[1].trim())]).filter(Boolean);
+  const spelled=new Map(),uses=new Map();
+  for(const c of used){const k=key(c);if(!spelled.has(k))spelled.set(k,c);uses.set(k,(uses.get(k)||0)+1)}
+  const out=new Map(roles.map(c=>[key(c),c]));
+  const free=[...uses.keys()].filter(k=>!out.has(k)),top=new Set([...free].sort((a,b)=>uses.get(b)-uses.get(a)).slice(0,Math.max(0,SWATCH_MAX-out.size)));
+  for(const k of free)if(top.has(k))out.set(k,spelled.get(k));
+  canvas.style.color='';return [...out.values()].slice(0,SWATCH_MAX);
+};
 const runSpan=(sr,node)=>{const a=sr.rangeCount&&sr.anchorNode,el=a&&(a.nodeType===1?a:a.parentElement).closest('[style*="color"]');return el&&node.contains(el)&&el!==node?el:null};
 // a row whose resolved weight is already bold (any role the style sets to 600+): B would only write font-weight:normal, so it stays off
 const heavy=r=>!!r&&(/^bold/.test(r.weight)||+r.weight>=600);
 const heavyRow=()=>{const ed=canvas.querySelector('.el[contenteditable="true"]'),el=ed?slide().els[+ed.dataset.n]:selEl();return !!el&&heavy(res(el,slide()))};
-// palette is TEXT color only (no box fill — retracted 2026-08-23): any painting row still gets the toolbar for Apply to all slides
+const FILL_ICON='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11 11 3 2.6 11.4a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>';
+const fillable=r=>!isLogo(r)&&!r.img&&!r.svg&&!!(r.box||r.tile||r.bar||r.bg||r.bd||r.line||r.curve||isConn(r)||r.donut!=null),fillProp=r=>r.donut!=null?'color':'bg';
+const fillNow=(r,node)=>r[fillProp(r)]||(r.donut!=null||r.line||r.curve||isConn(r)?'var(--accent)':getComputedStyle(node).backgroundColor);
+function fillColors(now){
+  const probe=$('tb-fills'),NONE='rgba(0, 0, 0, 0)',seen=new Map(),key=c=>{if(!seen.has(c)){probe.style.backgroundColor='';probe.style.backgroundColor=c;seen.set(c,getComputedStyle(probe).backgroundColor)}return seen.get(c)},uses=new Map();
+  const out=new Map(['accent','fg','muted','line','box','card'].map(n=>[key(`var(--${n})`),`var(--${n})`]));out.delete(NONE);
+  for(const e of [...(deck.master||[]),...deck.slides.flatMap(s=>(s.els||[]).map(e=>res(e,s)))]){const c=e.donut!=null?e.color:e.bg;if(!c||!CSS.supports('color',c))continue;const k=key(c),u=uses.get(k)||{c,n:0};u.n++;uses.set(k,u)}
+  const free=[...uses.keys()].filter(k=>k!==NONE&&!out.has(k)),top=new Set([...free].sort((a,b)=>uses.get(b).n-uses.get(a).n).slice(0,8-out.size)),on=key(now);
+  for(const k of free)if(top.has(k)||k===on)out.set(k,uses.get(k).c);
+  probe.style.backgroundColor='';return [...out].map(([k,c])=>({c,on:k===on}));
+}
 function placeTb(){
   // the row being edited wins over the selection: a row can be edited while others are still selected (sel.size > 1), and the
   // toolbar used to bail on that, so a double-click inside a multi-row selection edited the text with no roles, marks or colours
@@ -1286,14 +1310,16 @@ function placeTb(){
   if((!ed&&sel.size!==1)||!$('sheet').hidden){tb.hidden=true;return}
   const s=slide(),src=el||(typeof k==='string'&&deck.master.find(m=>m.id===k.slice(2)));
   const r=src&&res(src,s),textual=!!(r&&(r.text||r.html));
-  if(!src||!(textual||paints(r))){tb.hidden=true;return}
+  if(!src||!(textual||paints(r)||isConn(r))){tb.hidden=true;return}
   const node=canvas.querySelector(el?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`);if(!node)return;
   const editing=node.isContentEditable,sr=getSelection();
   let rect=node.getBoundingClientRect();
   if(editing&&sr.rangeCount&&!sr.isCollapsed&&node.contains(sr.anchorNode)){const rr=sr.getRangeAt(0).getBoundingClientRect();if(rr.width)rect=rr}
   tb.hidden=false;
-  ['tb-roles','tb-colors'].forEach(id=>$(id).hidden=!textual); // text segments only for text rows…
-  tb.querySelectorAll('#tb-inline [data-cmd]').forEach(b=>b.hidden=!textual); // …the link button stays: a painted CTA box takes a link too
+  ['tb-roles','tb-colors'].forEach(id=>$(id).hidden=!textual);
+  tb.querySelectorAll('#tb-inline [data-cmd]').forEach(b=>b.hidden=!textual);
+  const fills=$('tb-fills');fills.hidden=!fillable(r);
+  if(!fills.hidden)fills.innerHTML=FILL_ICON+fillColors(fillNow(r,node)).map(({c,on})=>`<button class="sw${on?' on':''}" data-fill="${c}" style="background-color:${c}" title="Fill ${c}" aria-label="Fill ${c}"></button>`).join('');
   const roles=Object.keys(deck.styles&&deck.styles.roles||{}),rw=$('tb-roles');
   rw.innerHTML=roles.map(n=>`<button data-role="${n}" class="${n===(src.role||(src.slot&&LAY(s)[src.slot]||{}).role)?'on':''}" title="${n}">${n}</button>`).join('');
   tb.querySelectorAll('[data-cmd]').forEach(b=>{b.disabled=!editing;b.classList.toggle('on',editing&&document.queryCommandState(b.dataset.cmd))});
@@ -1305,6 +1331,8 @@ function placeTb(){
   const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),up=rect.top-h-8;
   const covers=y=>[...canvas.querySelectorAll('.el')].some(e=>{if(e===node||!e.textContent.trim())return false;const b=e.getBoundingClientRect();return b.right>x&&b.left<x+w&&b.bottom>y&&b.top<y+h});
   tb.style.left=x+'px';tb.style.top=(up<4||covers(up)?rect.bottom+8:up)+'px';
+  const floor=$('hud').getBoundingClientRect().top||innerHeight-(present()?52:0),nibs=[...canvas.querySelectorAll('.h')].map(a=>a.getBoundingClientRect().top);
+  if(tb.getBoundingClientRect().bottom>floor)tb.style.top=(up>=4?up:Math.max(4,Math.min(floor,...nibs.length?[Math.max(...nibs)]:[])-h-4))+'px';
 }
 tb.addEventListener('mousedown',e=>e.preventDefault()); // keep the text selection + focus alive
 tb.addEventListener('click',e=>{
@@ -1318,8 +1346,7 @@ tb.addEventListener('click',e=>{
     if(!u.trim())document.execCommand('unlink');
     else if(href(u))document.execCommand('createLink',false,href(u));
     placeTb();return}
-  let k=[...sel][0];
-  const sr=getSelection(),t0=canvas.querySelector('.el[contenteditable="true"]');
+  const sr=getSelection(),t0=canvas.querySelector('.el[contenteditable="true"]');let k=t0?+t0.dataset.n:[...sel][0];
   if(b.dataset.color&&t0&&!sr.isCollapsed&&t0.contains(sr.anchorNode)){ // highlighted run → <span style="color:…"> in the html prop (same storage as B/I/U/S)
     const r=sr.getRangeAt(0),old=runSpan(sr,t0),sp=document.createElement('span');sp.setAttribute('style','color:'+b.dataset.color);
     if(old&&old.textContent===r.toString()){old.setAttribute('style','color:'+b.dataset.color)}else{sp.appendChild(r.extractContents());r.insertNode(sp);sr.removeAllRanges();sr.selectAllChildren(sp)}
@@ -1330,6 +1357,9 @@ tb.addEventListener('click',e=>{
     snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
     slide().els[k].color=b.dataset.color;save();render();return;
   }
+  if(b.dataset.fill){
+    if(t0)commitEdit();snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
+    const el=slide().els[k];el[fillProp(res(el,slide()))]=b.dataset.fill;save();render();return}
   if(b.dataset.role){ // role applies to the WHOLE field: raw overrides are cleared so the treatment takes effect
     const t=canvas.querySelector('.el[contenteditable="true"]');if(t)commitEdit();
     snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
@@ -1365,6 +1395,7 @@ function sheetRender(){
   const sc=`scale(${(cells[0].clientWidth/W).toFixed(4)})`;cells.forEach(c=>c.firstChild.style.transform=sc);
   sheet.scrollTop=top;
   const c=grid.children[i];if(c)c.scrollIntoView({block:'nearest'});
+  reseat();
   if(RM.matches)return;
   const mv=cells.map(c=>{const b=was.get(c);if(!b)return null;const a=c.getBoundingClientRect(),dx=b.left-a.left,dy=(b.top+top)-(a.top+sheet.scrollTop);return Math.hypot(dx,dy)<1?null:[c,dx,dy]}).filter(Boolean); // scroll-independent: both rects in content space
   mv.forEach(([c,dx,dy])=>{c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`});
@@ -1414,7 +1445,9 @@ function asSpeed(y){
 // the end is pd.max, measured at lift: the lifted cell's transform grows the sheet's scrollable overflow, so scrollHeight would chase it
 function asTick(){asId=0;if(!pd||!pd.on)return;const v=asSpeed(pd.ly),t=sheet.scrollTop,to=Math.max(0,Math.min(pd.max,t+v));if(!v||Math.abs(to-t)<.5)return;sheet.scrollTop=to;track();asId=requestAnimationFrame(asTick)}
 const asKick=()=>{if(!asId)asId=requestAnimationFrame(asTick)},asStop=()=>{cancelAnimationFrame(asId);asId=0};
-sheet.addEventListener('scroll',()=>{if(pd&&pd.on)track()},{passive:true}); // a wheel or trackpad scroll mid-drag moves the target too
+let seat=null,kept=null;const reseat=()=>{kept=null;const c=[...grid.children].find(c=>c.offsetTop+c.offsetHeight>sheet.scrollTop);seat=c&&[c,(sheet.scrollTop-c.offsetTop)/c.offsetHeight]};
+sheet.addEventListener('scroll',()=>{if(pd&&pd.on)track();if(sheet.scrollTop!==kept)reseat()},{passive:true});
+addEventListener('resize',()=>{if(seat&&sheet.scrollTop>grid.offsetTop){sheet.scrollTop=seat[0].offsetTop+seat[1]*seat[0].offsetHeight;kept=sheet.scrollTop}});
 const pend=()=>{asStop();if(!pd)return;const d=pd;pd=null;if(!d.on)return;document.body.classList.remove('dragging');
   if(ins==null){d.c.classList.remove('lift');d.cells.forEach(c=>c.style.transform='');return}
   const to=d.rects[landing().indexOf(d.n)],from=d.rects[d.n];d.c.classList.replace('lift','drop');d.c.style.transform=`translate(${to.left-from.left}px,${to.top-from.top}px)`;
@@ -1616,14 +1649,14 @@ async function exportPdf(one){
   obj[pagesId-1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
   obj.forEach((b,n)=>{off.push(out.length);out+=`${n+1} 0 obj\n${b}\nendobj\n`});
   const x=out.length;out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'}));a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'.pdf';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(out,ch=>ch.charCodeAt(0))],{type:'application/pdf'}));a.download=deckName().replace(/[\/:*?"<>|]+/g,'-')+'.pdf';a.click();
 }
 let drawing=false;
 const solo=f=>async()=>{if(drawing)return;drawing=true;try{await f()}finally{drawing=false}};
 $('shot').onclick=solo(async()=>{
   const n=!sheet.hidden&&gsel.size?Math.min(...gsel):i,say='Slide '+(n+1),size=', '+W*2+' × '+H*2,png=exportPdf(n).then(b=>b||Promise.reject(new Error('no picture')));
   try{await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png':png})]),png.then(()=>new Promise((_,no)=>setTimeout(no,2000)))]);toast(say+' copied as a picture'+size)}
-  catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=(deck.title||'decklet').replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(top===self?say+' saved as a picture'+size:say+' sent to your downloads, if the page around this deck allows it')}
+  catch{try{const a=document.createElement('a');a.href=URL.createObjectURL(await png);a.download=deckName().replace(/[\/:*?"<>|]+/g,'-')+'-'+(n+1)+'.png';a.click();toast(top===self?say+' saved as a picture'+size:say+' sent to your downloads, if the page around this deck allows it')}
     catch(err){console.warn('decklet: no picture of the slide',err);toast('This browser cannot draw the slide as a picture')}}});
 $('pdf').onclick=solo(()=>exportPdf().catch(()=>printPdf()));
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n});
@@ -1661,7 +1694,7 @@ function pptxFile(pngs){
       [`ppt/media/image${n+1}.png`,png]])])}
 async function exportPptx(btn){
   pptxBtn=btn;let pngs;try{pngs=await exportPdf()}finally{pptxBtn=null}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(pptxFile(pngs),{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));a.download=document.title.replace(/[\/:*?"<>|]+/g,'-')+'.pptx';a.click()}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(pptxFile(pngs),{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));a.download=deckName().replace(/[\/:*?"<>|]+/g,'-')+'.pptx';a.click()}
 if(deck.pptx){
   const b=$('pdf').cloneNode(true),v=$('vpdf').cloneNode(true);
   b.id='pptx';b.dataset.tip='Download PPTX';b.setAttribute('aria-label','Download PPTX');b.firstElementChild.innerHTML='<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><g data-mi="animate"><path d="m7 21 5-5 5 5"/></g>';
@@ -1677,7 +1710,7 @@ const SPELLSET=new Set(Object.keys(SPELLS));
 // SPELLSET: the badge, the wash, the sheet counts and the panel take it, and the next PUT writes it into the SPELL block.
 // SPELLON: null until asked · true = the server checks · false = it cannot (no dictionary). Found by a probe of the endpoint,
 // never by host or port. Anything but true = the build's words only (a file:// deck, any other host), and the tip says so.
-let SPELLON=null,spellT=null;const spellQ=new Set(),SPELLTIP=' · words from the last build only; a deck served by bin/serve.mjs also checks what you type';
+let SPELLON=null,spellT=null;const spellQ=new Set(),SPELLTIP=' · words from the last build only'+(OWNFILE?'; a deck served by bin/serve.mjs also checks what you type':'');
 const spellAsk=words=>fetch('/__decklet/spell',{method:'POST',headers:{'content-type':'application/json','X-Decklet-Token':HOST.t},body:JSON.stringify({words})}).then(r=>r.ok?r.json():null);
 function spellQueue(text){if(SPELLON!==true)return; // the tokens lib/spell.mjs WORD and spellHits cut
   for(const w of String(text).match(/\p{L}[\p{L}']*\p{L}|\p{L}/gu)||[])if(w.length<=64)spellQ.add(w);clearTimeout(spellT);spellT=setTimeout(spellSend,300)}
@@ -1823,7 +1856,8 @@ function delSel(){
   snap();[...sel].filter(k=>typeof k!=='number').forEach(k=>(slide().hide=slide().hide||[]).push(k.slice(2)));
   [...sel].filter(k=>typeof k==='number').sort((a,b)=>b-a).forEach(n=>slide().els.splice(n,1));sel.clear();save();render();
 }
-function hudEd(){$('undobtn').disabled=!history.length;$('delbtn').disabled=$('sheet').hidden?!sel.size:!(gsel.size&&deck.slides.length>1)} // the sheet never deletes its last slide
+function tabTitle(){document.title=deckName()+(deck.slides.length>1?` · ${/^document/.test(deck.format)?'page':'slide'} ${i+1} of ${deck.slides.length}`:'')}
+function hudEd(){tabTitle();$('undobtn').disabled=!history.length;$('delbtn').disabled=$('sheet').hidden?!sel.size:!(gsel.size&&deck.slides.length>1)}
 for(const b of ['undobtn','delbtn'])$(b).addEventListener('mousedown',e=>e.preventDefault());
 $('undobtn').onclick=()=>{if(document.activeElement.isContentEditable)document.execCommand('undo');else if(!sheet.hidden)sheetKey({key:'z',metaKey:true});else undo()};
 $('delbtn').onclick=()=>{if(document.activeElement.isContentEditable)document.execCommand('delete');else if(!sheet.hidden)sheetKey({key:'Delete'});else if(sel.size)delSel()};
@@ -1831,7 +1865,7 @@ grid.addEventListener('mousedown',hudEd);grid.addEventListener('pointerdown',hud
 // fileHtml(): THIS document with the CURRENT model and log baked into their literals, chrome state stripped — the
 // file an agent reads (bin/edits.mjs, create --from) and the copy that opens anywhere without browser storage.
 function fileHtml(){
-  commitEdit();const d=document.documentElement.cloneNode(true),q=s=>d.querySelector(s);
+  commitEdit();const d=document.documentElement.cloneNode(true),q=s=>d.querySelector(s);q('title').textContent=deckName();
   d.removeAttribute('style');q('body').removeAttribute('style');q('body').className='';d.querySelectorAll('#hud :disabled').forEach(b=>b.disabled=false);['#canvas','#grid','#print','#update'].forEach(s=>q(s).innerHTML='');q('#versionrow').hidden=true;q('#versionrow span').textContent='';
   q('#snap').setAttribute('aria-pressed','false');q('#snap').dataset.tip='Guides + snap · off · G';q('#snap').setAttribute('aria-label',q('#snap').dataset.tip); // guides are browser state: a copy opens with them off
   q('#tb').hidden=q('#sheet').hidden=q('#toast').hidden=q('#nosave').hidden=true;q('#addmenu').classList.remove('open');q('#helpmenu').classList.remove('open');
@@ -1946,7 +1980,7 @@ $('autosave').onclick=saveFile; // the dot is the ⌘S door where there is no �
 hget().then(async h=>{if(h&&(await h.queryPermission({mode:'readwrite'}))==='granted'){fileH=h;if(unsynced)writeBack()}}); // a handle this browser still trusts: silent write-back from the first edit
 function saveCopy(){
   const html=fileHtml(),at=new Date(),when=VQ.matches?'':' '+new Date(at-at.getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=(document.title+when).replace(/[\/:*?"<>|]+/g,'-')+'.html';a.click();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=(deckName()+when).replace(/[\/:*?"<>|]+/g,'-')+'.html';a.click();
   autosave('busy');clearTimeout(asT);asT=setTimeout(()=>autosave('ok','Saved copy · '+hms(new Date())),250);
 }
 // add text + box: new text is born Body — or binds to a free slot of the slide's layout (inheriting its role + geometry)
