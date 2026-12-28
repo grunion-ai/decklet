@@ -43,9 +43,7 @@ The lamps read four optional tokens, each with a default: `ok` #34D399, `warn` #
 
 ## The footer
 
-This applies to a footer with words at the left. A footer with the page count alone stays in its corner and needs no override.
-
-A rail or a colour field covers the left of the foot band, so move the deck's footer clear with a partial override on those slides:
+A rail or a colour field covers the left of the foot band. A footer with the page count alone sits in its corner, clear of it, and needs no `x`. Move a footer with words at the left clear with a partial override on those slides. `status-filled` needs its colour either way:
 
 - `status-rail`, `status-stage-rail`, `status-decision`: `{override: '<footer id>', x: 269}`
 - `status-roster-rail`: `{override: '<footer id>', x: 298}`

@@ -261,7 +261,7 @@ export function validate(deck, research = null) {
     const slot = r.slot && ((deck.slots || {})[r.slot] || (s && layouts[s.layout] && layouts[s.layout][r.slot]));
     if (r.slot === 'note' && !slot && s && s.layout && LIBRARY[s.layout] && isLibrary(s.layout)) E('density/note-unseated', `${where}: layout "${s.layout}" has no note — a note is a caption beside the visual it explains (K17): draw it as a free row under or beside that visual, inside the content area, or cut it`);
     else if (r.slot && !slot) E('slot/unknown', `${where}: slot "${r.slot}" not in ${s && s.layout ? `layout "${s.layout}"` : 'any layout'} or deck.slots`);
-    if (r.slot === 'legend' && slot) { const at = {...slot, ...r}; if (at.after == null && !(at.foot && (deck.counter !== 0 || s && footerOf(s))) && (at.y == null || at.x == null && at.right == null)) E('density/legend-unseated', `${where}: a legend has no place of its own: put it beside its figure with x and y, or on the footer line with foot: 'right'`); }
+    if (r.slot === 'legend' && slot) { const at = {...slot, ...r}; const line = at.foot && r.y == null && isText(r) && (deck.counter !== 0 || s && footerOf(s)); if (at.after == null && !line && (at.y == null || at.x == null && at.right == null)) E('density/legend-unseated', `${where}: a legend has no place of its own: put it beside its figure with x and y, or on the footer line with foot: 'right'`); }
     if (r.role && !roleOk(r.role)) E('contract/unknown-role', `${where}: role "${r.role}" not in styles.roles`);
     const over = r.override && (deck.master || []).find(m => m && m.id === r.override);   // a partial override reads the rest from its master row
     const role = r.role || (slot && slot.role) || (over && over.role);

@@ -55,6 +55,7 @@ test('footer: a legend with no place is an error that names both choices, and ei
   const said = more => { const v = validate(create(deck(RIGHT, [legendless(more)])).deck); return [...v.errors, ...v.warnings].filter(m => /legend/.test(m)); };
   const [m, ...rest] = said({}); assert.deepEqual(rest, []); assert.match(m, /slides\[0\]\.els\[6\]: .*x and y.*foot: 'right'/);
   const bare = {...deck(RIGHT, [legendless({foot: 'right'})]), master: [], counter: 0}; assert.equal(validate(create(bare).deck).errors.filter(m => /legend/.test(m)).length, 1, 'with no footer and no page count there is no line to join');
+  assert.equal(said({foot: 'right', y: 126}).length, 1, 'a y of its own takes the row off the line, so it needs an x too'); assert.equal(said({foot: 'right', text: undefined, svg: '<svg viewBox="0 0 9 9"></svg>', w: 9, h: 9}).length, 1, 'only words join the line');
   assert.deepEqual(said({x: 700, y: 126}), []); assert.deepEqual(said({right: 60, y: 126}), []); assert.deepEqual(said({foot: 'right'}), []);
 });
 
@@ -130,6 +131,34 @@ test('footer: a filled template writes no source line of its own; its sample sou
   const shown = fill => create({w: 960, h: 540, density: 'reading', slides: [{template: 'area-bubbles', ...(fill && {fill})}]}).deck.slides[0].els.filter(r => r.slot === 'source').map(r => r.text);
   const words = {t1: 'Cost', t2: 'Three parts of the cost', t3: 'Most of it is one part.', t4: 'The first part is half.', data};
   assert.deepEqual(shown(null), [sample]); assert.deepEqual(shown(words), []); assert.deepEqual(shown({...words, t5: 'Source · cost ledger, 2026'}), ['Source · cost ledger, 2026']);
+});
+
+test('footer: a sample source that is a plain line, not a slot, is not printed for the author either', () => {
+  const t = TEMPLATE['density-reading'], n = t.els.filter(r => r.text != null).findIndex(r => /^Source/.test(r.text)) + 1; assert.ok(n > 0);
+  const made = fill => create({w: 960, h: 540, density: 'reading', slides: [{template: 'density-reading', fill: {t1: 'Yard', t2: 'Most boats leave in April.', ...fill}}]}).deck.slides[0].els.map(r => r.text).filter(x => /^Source/.test(x));
+  assert.deepEqual(made({}), []); assert.deepEqual(made({['t' + n]: 'Source · yard log'}), ['Source · yard log']);
+});
+
+live('footer: a row on the footer line moves from where it stands', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const slot of ['source', 'legend']) {
+      const f = path.join(tmp, `move-${slot}.html`); fs.writeFileSync(f, create(deck(RIGHT, [chart()])).html);
+      const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(150);
+      const n = chart().els.findIndex(r => r.slot === slot), at = () => p.evaluate(n => { const c = canvas.getBoundingClientRect(), z = c.width / W, r = canvas.querySelector(`[data-n="${n}"]`).getBoundingClientRect(); return [(r.left - c.left) / z, (r.top - c.top) / z]; }, n);
+      const was = await at(); await p.evaluate(n => { sel.clear(); sel.add(n); render(); nudgeSel('ArrowUp', 10); nudgeSel('ArrowLeft', 10); }, n); const now = await at();
+      assert.ok(Math.abs(now[0] - was[0] + 10) <= 1.5 && Math.abs(now[1] - was[1] + 10) <= 1.5, `${slot}: ${was.map(Math.round)} went to ${now.map(Math.round)}`); await p.close();
+    }
+  } finally { await b.close(); }
+});
+
+live('footer: the copy of slide 1 for readers without script keeps the author\'s words on the footer line', async () => {
+  const f = path.join(tmp, 'no-script.html'); fs.writeFileSync(f, create(deck(RIGHT, [chart()])).html);
+  const b = await pw.chromium.launch(); try {
+    const p = await (await b.newContext({viewport: {width: 1100, height: 700}, javaScriptEnabled: false})).newPage(); await p.goto(pathToFileURL(f).href);
+    const box = await p.locator('.still').boundingBox(), l = await p.locator('.still .el', {hasText: '● tickets'}).boundingBox(), foot = await p.locator('.still .el', {hasText: 'Landscape'}).boundingBox();
+    assert.ok(Math.abs(l.y - foot.y) < 14 && l.x + l.width <= foot.x + 1 && l.x > box.x + box.width / 3, JSON.stringify({l, foot}));
+  } finally { await b.close(); }
 });
 
 live('footer: the starter shows the page count and nothing else on the footer line, on every slide', async () => {
