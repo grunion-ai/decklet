@@ -554,8 +554,8 @@ export function validate(deck, research = null) {
     // K17: the foot line as the engine draws it — a left-anchored footer hands the left to a seated source (its text moves next to
     // the counter), a right foot row hangs 16px left of the footer's text
     const F = footerOf(s), seated = s.els.some(r => footOf(r, s) === 'left');
-    let FR = F && ({...F, over: 0, w: 'auto', ...(footRight(F) ? {right: MGN} : {x: Math.max(MGN, F.x ?? 0)})});
-    if (FR && seated && !footRight(F)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; }
+    let FR = F && ({...F, over: 0, ...(footRight(F) ? {w: 'auto', right: MGN} : {x: Math.max(MGN, F.x ?? 0)})});
+    if (FR && seated && !footRight(F)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
     const fr = FR && rectOf(FR, s);
     const seat = r => { const k = footOf(r, s); if (!k) return r; if (!F) return {...r, _foot: k}; const o = {...r, y: F.y, foot: undefined, _foot: k};
       if (k === 'right') { const rr = rectOf({...o, x: 0, right: undefined}, s); o.right = W - (fr ? fr.x : W - MGN) + 16; o.w = rr ? rr.w : o.w; delete o.x; }
@@ -627,7 +627,7 @@ export function validate(deck, research = null) {
   // text), orthogonal rules, Stat rows and master rows are never coverage. Naming a layout or template exempts nothing;
   // a words slide says so: the opener, statement and closer kinds (TEXT_KINDS), or textOnly: true on the slide.
   const COVER = 0.08, GAP = 24, REACH = 60;
-  const EDGE = Math.round((isNum(W) ? W : 960) * 0.0625), MG = Math.max(EDGE, deck.styles && isNum(deck.styles.margin) ? deck.styles.margin : 0);
+  const EDGE = Math.round((isNum(W) ? W : 960) * 0.0625), MG = deck.styles && isNum(deck.styles.margin) ? deck.styles.margin : EDGE;
   const content = isNum(W) && isNum(H) ? {x: MG, y: MG, w: W - 2 * MG, h: H - 2 * MG} : null;
   const coverage = (s, els, rt) => {
     if (!content || content.w <= 0 || content.h <= 0) return 1;
@@ -686,7 +686,7 @@ export function validate(deck, research = null) {
       const y0 = Math.max(0, Math.floor((b.y - content.y) / CELL)), y1 = Math.min(hit.length / cols, Math.ceil((b.y + b.h - content.y) / CELL));
       for (let y = y0; y < y1; y++) hit.fill(1, y * cols + x0, Math.max(y * cols + x0, y * cols + x1));
     }
-    return hit.reduce((n, v) => n + v, 0) / hit.length;
+    return hit.reduce((n, v) => n + v, 0) / Math.min(hit.length, Math.ceil((W - 2 * EDGE) / CELL) * Math.ceil((H - 2 * EDGE) / CELL));
   };
   const NEAR = 120;   // px: a logo this close to a name is beside it
   // deck.entities: 'Xometry' or ['nTop', 'nTopology'] (the first name reports, any alias matches), whole words, any case
