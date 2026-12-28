@@ -178,6 +178,8 @@ test('validate: a footer is as wide as its words, whatever its row declares, as 
   const clash = foot => { const v = validate(create({w: 960, h: 540, master: [{id: 'foot', footer: 1, role: 'Label', text: 'decklet', y: 500, ...foot}], slides: [{textOnly: true,
     els: [{x: 60, y: 60, w: 600, role: 'H1', text: 'Hi'}, {x: 60, y: 500, w: 595, h: 14, role: 'Label', text: 'Audited, June'}]}]}, {style: kit('ocean-ember')}).deck); return [...v.errors, ...v.warnings].filter(m => /overlaps/.test(m)); };
   assert.deepEqual(clash({x: 660, w: 240, align: 'right'}), []);
+  const rail = {w: 960, h: 540, draft: true, styles: {margin: 60}, master: [{id: 'foot', footer: 1, x: 60, y: 506, w: 340, role: 'Label', text: 'Landscape'}], slides: [{template: 'logo-rail-mark'}]};
+  assert.ok(validate(create(rail, {}).deck).errors.some(m => /master foot .* els\[0\] \(box\)/.test(m)), 'a left footer that starts on a panel is an error still');
   assert.equal(clash({right: 60, w: 'auto', text: 'A footer long enough to run under the words that sit beside it on this line'}).length, 1);
 });
 live('the counter sits on the kit\'s margin on every slide of the starter and the explainer, under every kit', () => withBrowser(pw.chromium, async b => {
