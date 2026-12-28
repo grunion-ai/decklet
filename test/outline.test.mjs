@@ -140,6 +140,20 @@ live('an outlined text box still takes a fill: the button has a third stop', asy
   } finally { await b.close(); }
 });
 
+live('the button stays on its stop when a press adds or takes one away, however often it was pressed', async () => {
+  const {b, p} = await launch(); try {
+    const stop = async () => (await p.getAttribute('#tb .aim', 'aria-label')).split(' ')[0];
+    for (const presses of [1, 3, 5]) {
+      await select(p, 0); for (let k = 0; k < presses; k++) await p.click('#tb .aim');
+      assert.equal(await stop(), 'Outline'); await p.click('#tb [data-edge="var(--accent)"]'); assert.equal(await stop(), 'Outline', `${presses} presses, outline on`);
+      await p.click('#tb .sw.on[data-edge]'); assert.equal('bd' in await row(p, 0), false); assert.equal(await stop(), 'Outline', `${presses} presses, outline off`);
+      await select(p, 1);
+    }
+    await select(p, 0); await p.click('#tb .aim'); await p.click('#tb [data-edge="var(--accent)"]'); await p.click('#tb .aim'); assert.equal(await stop(), 'Fill');
+    await p.click('#tb [data-fill="var(--muted)"]'); assert.equal(await stop(), 'Fill'); assert.equal((await row(p, 0)).bg, 'var(--muted)'); assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
 live('a clear frame keeps its outline, on a master too, and the press leaves no undo step and no copy', async () => {
   const {b, p} = await launch(stage([{x: 60, y: 60, w: 100, h: 60, bg: 'transparent', bd: '2px solid var(--accent)'}, {x: 200, y: 60, w: 100, h: 60, bg: 'none', bd: '2px solid var(--accent)'}])); try {
     for (const k of [0, 1, 'm:frame']) {
