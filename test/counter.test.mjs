@@ -174,7 +174,7 @@ test('validate: the foot line is measured on the margin a style file brings, whe
   assert.deepEqual(hits(RIGHTFOOT, 170, 60, [{slot: 'source', text: 'Source · desk log'}]), [0, 1], 'so does the source');
 });
 
-test('validate: a footer is as wide as its words, whatever its row declares, as the engine draws it', () => {
+test('validate: a footer keeps the left edge its row declares, and its right edge moves to the margin', () => {
   const clash = foot => { const v = validate(create({w: 960, h: 540, master: [{id: 'foot', footer: 1, role: 'Label', text: 'decklet', y: 500, ...foot}], slides: [{textOnly: true,
     els: [{x: 60, y: 60, w: 600, role: 'H1', text: 'Hi'}, {x: 60, y: 500, w: 595, h: 14, role: 'Label', text: 'Audited, June'}]}]}, {style: kit('ocean-ember')}).deck); return [...v.errors, ...v.warnings].filter(m => /overlaps/.test(m)); };
   assert.deepEqual(clash({x: 660, w: 240, align: 'right'}), []);

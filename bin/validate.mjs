@@ -554,7 +554,8 @@ export function validate(deck, research = null) {
     // K17: the foot line as the engine draws it — a left-anchored footer hands the left to a seated source (its text moves next to
     // the counter), a right foot row hangs 16px left of the footer's text
     const F = footerOf(s), seated = s.els.some(r => footOf(r, s) === 'left');
-    let FR = F && ({...F, over: 0, ...(footRight(F) ? {w: 'auto', right: MGN} : {x: Math.max(MGN, F.x ?? 0)})});
+    const left = F && isNum(F.w) ? (F.right != null ? W - F.right - F.w : F.x ?? 0) : null;
+    let FR = F && ({...F, over: 0, ...(footRight(F) ? {right: MGN, ...(left != null && {w: Math.max(0, W - MGN - left)})} : {x: Math.max(MGN, F.x ?? 0)})});
     if (FR && seated && !footRight(F)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
     const fr = FR && rectOf(FR, s);
     const seat = r => { const k = footOf(r, s); if (!k) return r; if (!F) return {...r, _foot: k}; const o = {...r, y: F.y, foot: undefined, _foot: k};
