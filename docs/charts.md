@@ -13,7 +13,7 @@ One row is one chart. `create` expands it into bars, lines, dots, labels and a b
 - **Monochrome depth.** The first series is the full accent; a `compare` value draws a second bar or stroke at 60% opacity; an item flagged `muted:true` goes grey so the takeaway reads in the chart.
 - **A line is one stroke with dots.** 2.5px accent segments, 8px dots. Value labels beside a rising stroke are placed automatically at the first of six spots (above, above-left, above-right, then below) that touches no stroke, dot, leader or other label — the offset the branded deck had to find by hand.
 - **Annotations are words at a point.** `{at: index, text}` turns that dot green (`var(--ok, var(--accent))`) and hangs a hairline leader from a `Caption` at the top of the box; the point's own value label moves below to keep the leader clear.
-- **Source line in Caption at the bottom** of the box, from `source`.
+- **Source line in Caption at the bottom** of the box, from `source`. The slide's own `source` slot sits on the foot line instead.
 
 ## Ranked horizontal bars: `mark: 'hbar'`
 

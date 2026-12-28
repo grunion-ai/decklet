@@ -174,7 +174,7 @@ test('diagram: palette — a token prefix maps every colour to that palette\'s t
 test('diagram: docs/figures.md states where a group label sits, where an edge label lands and lifts, the fits() rule, and both import paths; SKILL.md links it', () => {
   assert.match(fs.readFileSync(path.join(root, 'SKILL.md'), 'utf8'), /\[docs\/figures\.md\]\(docs\/figures\.md\)/, 'GRAPHICS sends the reader to the figure reference');
   const doc = fs.readFileSync(path.join(root, 'docs/figures.md'), 'utf8');
-  const figures = doc.slice(doc.indexOf('## The spec API'), doc.indexOf('## The nine figures'));
+  const figures = doc.slice(doc.indexOf('## The spec API'), doc.indexOf('## The figure templates'));
   assert.match(figures, /X\(g\.x\) ?\+ ?12, ?Y\(g\.y\) ?\+ ?6/, 'the group label corner');
   assert.match(figures, /Y\(tops\) ?[-−] ?22/, 'the lift');
   assert.match(figures, /does not fit/, 'when it lifts');

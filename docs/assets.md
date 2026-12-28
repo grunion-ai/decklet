@@ -68,6 +68,10 @@ node bin/assets.mjs monogram "Hexagon AB" --out assets/logos
 
 Writes the fallback directly: a 64×64 rounded square with up to two initials in white.
 
+## Clips
+
+A clip is a short cropped GIF of a real interaction (`docs/record-clips.mjs`): ≤ 3 s, ≤ 48 colours, ~10 fps, embedded like any image. A clip of the thing working beats a screenshot of it.
+
 ## Offline and tests
 
 `lib/assets.mjs` holds the pure half: slugs, path bounding boxes (lines, both Bézier kinds with their extrema, arcs), viewBox fitting, plate detection, a PNG decoder and encoder, transparent-padding trim, candidate ranking with the wrong-company check, the redirect-host check (`sameOrSubdomain`), the blank-plate check (`nearUniformColor`), the consent-overlay CSS and the locked manifest write. `test/assets.test.mjs` covers it offline against fixtures: a vendor homepage with a customer-logo strip, sixteen parallel writes into one manifest, local SVG/PNG fixtures for `--file` (a real mark, a blank plate, a missing file, a bad extension), and a mocked `fetch` for the redirect guard, so the off-domain and same-domain-redirect cases never touch the network. `DECKLET_ASSETS_OFFLINE=1` makes every network source fail, which is how the test drives the monogram fallback and `--strict`. The network tests skip when jsDelivr is unreachable and the screenshot test skips without Playwright.
