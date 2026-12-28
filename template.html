@@ -629,7 +629,7 @@ hydrate();
 // HUD icons move once: on load, a beat apart; then once per hover; never on a loop — one run per trigger
 const miPlay=(h)=>{const ms=+h.dataset.ms||0;if(!ms||h.dataset.on||matchMedia('(prefers-reduced-motion: reduce)').matches)return;h.dataset.on='1';const parts=[...h.querySelectorAll('[data-mi]')];for(const p of parts)p.classList.add(...p.dataset.mi.split(' '));setTimeout(()=>{for(const p of parts)p.classList.remove(...p.dataset.mi.split(' '));delete h.dataset.on},ms)};
 document.querySelectorAll('.mi').forEach((h,i)=>{h.addEventListener('mouseenter',()=>miPlay(h));setTimeout(()=>miPlay(h),300+i*90)});
-const deckName=()=>deck.title||'decklet';
+const deckName=()=>String(deck.title||'decklet').replace(/\s+/g,' ').trim();
 const W=deck.w||960,H=deck.h||540;
 // print pages: printable width in px at 96dpi, and the named @page size (Safari honours names only — and ignores `landscape`,
 // so a landscape or A3 deck prints right from Chromium / bin/pdf.mjs and Letter-portrait-clipped from Safari)
