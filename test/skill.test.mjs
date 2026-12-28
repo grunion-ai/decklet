@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {CGAP} from '../lib/connector.mjs';
+import {GAP} from '../lib/logo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
@@ -21,11 +23,22 @@ test('skill: SKILL.md stays inside the authoring budget', () => {
 
 test('skill: every docs/ reference exists and is linked from SKILL.md', () => {
   const doc = read('SKILL.md');
-  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md', 'design.md']) {
+  for (const f of ['editor.md', 'charts.md', 'connectors.md', 'figures.md', 'examples.md', 'import-html.md', 'verify.md', 'building.md', 'design.md', 'writing.md']) {
     assert.ok(fs.existsSync(path.join(root, 'docs', f)), 'docs/' + f + ' exists');
     assert.ok(doc.includes(`(docs/${f})`), 'SKILL.md links docs/' + f);
     assert.ok(words('docs/' + f) > 80, 'docs/' + f + ' carries the text, not a stub');
   }
+});
+
+test('skill: the words come before the plan, with a prose check and a door for a host with a copy agent (#152)', () => {
+  const doc = read('SKILL.md'), step = doc.slice(doc.indexOf('### Step 0'), doc.indexOf('### Step 1'));
+  assert.ok(doc.indexOf('## INPUTS') < doc.indexOf('### Step 0') && step.length > 0, 'the writing step sits between the research and the plan');
+  for (const re of [/copy\.md/, /prose check/, /\(docs\/writing\.md\)/, /copy agent/]) assert.match(step, re);
+  const guide = read('docs/writing.md');
+  for (const re of [/## 2\. The prose check/, /One claim per slide/, /unit, a period and a source/, /cut words or split the slide/]) assert.match(guide, re);
+  assert.match(read('docs/building.md'), /writing\.md/, 'the build loop starts from the words');
+  assert.match(doc.slice(doc.indexOf('## START HERE'), doc.indexOf('\n---\n', doc.indexOf('## START HERE'))), /\(docs\/writing\.md\)/, 'START HERE names the step');
+  assert.doesNotMatch(doc, /before any copy/, 'nothing else asks for the plan before the words');
 });
 
 test('skill: the moved rules are still written down somewhere', () => {
@@ -48,7 +61,7 @@ test('skill: SKILL.md keeps the authoring rules the split must not take with it'
   assert.match(doc, /A template carries its own density and \*\*overrides the deck's\*\*/, 'DENSITY states the override (U7.2)');
   assert.match(doc.slice(doc.indexOf('## TEMPLATE LIBRARY')), /is \*\*reading\*\*/, 'TEMPLATE LIBRARY says which templates are reading (U7.2)');
   assert.match(doc, /\| `slides` \|/, 'the formats table shows the supported format');
-  assert.ok(/[Ee]ight more are \*\*experimental\*\*/.test(doc), 'and names the experimental rest in one line');
+  assert.ok(/[Nn]ine more are \*\*experimental\*\*/.test(doc), 'and names the experimental rest in one line');
   assert.ok(!/^## (CHART ROW|CONNECTORS|GIFS AND IMAGES)/m.test(doc), 'the moved sections are gone from SKILL.md');
   assert.match(doc, /an animated GIF plays as-is/, 'the GIF rule folded into GRAPHICS');
 });
@@ -142,4 +155,13 @@ test('skill: v0.13.0 routes summaries and numbers to graphics and hands off HTML
   assert.match(doc, /foot is one line/, 'the one-line foot is documented');
   assert.match(doc, /HTML file only[^\n]*PDF only when (asked|the human asks)/, 'hand-off is the HTML file; a PDF only when asked');
   assert.match(doc, /129 finished slides/, 'the template count is current');
+});
+
+test('skill: the sentences a blind reader misread say what the code does', () => {
+  const doc = read('SKILL.md'), editor = read('docs/editor.md'), row = name => doc.split('\n').find(l => l.startsWith(`| \`${name}\` |`));
+  assert.ok(row('gap').includes(`\`10\`; connector row \`styles.gap\`, else ${CGAP}; logo row ${GAP}`), 'gap names its default for each kind of row');
+  assert.match(row('chart'), /`hbar` alone[^.]*`sort`[^.]*`highlight: true` on one datum/, 'highlight sits on one datum, and like sort works on hbar alone');
+  for (const [name, text] of [['SKILL.md', doc], ['docs/editor.md', editor]]) assert.doesNotMatch(text, /`rise` \([^)]*default/, `${name}: a row with no anim does not move`);
+  assert.match(doc, /`node bin\/serve\.mjs deck\.html --checkout --by <[^>]+>`[^.]*read-only[^.]*exit 1[^.]*retry[^\n]*`--checkin`/, 'checkout is one sentence in the contract');
+  for (const [name, text] of [['SKILL.md', doc], ['docs/editor.md', editor]]) for (const l of text.split('\n').filter(l => /^node bin\/create\.mjs .*--from deck\.html/.test(l))) assert.match(l, /--style/, `${name}: a rebuild without --style loses the look`);
 });
