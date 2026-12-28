@@ -1321,8 +1321,8 @@ function fillColors(now){
   probe.style.backgroundColor='';return [...out].map(([k,c])=>({c,on:k===on}));
 }
 const AIMS={text:['Text','<path d="M4 16 9.5 3 15 16M6 11.5h7"/><path d="M3 21.5h13" stroke-width="2.5"/>'],fill:['Fill','<rect x="2" y="4" width="16" height="16" rx="2" fill="currentColor"/>'],edge:['Outline','<rect x="2" y="4" width="16" height="16" rx="2" stroke-width="2.5"/>']};
-let tbAim={at:null,k:0};
-const aimBtn=(stops,to)=>{const [now,next]=[to,stops[(stops.indexOf(to)+1)%stops.length]].map(k=>AIMS[k][0]),t=`${now} color · press for ${next.toLowerCase()}`;return `<button class="aim" title="${t}" aria-label="${t}"><svg aria-hidden="true" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${AIMS[to][1]}<path d="m26 10 4 4 4-4"/></svg></button>`};
+let tbAim={at:null,to:null};
+const aimBtn=(stops,to)=>{const next=stops[(stops.indexOf(to)+1)%stops.length],t=`${AIMS[to][0]} color · press for ${AIMS[next][0].toLowerCase()}`;return `<button class="aim" data-next="${next}" title="${t}" aria-label="${t}"><svg aria-hidden="true" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${AIMS[to][1]}<path d="m26 10 4 4 4-4"/></svg></button>`};
 const edgeOf=r=>{const m=/^(\S+)\s+(solid|dashed|dotted|double)\s+(.+)$/.exec(r.bd||(r.box?'1.5px solid var(--accent)':r.tile?'1px solid var(--line)':''));return m&&parseFloat(m[1])!==0&&CSS.supports('color',m[3])?{w:m[1],s:m[2],c:m[3]}:null};
 const inked=r=>!!(r.line||r.curve||isConn(r)||r.donut!=null||r.svg||r.img||isLogo(r));
 function edgeDots(list,e){
@@ -1335,7 +1335,7 @@ function placeTb(){
   const ed=canvas.querySelector('.el[contenteditable="true"]');
   const k=ed?+ed.dataset.n:[...sel][0];const el=ed?slide().els[k]:selEl();
   if((!ed&&sel.size!==1)||!$('sheet').hidden){tb.hidden=true;tbAim.at=null;return}
-  if(tbAim.at!==i+':'+k)tbAim={at:i+':'+k,k:0};
+  if(tbAim.at!==i+':'+k)tbAim={at:i+':'+k,to:null};
   const s=slide(),src=el||(typeof k==='string'&&deck.master.find(m=>m.id===k.slice(2)));
   const r=src&&res(src,s),textual=!!(r&&(r.text||r.html));
   if(!src||!(textual||paints(r)||isConn(r))){tb.hidden=true;return}
@@ -1347,7 +1347,7 @@ function placeTb(){
   ['tb-roles','tb-colors'].forEach(id=>$(id).hidden=!textual);
   tb.querySelectorAll('#tb-inline [data-cmd]').forEach(b=>b.hidden=!textual);
   const fills=$('tb-fills'),edge=edgeOf(r),block=fillable(r)&&(!textual||inked(r)||!!(r.box||r.tile||r.bar||r.bg));fills.hidden=!block;
-  const stops=inked(r)?[]:block?['fill','edge']:textual?['text','edge',...fillable(r)?['fill']:[]]:[],to=stops[tbAim.k%stops.length],aim=stops.length?aimBtn(stops,to):'';
+  const stops=inked(r)?[]:block?['fill','edge']:textual?['text','edge',...fillable(r)?['fill']:[]]:[],to=stops.includes(tbAim.to)?tbAim.to:stops[0],aim=stops.length?aimBtn(stops,to):'';
   const paint=()=>{const list=fillColors(fillNow(r,node));return to==='edge'?edgeDots(list.map(x=>x.c),edge):list.map(({c,on})=>`<button class="sw${on?' on':''}" data-fill="${c}" style="background-color:${c}" title="Fill ${c}" aria-label="Fill ${c}"></button>`).join('')};
   fills.innerHTML=!block?'':(aim||FILL_ICON)+paint();
   const roles=Object.keys(deck.styles&&deck.styles.roles||{}),rw=$('tb-roles');
@@ -1367,7 +1367,7 @@ function placeTb(){
 tb.addEventListener('mousedown',e=>e.preventDefault()); // keep the text selection + focus alive
 tb.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.classList.contains('aim')){const had=document.activeElement===b;tbAim.k++;placeTb();if(had)tb.querySelector('.aim').focus();return}
+  if(b.classList.contains('aim')){const had=document.activeElement===b;tbAim.to=b.dataset.next;placeTb();if(had)tb.querySelector('.aim').focus();return}
   if(b.dataset.cmd){if(!(b.dataset.cmd==='bold'&&heavyRow()))document.execCommand(b.dataset.cmd);placeTb();return}
   if(b.dataset.link){ // the link MARK: wraps the selected run in <a href>, exactly as B wraps it in <b>. Empty field = unlink.
     const t0=canvas.querySelector('.el[contenteditable="true"]'),sr0=getSelection();
