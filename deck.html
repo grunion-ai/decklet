@@ -200,12 +200,13 @@ body.present #update{display:none}
 #tb .seg{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;}
 #tb .seg:not([hidden])~.seg:not([hidden]){border-left:1px solid var(--line);padding-left:4px}
 #tb-fills>svg{flex:none;margin:0 2px;color:var(--muted)}
+#tb .aim{flex:none;margin-right:3px;padding:4px 4px}#tb .aim svg{width:20px;height:13px}
 #tb .seg[hidden]{display:none}
 #tb button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 #tb .seg button svg{display:block} /* the link mark is a currentColor glyph beside B I U S̶ — it inverts with .on like they do */
 #tb button:disabled{opacity:.35;cursor:default}
 #tb .sw{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;border-radius:50%;border:2px solid var(--line)}
-#tb .sw.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg)}
+#tb .sw.on{border-color:var(--fg);box-shadow:0 0 0 1px var(--fg),inset 0 0 0 1px var(--bg)}
 @media (max-width:480px){#tb .seg{flex-wrap:wrap}} /* a phone: the eight roles and the swatches wrap inside the toolbar, never past the screen edge */
 /* contact sheet: the slide manager — 3 across, rows scroll, live thumbnails; ← Back (top-left) closes to the current slide */
 #sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;overflow-anchor:none;padding:24px;-webkit-user-select:none;user-select:none}
@@ -1320,12 +1321,22 @@ function fillColors(now){
   for(const k of free)if(top.has(k)||k===on)out.set(k,uses.get(k).c);
   probe.style.backgroundColor='';return [...out].map(([k,c])=>({c,on:k===on}));
 }
+const AIMS={text:['Text','<path d="M4 16 9.5 3 15 16M6 11.5h7"/><path d="M3 21.5h13" stroke-width="2.5"/>'],fill:['Fill','<rect x="2" y="4" width="16" height="16" rx="2" fill="currentColor"/>'],edge:['Outline','<rect x="2" y="4" width="16" height="16" rx="2" stroke-width="2.5"/>']};
+let tbAim={at:null,edge:false};
+const aimBtn=a=>{const b=tbAim.edge?a:'edge',t=`${AIMS[tbAim.edge?'edge':a][0]} color · press for ${AIMS[b][0].toLowerCase()}`;return `<button class="aim" title="${t}" aria-label="${t}"><svg aria-hidden="true" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${AIMS[tbAim.edge?'edge':a][1]}<path d="m26 10 4 4 4-4"/></svg></button>`};
+const edgeOf=r=>{const m=/^(\S+)\s+(solid|dashed|dotted|double)\s+(.+)$/.exec(r.bd||(r.box?'1.5px solid var(--accent)':r.tile?'1px solid var(--line)':''));return m&&CSS.supports('color',m[3])?{w:m[1],s:m[2],c:m[3]}:null};
+const area=r=>fillable(r)&&!r.line&&!r.curve&&!isConn(r)&&r.donut==null;
+function edgeDots(list,e){
+  const key=c=>{const p=$('tb-fills');p.style.backgroundColor='';p.style.backgroundColor=c;const k=getComputedStyle(p).backgroundColor;p.style.backgroundColor='';return k},on=e&&key(e.c);
+  if(e&&!list.some(c=>key(c)===on))list=[...list.slice(0,7),e.c];
+  return list.map(c=>{const t=`Outline ${c}${e&&key(c)===on?' · press to remove':''}`;return `<button class="sw${e&&key(c)===on?' on':''}" data-edge="${c}" style="background-color:${c}" title="${t}" aria-label="${t}"></button>`}).join('')}
 function placeTb(){
   // the row being edited wins over the selection: a row can be edited while others are still selected (sel.size > 1), and the
   // toolbar used to bail on that, so a double-click inside a multi-row selection edited the text with no roles, marks or colours
   const ed=canvas.querySelector('.el[contenteditable="true"]');
   const k=ed?+ed.dataset.n:[...sel][0];const el=ed?slide().els[k]:selEl();
-  if((!ed&&sel.size!==1)||!$('sheet').hidden){tb.hidden=true;return}
+  if((!ed&&sel.size!==1)||!$('sheet').hidden){tb.hidden=true;tbAim.at=null;return}
+  if(tbAim.at!==i+':'+k)tbAim={at:i+':'+k,edge:false};
   const s=slide(),src=el||(typeof k==='string'&&deck.master.find(m=>m.id===k.slice(2)));
   const r=src&&res(src,s),textual=!!(r&&(r.text||r.html));
   if(!src||!(textual||paints(r)||isConn(r))){tb.hidden=true;return}
@@ -1336,14 +1347,14 @@ function placeTb(){
   tb.hidden=false;
   ['tb-roles','tb-colors'].forEach(id=>$(id).hidden=!textual);
   tb.querySelectorAll('#tb-inline [data-cmd]').forEach(b=>b.hidden=!textual);
-  const fills=$('tb-fills');fills.hidden=!fillable(r);
-  if(!fills.hidden)fills.innerHTML=FILL_ICON+fillColors(fillNow(r,node)).map(({c,on})=>`<button class="sw${on?' on':''}" data-fill="${c}" style="background-color:${c}" title="Fill ${c}" aria-label="Fill ${c}"></button>`).join('');
+  const fills=$('tb-fills'),edge=edgeOf(r),block=fillable(r)&&(!textual||!!(r.box||r.tile||r.bar||r.bg));fills.hidden=!block;
+  fills.innerHTML=!block?'':(area(r)?aimBtn('fill'):FILL_ICON)+(area(r)&&tbAim.edge?edgeDots(fillColors('transparent').map(x=>x.c),edge):fillColors(fillNow(r,node)).map(({c,on})=>`<button class="sw${on?' on':''}" data-fill="${c}" style="background-color:${c}" title="Fill ${c}" aria-label="Fill ${c}"></button>`).join(''));
   const roles=Object.keys(deck.styles&&deck.styles.roles||{}),rw=$('tb-roles');
   rw.innerHTML=roles.map(n=>`<button data-role="${n}" class="${n===(src.role||(src.slot&&LAY(s)[src.slot]||{}).role)?'on':''}" title="${n}">${n}</button>`).join('');
   tb.querySelectorAll('[data-cmd]').forEach(b=>{b.disabled=!editing;b.classList.toggle('on',editing&&document.queryCommandState(b.dataset.cmd))});
   const bb=tb.querySelector('[data-cmd="bold"]'),hb=heavy(r);if(hb){bb.disabled=true;bb.classList.remove('on')}bb.title=hb?'Bold · the role is already bold':'Bold';bb.setAttribute('aria-label',bb.title);
   const run=editing&&!sr.isCollapsed&&runSpan(sr,node),cur=run?(run.getAttribute('style').match(/color:\s*([^;]+)/)||[])[1]:res(src,s).color;
-  $('tb-colors').innerHTML=deckColors().map(c=>`<button class="sw${c===(cur||'').trim()?' on':''}" data-color="${c}" style="background-color:${c}" title="${c}" aria-label="${c}"></button>`).join('');
+  $('tb-colors').innerHTML=!textual?'':(block?'':aimBtn('text'))+(!block&&tbAim.edge?edgeDots(deckColors(),edge):deckColors().map(c=>`<button class="sw${c===(cur||'').trim()?' on':''}" data-color="${c}" style="background-color:${c}" title="${c}" aria-label="${c}"></button>`).join(''));
   $('tb-master').hidden=!(el&&el.override);
   // above the row, unless that covers another text row or leaves the viewport: then below it (a Body edit left the Title visible)
   const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),up=rect.top-h-8;
@@ -1355,6 +1366,7 @@ function placeTb(){
 tb.addEventListener('mousedown',e=>e.preventDefault()); // keep the text selection + focus alive
 tb.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.classList.contains('aim')){const had=document.activeElement===b;tbAim.edge=!tbAim.edge;placeTb();if(had)tb.querySelector('.aim').focus();return}
   if(b.dataset.cmd){if(!(b.dataset.cmd==='bold'&&heavyRow()))document.execCommand(b.dataset.cmd);placeTb();return}
   if(b.dataset.link){ // the link MARK: wraps the selected run in <a href>, exactly as B wraps it in <b>. Empty field = unlink.
     const t0=canvas.querySelector('.el[contenteditable="true"]'),sr0=getSelection();
@@ -1375,6 +1387,14 @@ tb.addEventListener('click',e=>{
     snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
     slide().els[k].color=b.dataset.color;save();render();return;
   }
+  if(b.dataset.edge){
+    const words=()=>{const n=canvas.querySelector(typeof k==='number'?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`),g=document.createRange();g.selectNodeContents(n);return Math.max(...[...g.getClientRects()].map(q=>q.bottom))-Math.min(...[...g.getClientRects()].map(q=>q.top))};
+    if(t0)commitEdit();const was=words();snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k);tbAim.at=i+':'+k}
+    const el=slide().els[k],r=res(el,slide()),e=edgeOf(r);
+    if(!b.classList.contains('on'))el.bd=`${e?e.w+' '+e.s:(r.text||r.html?2:3)+'px solid'} ${b.dataset.edge}`;
+    else if(r.text||r.html||r.box||r.tile||r.bar||r.bg){delete el.bd;if(edgeOf(res(el,slide())))el.bd='none'}
+    render();if(!e&&(r.text||r.html)&&typeof r.w==='number'&&words()-was>8*canvas.getBoundingClientRect().width/W)el.w=r.w+4;
+    save();render();return}
   if(b.dataset.fill){
     if(t0)commitEdit();snap();if(typeof k!=='number'){k=fork(k.slice(2));sel.clear();sel.add(k)}
     const el=slide().els[k];el[fillProp(res(el,slide()))]=b.dataset.fill;save();render();return}
