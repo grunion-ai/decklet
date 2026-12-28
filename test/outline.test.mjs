@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import zlib from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 import {create} from '../bin/create.mjs';
 import {validate} from '../bin/validate.mjs';
@@ -124,10 +125,10 @@ live('the outline is in the saved file, after a reload, in the viewer, in the co
     const q = await (await b.newContext({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true})).newPage(); await q.goto(pathToFileURL(f).href); await q.waitForSelector('#vstrip .vpage .el[data-n="1"]');
     assert.equal(await q.$eval('#vstrip .vpage .el[data-n="1"]', e => getComputedStyle(e).borderTopColor), want[2], 'in the viewer');
     const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 30000}), p.click('#pdf')]);
-    const pdf = fs.readFileSync(await dl.path()), at = pdf.indexOf(Buffer.from([0xff, 0xd8, 0xff])), jpg = pdf.subarray(at, pdf.indexOf('endstream', at));
-    const px = await q.evaluate(async src => { const im = new Image(); im.src = src; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const s = im.width / 960; return [[61, 250], [160, 250]].map(([x, y]) => [...g.getImageData(Math.round(x * s), Math.round(y * s), 1, 1).data].slice(0, 3)); }, 'data:image/jpeg;base64,' + jpg.toString('base64'));
-    assert.ok(px[0].every(v => v > 200) && px[1][0] < 80, 'in the PDF: ' + JSON.stringify(px));
-    const deck = await p.evaluate(() => structuredClone(deck)); assert.deepEqual(validate(deck).errors, []); assert.deepEqual(p.errs, []);
+    const pdf = fs.readFileSync(await dl.path()), m = /\/Width (\d+) \/Height \d+ \/ColorSpace \/DeviceRGB \/BitsPerComponent 8 \/Filter \/FlateDecode \/Length (\d+) >>\nstream\n/.exec(pdf.toString('latin1'));
+    const rgb = zlib.inflateSync(pdf.subarray(m.index + m[0].length, m.index + m[0].length + +m[2])), at = (x, y) => { const s = m[1] / 960, o = (Math.round(y * s) * m[1] + Math.round(x * s)) * 3; return [...rgb.subarray(o, o + 3)]; };
+    assert.ok(at(61, 250).every(v => v > 200) && at(160, 250)[0] < 80, 'in the PDF: ' + at(61, 250) + ' beside ' + at(160, 250));
+    assert.deepEqual(validate(await p.evaluate(() => structuredClone(deck))).errors, []); assert.deepEqual(p.errs, []);
   } finally { await b.close(); }
 });
 

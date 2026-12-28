@@ -1330,13 +1330,13 @@ function placeTb(){
   ['tb-roles','tb-colors'].forEach(id=>$(id).hidden=!textual);
   tb.querySelectorAll('#tb-inline [data-cmd]').forEach(b=>b.hidden=!textual);
   const fills=$('tb-fills'),edge=edgeOf(r),block=fillable(r)&&(!textual||!!(r.box||r.tile||r.bar||r.bg));fills.hidden=!block;
-  if(block)fills.innerHTML=(area(r)?aimBtn('fill'):FILL_ICON)+(area(r)&&tbAim.edge?edgeDots(fillColors('transparent').map(x=>x.c),edge):fillColors(fillNow(r,node)).map(({c,on})=>`<button class="sw${on?' on':''}" data-fill="${c}" style="background-color:${c}" title="Fill ${c}" aria-label="Fill ${c}"></button>`).join(''));
+  fills.innerHTML=!block?'':(area(r)?aimBtn('fill'):FILL_ICON)+(area(r)&&tbAim.edge?edgeDots(fillColors('transparent').map(x=>x.c),edge):fillColors(fillNow(r,node)).map(({c,on})=>`<button class="sw${on?' on':''}" data-fill="${c}" style="background-color:${c}" title="Fill ${c}" aria-label="Fill ${c}"></button>`).join(''));
   const roles=Object.keys(deck.styles&&deck.styles.roles||{}),rw=$('tb-roles');
   rw.innerHTML=roles.map(n=>`<button data-role="${n}" class="${n===(src.role||(src.slot&&LAY(s)[src.slot]||{}).role)?'on':''}" title="${n}">${n}</button>`).join('');
   tb.querySelectorAll('[data-cmd]').forEach(b=>{b.disabled=!editing;b.classList.toggle('on',editing&&document.queryCommandState(b.dataset.cmd))});
   const bb=tb.querySelector('[data-cmd="bold"]'),hb=heavy(r);if(hb){bb.disabled=true;bb.classList.remove('on')}bb.title=hb?'Bold · the role is already bold':'Bold';bb.setAttribute('aria-label',bb.title);
   const run=editing&&!sr.isCollapsed&&runSpan(sr,node),cur=run?(run.getAttribute('style').match(/color:\s*([^;]+)/)||[])[1]:res(src,s).color;
-  if(textual)$('tb-colors').innerHTML=(block?'':aimBtn('text'))+(!block&&tbAim.edge?edgeDots(deckColors(),edge):deckColors().map(c=>`<button class="sw${c===(cur||'').trim()?' on':''}" data-color="${c}" style="background-color:${c}" title="${c}" aria-label="${c}"></button>`).join(''));
+  $('tb-colors').innerHTML=!textual?'':(block?'':aimBtn('text'))+(!block&&tbAim.edge?edgeDots(deckColors(),edge):deckColors().map(c=>`<button class="sw${c===(cur||'').trim()?' on':''}" data-color="${c}" style="background-color:${c}" title="${c}" aria-label="${c}"></button>`).join(''));
   $('tb-master').hidden=!(el&&el.override);
   // above the row, unless that covers another text row or leaves the viewport: then below it (a Body edit left the Title visible)
   const w=tb.offsetWidth,h=tb.offsetHeight,x=Math.max(4,Math.min(rect.left,innerWidth-w-4)),up=rect.top-h-8;
