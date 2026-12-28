@@ -309,7 +309,7 @@ test('chart: the number of a peak that reaches the top of the scale sits above t
   for (const values of [[3, 72, 81, 95, 29, 18, 80, 95, 73, 100, 80, 44, 26], [35, 48, 100, 52, 40, 38, 36, 33], [80, 95, 200, 110, 90, 85, 70], [240, 310, 600, 350, 280, 260], ...peaks]) assert.deepEqual(crossed(values), [], JSON.stringify(values));
 });
 
-const inkOf = r => { const w = Math.min(r.w, r.text.length * 6.6); return {x: r.x + (r.w - w) / 2, y: r.y + 2, w, h: 10}; };
+const inkOf = r => { const w = Math.min(r.w, r.text.length * 7.6); return {x: r.x + (r.w - w) / 2, y: r.y + 2, w, h: 10}; };
 const covered = rows => { const L = rows.filter(r => r.role === 'Label' && r.color === 'var(--fg)' && r.text).map(r => ({...inkOf(r), text: r.text})); return L.filter((a, k) => L.some((b, j) => j < k && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)).map(r => r.text); };
 const lineOf = (values, keep = () => true) => ({mark: 'line', data: values.map((value, k) => ({label: String(k + 1), value, ...(keep(k) ? {} : {text: ''})}))});
 const strict = (box, chart) => { const v = validateModel({w: 960, h: 540, density: 'reading', slides: [{layout: 'chart', els: [{slot: 'title', text: 'Growth'}, {slot: 'chart', ...box, chart}, {slot: 'takeaway', text: 'Up.'}, {slot: 'source', text: 'Desk log, 2026'}]}]}); return [...v.errors, ...v.warnings].filter(x => !/text only/.test(x)); };
@@ -332,7 +332,10 @@ test('chart: two numbers on a line keep air between them, and a long number on t
   const half = {x: 420, y: 176, w: 480, h: 250}, at = (chart, k) => ({...chart, annotations: [{at: k, text: 'Launch day'}]});
   const joined = rows => { const L = rows.filter(r => r.role === 'Label' && r.color === 'var(--fg)' && r.text).map(inkOf); return L.filter((a, k) => L.some((b, j) => j !== k && a.y < b.y + b.h && b.y < a.y + a.h && b.x >= a.x && b.x - a.x - a.w < 4)).length; };
   for (const [box, chart] of [[half, at(lineOf([217, 224, 230, 307, 333, 392, 513, 715, 735, 738, 760, 794, 924, 925]), 2)], [half, at(lineOf([17443242, 16095441, 15834465, 16177634, 17247724, 16261542]), 1)],
-    [{x: 60, y: 176, w: 840, h: 250}, lineOf([3316290, 4499961, 6266052, 8608494, 11273737, 13825217, 15894333, 17358040, 18296323, 18860357, 19186407, 19370638, 19473395, 19530297, 19561679, 19578949])]])
+    [{x: 60, y: 176, w: 840, h: 250}, lineOf([3316290, 4499961, 6266052, 8608494, 11273737, 13825217, 15894333, 17358040, 18296323, 18860357, 19186407, 19370638, 19473395, 19530297, 19561679, 19578949])],
+    [half, lineOf([12268, 22298, 45569, 73795, 90044, 95757, 97398, 97840, 97958, 97989])], [half, lineOf([3563743, 5305667, 7978186, 11273737, 14397091, 16700039, 18102891, 18860357, 19242874])],
+    [{x: 230, y: 176, w: 690, h: 250}, lineOf([245367, 445964, 911374, 1475905, 1800881, 1915136, 1947953, 1956809, 1959158, 1959778])],
+    [{x: 60, y: 176, w: 840, h: 250}, lineOf([273352, 311892, 361968, 425888, 505663, 602469, 716021, 844032, 982038, 1123840, 1262526, 1391771, 1506909, 1605432, 1686876, 1752300, 1803658, 1843247, 1873340, 1895972])]])
     assert.ok(!joined(chartRows({...box, chart}, roles)) || strict(box, chart).length, 'two numbers read as one: ' + JSON.stringify(chart.data.map(d => d.value)));
   const steep = chartRows({...half, chart: lineOf([7333274, 7133612, 7575474, 15076412, 6531806, 5659275, 16871546, 16074886, 7095112])}, roles), strokes = steep.filter(r => r.line && r.h === 2.5).map(r => [r.x, r.y, ...r.line]);
   const on = steep.filter(r => r.role === 'Label' && r.color === 'var(--fg)' && strokes.some(s => hits(s, inkOf(r))));
