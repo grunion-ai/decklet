@@ -86,6 +86,14 @@ test('styles: a kit\'s margin reaches the deck, and a margin the model sets itse
   }
 });
 
+test('styles: a margin smaller than the one the library is drawn on fails no shipped template for its size', () => {
+  const said = margin => validate(create({w: 960, h: 540, density: 'reading', slides: [{template: 'status-columns', els: [{slot: 'source', text: 'Source: tracker, 27 Dec'}]}]}, {style: {...kit('cyan-charcoal'), margin}}).deck).warnings.filter(m => /text only/.test(m));
+  assert.deepEqual([said(60), said(48), said(20)], [[], [], []]);
+});
+test('styles: a margin that is no size is left out, as it was before a margin reached the deck', () => {
+  const model = {w: 960, h: 540, slides: [{els: [{x: 60, y: 60, w: 600, role: 'H1', text: 'One'}]}]}, bare = create(model, {style: {roles: kit('warm').roles}}).deck.styles.margin;
+  for (const margin of ['72px', -20, NaN]) assert.equal(create(model, {style: {roles: kit('warm').roles, margin}}).deck.styles.margin, bare, String(margin));
+});
 test('styles: under every kit the starter and the explainer take its margin, and every problem they have there they also have at a margin of 60', () => {
   const problems = (m, s) => { const v = validateModel(m, s); return [...v.errors, ...v.warnings]; };
   const decks = {explainer: JSON.parse(fs.readFileSync(path.join(root, 'examples/explainer/model.json'), 'utf8')),
