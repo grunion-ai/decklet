@@ -8,7 +8,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {KITS} from '../examples/styles/index.mjs';
 import {create} from '../bin/create.mjs';
-import {validate, mergeStyle} from '../bin/validate.mjs';
+import {newModel} from '../bin/new.mjs';
+import {validate, validateModel, mergeStyle} from '../bin/validate.mjs';
 import {modelOf, fontWarnings} from '../bin/verify.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export { KITS } from '../examples/styles/index.mjs';   // the shelf itself names its kits; this file gates them
@@ -73,6 +74,26 @@ test('styles: the explainer validates with zero errors and builds under every ki
     for (const k of TOKENS) assert.ok(html.includes(`--${k}:${s.tokens[k]}`), `examples/styles/${n}: token ${k} reaches the file`);
     assert.equal(deck.styles.roles.Title.font, s.roles.Title.font, `examples/styles/${n}: the kit's roles are the deck's`);
     assert.doesNotMatch(html, /@import|<link[^>]+stylesheet|fonts\.googleapis/i, `examples/styles/${n}: no webfont`);
+  }
+});
+
+test('styles: a kit\'s margin reaches the deck, and a margin the model sets itself wins', () => {
+  const model = {w: 960, h: 540, slides: [{els: [{x: 60, y: 60, w: 600, role: 'H1', text: 'One'}]}]};
+  for (const n of KITS) {
+    const s = kit(n), where = `examples/styles/${n}`;
+    assert.equal(create(model, {style: s}).deck.styles.margin, s.margin, `${where}: the deck carries the kit's margin`);
+    assert.equal(create({...model, styles: {margin: 40}}, {style: s}).deck.styles.margin, 40, `${where}: the model's own margin wins`);
+  }
+});
+
+test('styles: under every kit the starter and the explainer take its margin, and every problem they have there they also have at a margin of 60', () => {
+  const problems = (m, s) => { const v = validateModel(m, s); return [...v.errors, ...v.warnings]; };
+  const decks = {explainer: JSON.parse(fs.readFileSync(path.join(root, 'examples/explainer/model.json'), 'utf8')),
+    ...Object.fromEntries(['reading', 'speaker'].map(density => [`the ${density} starter`, newModel({slides: 12, density})]))};
+  for (const n of KITS) for (const [name, m] of Object.entries(decks)) {
+    const s = kit(n), where = `examples/styles/${n}: ${name}`, at60 = problems({...m, styles: {margin: 60}}, s);
+    assert.equal(create(m, {style: s}).deck.styles.margin, s.margin, where);
+    assert.deepEqual(problems(m, s).filter(p => !at60.includes(p)), [], where);
   }
 });
 
