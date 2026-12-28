@@ -582,7 +582,7 @@ test('create: --title is model data (clean tab title, clean ⤓/⌘S filename), 
   assert.match(a.html, /<title>decklet<\/title>/, 'no sentinel and no interpolation in <title> — the runtime titles the document');
   assert.doesNotMatch(a.html, /\/\*\/?TITLE\*\//, 'the TITLE marker is gone from the engine');
   assert.equal(modelOf(a.html).title, 'x<y&z', '--title lands in the model, escaped by JSON not by HTML');
-  assert.match(tpl, /const deckName=\(\)=>deck\.title\|\|'decklet'/, 'one source for the tab title, the ⤓ PDF name and the ⌘S copy name');
+  assert.match(tpl, /const deckName=\(\)=>String\(deck\.title\|\|'decklet'\)/, 'one source for the tab title, the ⤓ PDF name and the ⌘S copy name');
   assert.doesNotMatch(tpl, /\.download=\(?document\.title/, 'a download is named for the deck, never for the tab: the tab carries the slide count');
   assert.equal((tpl.match(/\.download=\(?deckName\(\)/g) || []).length, 3, 'the PDF, the PPTX and the saved copy take the deck name');
   assert.equal(create(base, {}).deck.title, 'decklet');
@@ -1408,6 +1408,18 @@ live('live: the tab title counts the slides (deck title, then slide x of N) and 
   assert.deepEqual(titles, ['Two deals, one re-read · slide 1 of 3', 'Two deals, one re-read · slide 2 of 3', 'Two deals, one re-read · slide 3 of 3']);
   assert.equal(dl.suggestedFilename(), 'Two deals, one re-read.pdf', 'the download is named for the deck');
   assert.equal(letter, 'Letter · page 1 of 2', 'a document counts pages');
+});
+live('live: a number or a line break in the title still names the files', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const [title, name] of [[2026, '2026'], ['Q3 update\nBoard  review ', 'Q3 update Board review']]) {
+      const f = path.join(tmp, 'odd-title.html'); fs.writeFileSync(f, create({title, pptx: true, styles: {roles: modelOf(tpl).styles.roles}, slides: [{els: []}, {els: []}]}).html);
+      const p = await b.newPage(); await p.goto(pathToFileURL(f).href);
+      assert.equal(await p.title(), `${name} · slide 1 of 2`);
+      for (const kind of ['pdf', 'pptx']) { const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 15000}), p.click('#' + kind)]); assert.equal(dl.suggestedFilename(), `${name}.${kind}`); }
+      await p.close();
+    }
+  } finally { await b.close(); }
 });
 live('live: the slide count stays in the tab: the contact sheet keeps it true, and a saved file and a printed PDF carry the bare name', async () => {
   const f = path.join(tmp, 'count-kept.html'), pdf = path.join(tmp, 'count-kept.pdf');
