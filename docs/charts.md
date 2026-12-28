@@ -8,12 +8,12 @@ One row is one chart. `create` expands it into bars, lines, dots, labels and a b
 - **Bars start at zero.** Every bar stands on the baseline; `encoding.min` is honoured on a line only (a rate hovering at 58–66 need not be plotted from zero).
 - **Bars are square.** A bar in every form (`bar`, `hbar`, a `compare` series, a template's bars) has square corners at both ends. A style that wants rounding sets `radius` on the row as one number, which rounds all four corners; one end alone is never rounded.
 - **One explicit scale with a max label.** The top of the plot is `encoding.max` or the smallest 1·1.2·1.5·2·2.5·3·4·5·6·8 × 10ⁿ above the data, stated as a `Label` tick at the left; `0` (or `min`) sits at the baseline.
-- **Direct value labels, no legend.** Every point or bar carries its number in `Label`, `var(--fg)`; `text` on a datum overrides the formatting (`"$1.2M"`).
+- **Direct value labels, no legend.** Every point or bar carries its number in `Label`, `var(--fg)`; `text` on a datum overrides the formatting (`"$1.2M"`), and `text: ''` leaves the point without a number. Each label is as wide as its number, so long numbers on many points or on narrow columns run out of room. `validate`, or `verify` for a number on the stroke, then names the labels: shorten them with `text`, or keep only the points that matter. `text` covers the first series; a `compare` value always prints its number.
 - **Grey dashed baseline.** `var(--muted)`, 1px, `dash:1`.
 - **Monochrome depth.** The first series is the full accent; a `compare` value draws a second bar or stroke at 60% opacity; an item flagged `muted:true` goes grey so the takeaway reads in the chart.
 - **A line is one stroke with dots.** 2.5px accent segments, 8px dots. Value labels beside a rising stroke are placed automatically at the first of six spots (above, above-left, above-right, then below) that touches no stroke, dot, leader or other label — the offset the branded deck had to find by hand.
 - **Annotations are words at a point.** `{at: index, text}` turns that dot green (`var(--ok, var(--accent))`) and hangs a hairline leader from a `Caption` at the top of the box; the point's own value label moves below to keep the leader clear.
-- **Source line in Caption at the bottom** of the box, from `source`.
+- **Source line in Caption at the bottom** of the box, from `source`. The slide's own `source` slot sits on the foot line instead.
 
 ## Ranked horizontal bars: `mark: 'hbar'`
 

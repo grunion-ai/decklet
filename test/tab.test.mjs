@@ -131,7 +131,7 @@ for (const bn of projects()) live(`data address (${bn}): the deck names itself d
   const ctx = await context(); const p = watch(await ctx.newPage());
   await p.goto('data:text/html;charset=utf-8,' + encodeURIComponent('<!doctype html>' + create(model()).html));
   assert.equal(await settled(p), 'tab');
-  assert.deepEqual(await p.evaluate(() => [$('nosave').querySelector('span').textContent, $('autosave').dataset.tip, $('autosave').getAttribute('aria-label')]), [TABMSG('deck.html'), TABMSG('deck.html'), TABMSG('deck.html')]);
+  assert.deepEqual(await p.evaluate(() => [$('nosave').querySelector('span').textContent, $('autosave').dataset.tip, $('autosave').getAttribute('aria-label')]), Array(3).fill(TABMSG('').split(' Host it')[0]));
   const tall = await p.evaluate(() => { const long = 'word<b>'.repeat(4000) + ' ' + 'x'.repeat(20000), nb = $('nosave'), t = $('toast'); nb.querySelector('span').textContent = long; nb.hidden = false; t.textContent = long; t.hidden = false; return [nb, t].map(e => Math.round(e.getBoundingClientRect().height)); });
   assert.ok(tall.every(h => h > 0 && h <= 3 * 16 + 20), `three 16px lines at most, got ${tall}`);
   await p.keyboard.press('ArrowRight');

@@ -32,9 +32,9 @@ for (const bn of lanes) live(`${bn}: an edit persists: a click adds a slide, a f
   assert.equal(await p.evaluate(() => deck.slides.length), 5, 'a tap added a slide');
   [x, y] = await center(p, '#grid-btn'); await p.mouse.click(x, y); await p.waitForTimeout(80);
   assert.equal(await p.evaluate(() => sheet.hidden), false, 'a tap opened the sheet');
-  await touchDrag(p, 0, 2); await p.waitForTimeout(250);
+  await touchDrag(p, 0, 2); await p.waitForFunction(() => deck.slides[0].els[0].text !== 'One', null, {timeout: 5000}).catch(() => {});
   assert.deepEqual(await p.evaluate(() => deck.slides.map(s => s.els[0].text)), ['New slide', 'Two', 'One', 'Three', 'Four'], 'a finger reordered the sheet');
-  await p.waitForTimeout(300); await p.reload(); await settled(p);
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem(KEY))?.slides[0].els[0].text === 'New slide', null, {timeout: 5000}).catch(() => {}); await p.reload(); await settled(p);
   assert.deepEqual(await p.evaluate(() => [deck.slides.length, deck.slides.map(s => s.els[0].text), log.length]), [5, ['New slide', 'Two', 'One', 'Three', 'Four'], 2], 'both edits came back after the reload');
   assert.deepEqual(p.errs, []);
 }));

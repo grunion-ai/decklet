@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // decklet new — the starter model. Every run of the parity study hand-assembled the deck's top level, and the first
 // validate of the study was an error on deck.w in four runs out of four. This writes that top level once, correctly:
-// format, canvas, styles.margin, one right-anchored master footer, and a run of slides that climbs the shape ladder
+// format, canvas, one right-anchored master footer, and a run of slides that climbs the shape ladder
 // the study's best decks climbed. What comes out passes `validate --strict` and `verify --strict` untouched, so the
 // author's first loop is replacing placeholder copy rather than debugging geometry.
 //
@@ -12,6 +12,7 @@ import {fileURLToPath} from 'node:url';
 import {diagramSlide} from '../lib/diagram.mjs';
 import KITS from '../examples/styles/index.mjs';
 import {isMain} from '../lib/is-main.mjs';
+import {FORMATS} from './validate.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CO = 'Meridian Freight';                 // fictional: no client residue in anything this writes
@@ -130,7 +131,6 @@ export function newModel({slides = 8, density = 'reading', space = null} = {}) {
   return {
     title: `${CO} — ${MARK} deck`,
     format: 'slides', w, h, density,
-    styles: {margin: 60},
     // Master discipline (SKILL.md): one master row carries footer:1 and the engine draws the page counter with it.
     // Right-anchored with w:'auto' is the anchoring that passes --strict; never type "3 / 9" into a row.
     master: [{id: 'foot', footer: 1, right: 60, y: h - 34, w: 'auto', role: 'Label', nowrap: 1, text: `${CO} · ${MARK}`}],
@@ -143,7 +143,8 @@ export function newModel({slides = 8, density = 'reading', space = null} = {}) {
 export function manifest({slides, density, style, layouts}) {
   return `# Coverage manifest
 
-Fill this in **before** you touch the model. It is step 1 of the build loop
+Write the words first, in \`copy.md\` ([docs/writing.md](https://github.com/grunion-ai/decklet/blob/main/docs/writing.md)).
+Then fill this in **before** you touch the model. It is step 1 of the build loop
 ([docs/building.md](https://github.com/grunion-ai/decklet/blob/main/docs/building.md)), and the second pass ticks it
 against the rendered PNGs: a line with no PNG is a missing item.
 
@@ -159,11 +160,17 @@ ${layouts.map((l, i) => `|  | ${i + 1} | ${l} |  |`).join('\n')}
 `;
 }
 
+const startOf = format => 'examples/' + (/^(carousel|story)/.test(format) ? 'launch-carousel' : format === 'slides-4x3' ? 'quarterly-update' : 'one-pager');
+
 if (isMain(import.meta.url)) {
   const a = process.argv.slice(2), o = {};
   for (let k = 0; k < a.length; k++) if (a[k].startsWith('--')) o[a[k].slice(2)] = a[k + 1] && !a[k + 1].startsWith('--') ? a[++k] : true;
   const die = m => { console.error(m); process.exit(2); };
-  if (!o.out) die('usage: node bin/new.mjs --out model.json [--slides 8] [--density reading|speaker] [--style <kit>] [--space WxH]');
+  const usage = 'usage: node bin/new.mjs --out model.json [--slides 8] [--density reading|speaker] [--style <kit>] [--space WxH]';
+  const odd = Object.keys(o).find(k => !['out', 'slides', 'density', 'style', 'space', 'format'].includes(k)); if (odd) die(`--${odd} is not an option of new.mjs\n${usage}`);
+  if (o.format != null && !FORMATS.includes(o.format)) die(`"${o.format}" is not a format: ${FORMATS.join(', ')}`);
+  if (o.format != null && o.format !== 'slides') die(`new.mjs writes the slides format. For ${o.format}, copy ${startOf(o.format)}/model.json and its style.json, set "format": "${o.format}" and replace every word`);
+  if (!o.out) die(usage);
   const slides = o.slides == null ? 8 : Number(o.slides);
   if (!Number.isInteger(slides) || slides < MIN || slides > MAX) die(`--slides must be ${MIN}..${MAX} — the shape ladder has ${MAX} rungs, and a deck that repeats a layout is worse than a shorter one`);
   const density = o.density == null ? 'reading' : String(o.density);
@@ -171,7 +178,7 @@ if (isMain(import.meta.url)) {
   if (o.style && !KITS.includes(o.style)) die(`--style "${o.style}" is not on the shelf: ${KITS.join(', ')}`);
   if (o.space && !/^\d+x\d+$/.test(o.space)) die('--space must be WxH, e.g. 960x540');
 
-  const dir = path.dirname(path.resolve(o.out));
+  const dir = path.dirname(path.resolve(o.out)); fs.mkdirSync(dir, {recursive: true});
   const model = newModel({slides, density, space: o.space || null});
   const $schema = path.relative(dir, fileURLToPath(new URL('../schemas/model.schema.json', import.meta.url))).split(path.sep).join('/');
   fs.writeFileSync(o.out, JSON.stringify({$schema, ...model}, null, 2) + '\n');
@@ -185,5 +192,5 @@ if (isMain(import.meta.url)) {
   }
   const style = o.style ? ` --style ${path.relative(process.cwd(), path.join(dir, 'style.json'))}` : '';
   console.log(`wrote ${wrote.map(f => path.relative(process.cwd(), f)).join(' · ')} — ${slides} slides, ${density} density`);
-  console.log(`next: fill MANIFEST.md, then node bin/validate.mjs ${path.relative(process.cwd(), o.out)}${style} --strict`);
+  console.log(`next: write copy.md (docs/writing.md), fill MANIFEST.md, then node bin/validate.mjs ${path.relative(process.cwd(), o.out)}${style} --strict`);
 }

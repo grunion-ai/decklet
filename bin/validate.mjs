@@ -15,7 +15,9 @@ import {checkChart, expandCharts} from '../lib/chart.mjs';
 import {stampIds} from '../lib/edits.mjs';
 import {PLATES, isLogoRow, logoGeom} from '../lib/logo.mjs';
 import {isMain} from '../lib/is-main.mjs';
+import {orExit, readJson, readStyle} from '../lib/input.mjs';
 import {suggest} from '../lib/suggest.mjs';
+import {researchReport, researchOf} from '../lib/research.mjs';
 import {STYLES as CSTYLES, isConnector, route, gapOf, strokeOf} from '../lib/connector.mjs';
 
 export const ROLES = ['Title', 'Supertitle', 'H1', 'H2', 'Body', 'Caption', 'Label', 'Stat'];
@@ -102,6 +104,7 @@ export function mergeStyle(deck, style) {
   deck.styles = deck.styles || {};
   deck.styles.roles = {...(style.roles || {}), ...(deck.styles.roles || {})};
   deck.styles.pad = {...(style.pad || {}), ...(deck.styles.pad || {})};
+  if (deck.styles.margin == null && style.margin >= 0 && typeof style.margin === 'number') deck.styles.margin = style.margin;
   if (deck.styles.gap == null && style.gap != null) deck.styles.gap = style.gap;
   return deck;
 }
@@ -114,6 +117,9 @@ export const FIXES = {
   'air/gap': () => ['move the rows styles.gap apart', 'over: 1 for a deliberate overlay'],
   'air/arrow-end': () => BOX_END,
   'air/touches-box': () => BOX_END,
+  'source/unlisted': () => ['a row in the research file: figure, document, link, date', 'the word name in that row, for a number inside a name', 'take the number off the slide'],
+  'source/entry-incomplete': () => ['the link and the retrieval date on that row', 'a cell that says brief, derived or name, where that is the source'],
+  'source/category': () => ['the document name and its date'],
   'coverage/text-only-picture': () => ['add one graphic: a chart, figure, image or logo group', 'a layout made of words: content, bullets or two-cols'],
   'coverage/text-only': () => ['add one graphic: a chart, figure, image or logo group', 'textOnly: true for a words slide'],
   'density/budget': () => ['split the slide', 'cut words'],
@@ -123,7 +129,7 @@ export const FIXES = {
   'entity/prose-without-logo': () => ['a logo row for the company on the slide'],
 };
 
-export function validate(deck) {
+export function validate(deck, research = null) {
   const stands = new Set();   // stand-in marks on a draft sheet: one line at the end, not one per row
   const errors = [], warnings = [];
   const diagnostics = [];
@@ -375,7 +381,8 @@ export function validate(deck) {
     if (r.svg && /<script|href\s*=\s*["']https?:/i.test(r.svg)) E('contract/svg-script', `${where}: svg contains script or external href`);
     // a stand-in mark is a drawing aid, never a shipped brand: a real deck must replace it, a sample sheet says deck.draft
     if (r.placeholder != null) { if (deck.draft) stands.add(String(r.placeholder)); else E('assets/placeholder', `${where}: placeholder mark "${r.placeholder}" may not ship — swap in the real logo, or set deck.draft on a sample sheet`); }
-    if (textual && /^\s*\d+\s*\/\s*\d+\s*$/.test(plain(r))) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
+    const page = textual && /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(plain(r));
+    if (page && +page[1] <= +page[2]) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
     // geometry: inside the canvas (slot geometry resolved)
     const right = r.after != null ? null : r.right ?? (r.x == null && slot ? slot.right : null), y = r.y ?? (slot && slot.y) ?? 0, w = r.w ?? (slot && slot.w);
     const x = r.after != null ? ((placed(r, s) || {}).row || {}).x ?? 0 : right != null ? (isNum(w) ? W - right - w : 0) : r.x ?? (slot && slot.x) ?? 0;
@@ -545,13 +552,15 @@ export function validate(deck) {
     s.els.forEach((r, ei) => { row(r, `slides[${si}].els[${ei}]`, s); if (r && r.slot) { if (used.has(r.slot)) Wn('slot/bound-twice', `slides[${si}]: slot "${r.slot}" bound twice`); used.add(r.slot); } });
     // the master rows this slide shows sit in the same set — a footer chip and a slide's last row owe each other the same air
     // K17: the foot line as the engine draws it — a left-anchored footer hands the left to a seated source (its text moves next to
-    // the counter), a left foot row keeps its x on the footer's y, a right one hangs 16px left of the footer's text
+    // the counter), a right foot row hangs 16px left of the footer's text
     const F = footerOf(s), seated = s.els.some(r => footOf(r, s) === 'left');
-    let FR = F && ({...F, over: 0});
-    if (FR && seated && !footRight(FR)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
+    const left = F && isNum(F.w) ? (F.right != null ? W - F.right - F.w : F.x ?? 0) : null;
+    let FR = F && ({...F, over: 0, ...(footRight(F) ? {right: MGN, ...(left != null && {w: Math.max(0, W - MGN - left)})} : {x: Math.max(MGN, F.x ?? 0)})});
+    if (FR && seated && !footRight(F)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
     const fr = FR && rectOf(FR, s);
     const seat = r => { const k = footOf(r, s); if (!k) return r; if (!F) return {...r, _foot: k}; const o = {...r, y: F.y, foot: undefined, _foot: k};
       if (k === 'right') { const rr = rectOf({...o, x: 0, right: undefined}, s); o.right = W - (fr ? fr.x : W - MGN) + 16; o.w = rr ? rr.w : o.w; delete o.x; }
+      else o.x = Math.max(MGN, r.x ?? slotOf(r, s).x ?? 0);
       return o; };
     gapGate([...master.filter(m => !(s.hide || []).includes(m.id) && !s.els.some(e => e && e.override === m.id)).map(m => ({r: m.footer && FR ? FR : m, i: 'master ' + m.id})), ...counterRow(s), ...s.els.map((r, ei) => ({r: seat(r), i: 'els[' + ei + ']'}))], `slides[${si}]`, s);
     // #163: an annotation leader (`<p>-leader`, by id or slot) ends on its marker (`<p>-dot`), within 1px of the dot's box
@@ -619,7 +628,7 @@ export function validate(deck) {
   // text), orthogonal rules, Stat rows and master rows are never coverage. Naming a layout or template exempts nothing;
   // a words slide says so: the opener, statement and closer kinds (TEXT_KINDS), or textOnly: true on the slide.
   const COVER = 0.08, GAP = 24, REACH = 60;
-  const MG = deck.styles && isNum(deck.styles.margin) ? deck.styles.margin : Math.round((isNum(W) ? W : 960) * 0.0625);
+  const EDGE = Math.round((isNum(W) ? W : 960) * 0.0625), MG = deck.styles && isNum(deck.styles.margin) ? deck.styles.margin : EDGE;
   const content = isNum(W) && isNum(H) ? {x: MG, y: MG, w: W - 2 * MG, h: H - 2 * MG} : null;
   const coverage = (s, els, rt) => {
     if (!content || content.w <= 0 || content.h <= 0) return 1;
@@ -678,7 +687,7 @@ export function validate(deck) {
       const y0 = Math.max(0, Math.floor((b.y - content.y) / CELL)), y1 = Math.min(hit.length / cols, Math.ceil((b.y + b.h - content.y) / CELL));
       for (let y = y0; y < y1; y++) hit.fill(1, y * cols + x0, Math.max(y * cols + x0, y * cols + x1));
     }
-    return hit.reduce((n, v) => n + v, 0) / hit.length;
+    return hit.reduce((n, v) => n + v, 0) / Math.min(hit.length, Math.ceil((W - 2 * EDGE) / CELL) * Math.ceil((H - 2 * EDGE) / CELL));
   };
   const NEAR = 120;   // px: a logo this close to a name is beside it
   // deck.entities: 'Xometry' or ['nTop', 'nTopology'] (the first name reports, any alias matches), whole words, any case
@@ -714,7 +723,7 @@ export function validate(deck) {
     const named = new Set(), prose = new Set();
     const owned = new Set(els.filter(r => (isLogoRow(r) && r.logo) || (!isLogoRow(r) && r.img != null && !isText(r))).flatMap(logoOf));
     for (const [ei, r] of s.els.entries()) if (isLogo(r) && typeof r.entity === 'string' && r.entity.trim() && !entOf(r.entity).length) Wn('entity/unknown', `slides[${si}].els[${ei}]: entity "${r.entity}" names no company in deck.entities — use a listed name or alias, or add the company to deck.entities`);
-    for (const r of els) if (isLogoRow(r) && !r.logo) for (const n of namesIn(r.name)) Wn('assets/monogram-known', `slides[${si}]: monogram for ${n} — a listed company wants its real logo; fetch it with decklet-assets (deck.entities asks for this)`);
+    for (const r of els) if (isLogoRow(r) && !r.logo) for (const n of namesIn(r.name ?? r.alt)) Wn('assets/monogram-known', `slides[${si}]: monogram for ${n} — a listed company wants its real logo; fetch it with decklet-assets (deck.entities asks for this)`);
     // a source line names where the numbers came from, not who is on the slide: the source slot, or a Caption in the foot band
     const footTop = FOOT.y * (isNum(H) ? H : 540) / 540;
     const sourced = r => r.slot === 'source' || (roleName(r) === 'Caption' && (rectOf({...r, over: 0}, s) || {}).y >= footTop - 0.5);
@@ -749,13 +758,20 @@ export function validate(deck) {
   for (const k of ['slides', 'master', 'layouts', 'slots']) walk(deck[k], k);
   for (const id of Object.keys(typeof assets === 'object' && assets || {})) if (!used.has(id)) Wn('assets/unused', `deck.assets.${id} is unused — nobody references '#${id}'; delete it or point a row at it`);
   if (stands.size) Wn('assets/draft-stand-ins', `draft sheet: ${stands.size} stand-in mark(s) — ${[...stands].sort().join(', ')} — shown under deck.draft; validate errors on them in any deck without it`);
+  if (research) {
+    const found = researchReport(research);
+    for (const m of found.missing) E('source/file-missing', m);
+    for (const m of found.unlisted) Wn('source/unlisted', m);
+    for (const m of found.incomplete) Wn('source/entry-incomplete', m);
+    for (const m of found.category) Wn('source/category', m);
+  }
   return {ok: !errors.length, errors, warnings, diagnostics};
 }
 
 // a model as create() will build it, judged: the style merged the same way (or text fit is measured against the wrong roles —
 // 0 warnings here, then the overflow create --style causes and verify fails on), the template's neutral roles when no roles
 // exist anywhere, the canvas resolved before the library cuts its layouts to it (U1.1), then KPI fill and chart expansion.
-export function validateModel(model, style = null) {
+export function validateModel(model, style = null, research = null) {
   const deck = structuredClone(model), notes = [];
   mergeStyle(deck, style);
   if (!deck.styles || !deck.styles.roles || !Object.keys(deck.styles.roles).length) {
@@ -765,7 +781,7 @@ export function validateModel(model, style = null) {
   const canvas = resolveCanvas(deck);
   if (canvas.w != null && canvas.h != null) { deck.w = canvas.w; deck.h = canvas.h; if (canvas.page) deck.page = deck.page || canvas.page; }
   deck.layouts = {...libraryFor(deck), ...(deck.layouts || {})}; fillKpi(deck); expandCharts(deck);
-  return {...validate(deck), notes};
+  return {...validate(deck, research && {...research, model: {...model, w: deck.w, h: deck.h}}), notes};
 }
 
 if (isMain(import.meta.url)) {
@@ -781,7 +797,8 @@ if (isMain(import.meta.url)) {
   }
   const file = (si < 0 ? a : a.filter((_, k) => k !== si && k !== si + 1)).find(x => !x.startsWith('--'));
   if (!file) { console.error('usage: node bin/validate.mjs model.json [--style style.json] [--strict] [--json]'); process.exit(2); }
-  const r = validateModel(JSON.parse(fs.readFileSync(file, 'utf8')), si >= 0 ? JSON.parse(fs.readFileSync(a[si + 1], 'utf8')) : null);
+  const [model, style] = orExit(() => [readJson(file), si >= 0 ? readStyle(a[si + 1]) : null]);
+  const r = validateModel(model, style, researchOf(file, model));
   for (const m of r.notes) console.error('note    ' + m);
   if (a.includes('--json')) { console.log(JSON.stringify({file, ok: r.ok, diagnostics: r.diagnostics}, null, 1)); process.exit(r.ok && !(strict && r.warnings.length) ? 0 : 1); }
   for (const m of r.errors) console.error('ERROR   ' + m);

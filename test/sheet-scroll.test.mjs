@@ -46,6 +46,7 @@ const why = p => p.evaluate(() => JSON.stringify({on: !!(pd && pd.on), ly: pd &&
 const moved = (p, dir) => p.evaluate(dir => new Promise(res => { const s0 = sheet.scrollTop, t0 = Date.now(), f = () => { const d = (sheet.scrollTop - s0) * dir; d > 0 || Date.now() - t0 > 5000 ? res(d) : setTimeout(f, 20); }; f(); }), dir);
 // the distance scrolled over twelve frames (about 200ms at 60Hz), read in the page
 const span = p => p.evaluate(() => new Promise(res => { const s0 = sheet.scrollTop; let n = 0; const f = () => ++n < 12 ? requestAnimationFrame(f) : res(sheet.scrollTop - s0); requestAnimationFrame(f); }));
+const first = p => p.evaluate(() => { const t = sheet.getBoundingClientRect().top, c = [...grid.children].find(c => c.getBoundingClientRect().bottom > t + 1), r = c.getBoundingClientRect(); return [deck.slides[+c.dataset.n].els[0].text, (t - r.top) / r.height]; });
 const lifted = p => p.evaluate(() => !!document.querySelector('.cell.lift'));
 
 for (const bn of projects()) {
@@ -141,6 +142,68 @@ for (const bn of projects()) {
   }, {timeout: 150000}));
 }
 
+for (const bn of projects(['webkit'])) live(`sheet auto-scroll (${bn}): Escape leaves the sheet where it is, five times over, while the thumbnails slide back (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+  const p = await openSheet(context, `back-${bn}.html`), y = (await bottom(p)) - 2;
+  for (let n = 1; n <= 5; n++) {
+    await p.evaluate(() => { sheet.scrollTop = 0; }); const c = await grab(p, 0); await p.mouse.move(c.x, y, {steps: 2});
+    await p.waitForFunction(() => sheet.scrollTop > 400, null, {timeout: 40000, polling: 20});
+    await p.mouse.move(c.x, 400, {steps: 3}); await p.waitForTimeout(260);
+    await p.mouse.move(c.x, y, {steps: 2}); assert.ok((await moved(p, 1)) > 0);
+    await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.cell.lift')); const at = await top(p);
+    await p.waitForTimeout(300); assert.equal(await top(p), at, `time ${n}`); await p.mouse.up();
+  }
+  assert.deepEqual(p.errs, []);
+}, {timeout: 150000}));
+
+for (const bn of projects()) live(`sheet (${bn}): a narrower or wider window keeps the thumbnails you were looking at (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+  const p = await openSheet(context, `width-${bn}.html`), first = () => p.evaluate(() => { const t = sheet.getBoundingClientRect().top, c = [...grid.children].find(c => c.getBoundingClientRect().bottom > t + 1); return [+c.dataset.n, (t - c.getBoundingClientRect().top) / c.offsetHeight]; });
+  await p.evaluate(() => { sheet.scrollTop = 1500; }); await p.waitForTimeout(150); const [n, y] = await first(); assert.ok(n >= 15, `slide ${n + 1}`);
+  for (const width of [900, 1500, 1280]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const [k, top] = await first(); assert.ok(k === n && Math.abs(top - y) <= 0.05, `${width}px: slide ${k + 1}, ${top.toFixed(2)} of it above the edge, was slide ${n + 1}, ${y.toFixed(2)}`); }
+  await p.setViewportSize({width: 1440, height: 800}); await p.evaluate(() => { sheet.scrollTop = 0; }); await p.waitForTimeout(150);
+  for (const width of [720, 480, 1440]) { await p.setViewportSize({width, height: 800}); await p.waitForTimeout(250); const back = await p.evaluate(() => [sheet.scrollTop, document.getElementById('sheet-back').getBoundingClientRect().top >= 0]); assert.deepEqual(back, [0, true], `${width}px: a sheet at its top stays there, with the Back button in view`); }
+  await p.evaluate(() => { sheet.scrollTop = 5; }); await p.waitForTimeout(150); await p.setViewportSize({width: 480, height: 800}); await p.waitForTimeout(250); assert.ok(await p.evaluate(() => sheet.scrollTop <= 5), 'a sheet scrolled by a hair does not slide down');
+  assert.deepEqual(p.errs, []);
+}, {timeout: 60000}));
+
+const pickRow = (p, n) => p.evaluate(n => { gsel = new Set([n]); ganchor = n; }, n);
+const click = (p, id) => p.evaluate(id => document.getElementById(id).click(), id);
+const dragOn = async (p, from, by) => { const a = await cell(p, from), b = await cell(p, from + by), y = a.b - 30; await p.mouse.move(a.x, y); await p.mouse.down(); await p.mouse.move(a.x + 12, y + 8, {steps: 3}); await p.mouse.move(b.r - 12, b.y, {steps: 5}); await p.mouse.up(); await p.waitForFunction(() => !document.querySelector('.cell.lift,.cell.drop')); };
+const resized = async (p, width) => { await p.setViewportSize({width, height: 800}); await p.evaluate(width => new Promise(res => { const f = () => innerWidth === width ? requestAnimationFrame(() => requestAnimationFrame(res)) : requestAnimationFrame(f); f(); }), width); };
+const REDRAWS = {
+  'no redraw, a row level with the top edge': p => p.evaluate(() => { sheet.scrollTop = grid.children[18].offsetTop; }),
+  'no redraw, the space between two rows at the top edge': p => p.evaluate(() => { sheet.scrollTop = grid.children[18].offsetTop - 10; }),
+  'the first thumbnail in view dragged seven places on': p => dragOn(p, 15, 7),
+  'a drag undone': async p => { await dragOn(p, 18, 4); await p.keyboard.press('ControlOrMeta+z'); },
+  'a slide in view deleted': async p => { await pickRow(p, 18); await p.keyboard.press('Delete'); },
+  'a slide above deleted': async p => { await pickRow(p, 6); await p.keyboard.press('Delete'); },
+  'a slide pasted': async p => { await pickRow(p, 18); await p.keyboard.press('ControlOrMeta+c'); await p.keyboard.press('ControlOrMeta+v'); },
+  'a slide duplicated': async p => { await pickRow(p, 18); await click(p, 'dup'); },
+  'a slide added': async p => { await pickRow(p, 18); await click(p, 'sadd'); },
+  'an edit from another window': p => p.evaluate(() => { i = 18; const d = JSON.parse(JSON.stringify(deck)); d.slides[30].els[0].text = 'Edited'; receive({model: JSON.stringify(d)}); }),
+  'the sheet closed and opened again': p => p.evaluate(() => { i = 18; sheetClose(); sheetOpen(); }),
+};
+for (const bn of projects()) live(`sheet (${bn}): after any redraw, a window that changes width keeps the thumbnails in view (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+  const p = await openSheet(context, `redraw-${bn}.html`), lost = [];
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    await p.emulateMedia({reducedMotion});
+    for (const [name, act] of Object.entries(REDRAWS)) {
+      if (reducedMotion === 'reduce' && name !== 'a drag undone') continue;
+      await p.evaluate(m => { deck.slides = JSON.parse(m).slides; stampIds(deck); i = 0; sheetOpen(); sheet.scrollTop = 1300; }, JSON.stringify(deck40())); await p.waitForTimeout(80);
+      await act(p); await p.waitForTimeout(180); const was = await first(p);
+      for (const width of [1290, 900, 1280]) { await resized(p, width); const now = await first(p); if (now[0] !== was[0] || Math.abs(now[1] - was[1]) > 0.06) lost.push(`${name} (motion ${reducedMotion}), ${width}px: ${now[0]}, ${now[1].toFixed(2)}; was ${was[0]}, ${was[1].toFixed(2)}`); }
+    }
+  }
+  assert.deepEqual(lost, []); assert.deepEqual(p.errs, []);
+}, {timeout: 150000}));
+
+for (const bn of projects()) live(`sheet (${bn}): a window dragged narrower and wide again, a step at a time, ends where it began (harness#1114)`, async () => withProject(pw, bn, async ({context}) => {
+  const p = await openSheet(context, `steps-${bn}.html`);
+  await p.evaluate(() => { sheet.scrollTop = 1450; }); await p.waitForTimeout(150); const was = await first(p);
+  for (const by of [-25, 25]) for (let n = 1; n <= 20; n++) await resized(p, (by < 0 ? 1280 : 780) + by * n);
+  const now = await first(p); assert.ok(now[0] === was[0] && Math.abs(now[1] - was[1]) <= 0.02, `${now[0]}, ${now[1].toFixed(2)}; was ${was[0]}, ${was[1].toFixed(2)}`);
+  assert.deepEqual(p.errs, []);
+}, {timeout: 150000}));
+
 test('sheet auto-scroll: a requestAnimationFrame loop, 64px zones, 20px a frame, halved under reduced motion; no CSS smooth scroll', () => {
   const tpl = fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8');
   assert.match(tpl, /const EDGE=64,VMAX=20;/);
@@ -148,4 +211,5 @@ test('sheet auto-scroll: a requestAnimationFrame loop, 64px zones, 20px a frame,
   assert.match(tpl, /requestAnimationFrame\(asTick\)/);
   assert.match(tpl, /sheet\.addEventListener\('scroll',/, 'a wheel or trackpad scroll re-runs the drop target');
   assert.doesNotMatch(tpl, /scroll-behavior:\s*smooth/);
+  assert.match(tpl, /#sheet\{[^}]*overflow-anchor:none/, 'the browser never moves the sheet by itself: Safari 27.2 followed a thumbnail as it slid back after Escape (harness#1114)');
 });
