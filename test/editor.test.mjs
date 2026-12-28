@@ -84,6 +84,20 @@ live('the swatches keep their places while you use them, and a master row recolo
   assert.deepEqual(p.errs, []); } finally { await b.close(); }
   assert.doesNotMatch(fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8'), /\(\?<[!=]/, 'Safari before 16.4 cannot read a lookbehind, and one leaves the whole deck blank');
 });
+live('two role colours that look alike keep the first spelling, and a value that is no colour is never offered', async () => {
+  const m = model({slides: [{els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Roles'}, {x: 60, y: 200, w: 400, role: 'Body', html: 'pick a <b>color: blue or red</b>'}]}]});
+  const {deck} = create(m), roles = {...deck.styles.roles, Caption: {...deck.styles.roles.Caption, color: '#12345'}};
+  const b = await pw.chromium.launch(); try {
+  let p = await fresh(b, write('swatch-ink.html', create(m).html));
+  const ink = await p.evaluate(() => getComputedStyle(document.querySelector('.el[data-n="0"]')).color); await p.close();
+  roles.Stat = {...roles.Stat, color: ink};
+  p = await fresh(b, write('swatch-alike.html', create({...m, styles: {...deck.styles, roles}}).html));
+  await p.evaluate(() => { sel.clear(); sel.add(0); render(); });
+  assert.deepEqual(await p.$$eval('#tb-colors .sw.on', s => s.map(x => x.dataset.color)), ['var(--fg)'], 'the heading marks the token it wears');
+  const shown = await p.$$eval('#tb-colors .sw', s => s.map(x => x.dataset.color));
+  assert.ok(!shown.some(c => [ink, '#12345', 'blue or red'].includes(c)), shown.join(' '));
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
+});
 live('an inline mark on a multi-line row keeps its line breaks: italic, a colour run, a reload, a deck already carrying html with a newline', async () => {
   // any mark moves a row from text to html, and the newline travels into html as a literal \n. text rows pre-wrap on a \n
   // and html rows did not, so the committed row collapsed onto one line. The fault sits on the shared text → html path.
