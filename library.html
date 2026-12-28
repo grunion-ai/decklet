@@ -1287,10 +1287,10 @@ function edit(k){
 const tb=$('tb');
 const SWATCH_MAX=8;
 const deckColors=()=>{
-  const seen=new Map(),key=c=>{if(!seen.has(c)){canvas.style.color='';canvas.style.color=c;seen.set(c,getComputedStyle(canvas).color)}return seen.get(c)};
-  const real=c=>c&&CSS.supports('color',c),roles=Object.values(deck.styles&&deck.styles.roles||{}).map(r=>r.color).filter(real);
+  const seen=new Map(),key=c=>{if(!seen.has(c)){canvas.style.color='';canvas.style.color=c;seen.set(c,CSS.supports('color',c)?getComputedStyle(canvas).color:null)}return seen.get(c)};
+  const roles=Object.values(deck.styles&&deck.styles.roles||{}).map(r=>r.color).filter(c=>c&&key(c));
   const rows=[...(deck.master||[]),...deck.slides.flatMap(s=>s.els||[])].filter(e=>e.text||e.html||e.override);
-  const used=rows.flatMap(e=>[e.color,...[...(e.html||'').matchAll(/(?:^|[^-\w])color:\s*([^;"']+)/g)].map(m=>m[1].trim())]).filter(real);
+  const used=rows.flatMap(e=>[e.color,...[...(e.html||'').matchAll(/(?:^|[^-\w])color:\s*([^;"']+)/g)].map(m=>m[1].trim())]).filter(c=>c&&key(c));
   const spelled=new Map(),uses=new Map();
   for(const c of used){const k=key(c);if(!spelled.has(k))spelled.set(k,c);uses.set(k,(uses.get(k)||0)+1)}
   const out=new Map();for(const c of roles)if(!out.has(key(c)))out.set(key(c),c);
