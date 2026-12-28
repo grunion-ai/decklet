@@ -24,7 +24,7 @@ That writes three files in the run directory: `model.json` (format, canvas, a ri
 slides that climbs the shape ladder, all of it `validate --strict` and `verify --strict` clean before you touch it),
 `MANIFEST.md` (the table below with an empty row per slide) and, with `--style`, the kit as `style.json`. The model
 names no margin, so the one in the style file applies. With no style file it is 60, and a style file that sets none
-gives 6% of the width. Every line of copy in the model starts `Replace`, and the footer says `PLACEHOLDER` on every
+gives 6% of the width, or 60 when it names no roles either. Every line of copy in the model starts `Replace`, and the footer says `PLACEHOLDER` on every
 slide, so a deck that was never written cannot be mistaken for one that was. The slide count is the ladder's: 3 to 12.
 
 The words come next ([docs/writing.md](writing.md)): write `copy.md` beside the model, with a title, a proof, the
