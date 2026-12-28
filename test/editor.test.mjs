@@ -69,8 +69,8 @@ live('the swatches ask the browser once per colour, however many rows wear it', 
   const m = model({slides: Array.from({length: 10}, () => ({els: Array.from({length: 40}, (_, i) => ({x: 60, y: 10 * i, w: 200, role: 'Body', text: 'row', color: ['#ff0000', '#0000ff', '#00aa55'][i % 3]}))}))});
   const b = await pw.chromium.launch(); try {
   const p = await fresh(b, write('swatch-speed.html', create(m).html));
-  const asked = await p.evaluate(() => { const real = window.getComputedStyle; let n = 0; window.getComputedStyle = (...a) => { n++; return real(...a); }; const list = deckColors(); window.getComputedStyle = real; return [n, list.length]; });
-  assert.ok(asked[0] <= 20 && asked[1] >= 4, `${asked[0]} questions for ${asked[1]} swatches on 400 rows`);
+  const asked = await p.evaluate(() => { const real = window.getComputedStyle; let n = 0; window.getComputedStyle = (...a) => { n++; return real(...a); }; const sup = CSS.supports; CSS.supports = (...a) => { n++; return sup.apply(CSS, a); }; const list = deckColors(); window.getComputedStyle = real; CSS.supports = sup; return [n, list.length]; });
+  assert.ok(asked[0] <= 40 && asked[1] >= 4, `${asked[0]} questions for ${asked[1]} swatches on 400 rows`);
   assert.deepEqual(p.errs, []); } finally { await b.close(); }
 });
 live('the swatches keep their places while you use them, and a master row recoloured on one slide keeps its colour in the row', async () => {
@@ -83,6 +83,20 @@ live('the swatches keep their places while you use them, and a master row recolo
   for (const id of ['e', 'f']) { assert.deepEqual(await row(id), before); await p.locator('#tb-colors .sw').nth(at).click(); assert.equal(await p.evaluate(id => slide().els.find(e => e.id === id).color, id), '#0000ff', id); }
   assert.deepEqual(p.errs, []); } finally { await b.close(); }
   assert.doesNotMatch(fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8'), /\(\?<[!=]/, 'Safari before 16.4 cannot read a lookbehind, and one leaves the whole deck blank');
+});
+live('two role colours that look alike keep the first spelling, and a value that is no colour is never offered', async () => {
+  const m = model({slides: [{els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Roles'}, {x: 60, y: 200, w: 400, role: 'Body', html: 'pick a <b>color: blue or red</b>'}]}]});
+  const {deck} = create(m), roles = {...deck.styles.roles, Caption: {...deck.styles.roles.Caption, color: '#12345'}};
+  const b = await pw.chromium.launch(); try {
+  let p = await fresh(b, write('swatch-ink.html', create(m).html));
+  const ink = await p.evaluate(() => getComputedStyle(document.querySelector('.el[data-n="0"]')).color); await p.close();
+  roles.Stat = {...roles.Stat, color: ink};
+  p = await fresh(b, write('swatch-alike.html', create({...m, styles: {...deck.styles, roles}}).html));
+  await p.evaluate(() => { sel.clear(); sel.add(0); render(); });
+  assert.deepEqual(await p.$$eval('#tb-colors .sw.on', s => s.map(x => x.dataset.color)), ['var(--fg)'], 'the heading marks the token it wears');
+  const shown = await p.$$eval('#tb-colors .sw', s => s.map(x => x.dataset.color));
+  assert.ok(!shown.some(c => [ink, '#12345', 'blue or red'].includes(c)), shown.join(' '));
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
 });
 live('an inline mark on a multi-line row keeps its line breaks: italic, a colour run, a reload, a deck already carrying html with a newline', async () => {
   // any mark moves a row from text to html, and the newline travels into html as a literal \n. text rows pre-wrap on a \n
