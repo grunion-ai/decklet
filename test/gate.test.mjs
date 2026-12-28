@@ -748,7 +748,7 @@ live('live: editor rules — nib, present backdrop, master fork + inline counter
   const ev = (fn, ...a) => p.evaluate(fn, ...a);
   // nib
   await ev(() => { sel.clear(); sel.add(2); render(); });
-  assert.equal(await ev(() => canvas.querySelectorAll('.h').length), 8, 'eight handles for one selected text row');
+  assert.equal(await ev(() => canvas.querySelectorAll('.h').length), 1, 'one handle for one selected text row');
   assert.equal(await ev(() => { document.body.classList.add('present'); render(); const n = canvas.querySelectorAll('.h').length; document.body.classList.remove('present'); return n; }), 0, 'no nib in present');
   // present backdrop = current slide bg
   await ev(() => { deck.slides[1].bg = '#123456'; document.body.classList.add('present'); i = 1; sel.clear(); render(); });
@@ -1623,7 +1623,7 @@ live('live: guides + snap — off paints nothing; on paints one hairline per dis
   await p.mouse.up(); assert.deepEqual(await box(), [480, 304]);
   // the resize nib snaps the far edge; a connector's point nib snaps the point
   await p.evaluate(() => { sel.clear(); sel.add(1); render(); });
-  [x, y] = await p.evaluate(() => { const r = document.querySelector('#canvas [data-rz="se"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  [x, y] = await p.evaluate(() => { const r = document.querySelector('#canvas .h.rz').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + (892 - 576) * scale, y, {steps: 3}); await p.mouse.up();
   assert.equal(await p.evaluate(() => slide().els[1].w), 416, 'right edge dragged to 892 → the margin at 896 (w 416)');
   await p.evaluate(() => { sel.clear(); sel.add(2); render(); });

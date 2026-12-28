@@ -84,7 +84,7 @@ test('coarse pointer: fit() publishes the live scale as --S and the coarse block
   assert.match(fit, /document\.documentElement\.style\.setProperty\('--S',s\)/, 'fit() sets --S alongside the transform');
   const coarse = tpl.slice(tpl.indexOf('@media (pointer: coarse)'), tpl.indexOf('\n', tpl.indexOf('@media (pointer: coarse)')));
   assert.ok(coarse.length, 'a (pointer: coarse) block exists');
-  assert.match(coarse, /#canvas \.h\.rz\{[^}]*width:calc\(28px\/var\(--S,1\)\);height:calc\(28px\/var\(--S,1\)\)/, 'the resize handles: 28px on screen');
+  assert.match(coarse, /#canvas \.h\.rz\{[^}]*width:calc\(28px\/var\(--S,1\)\);height:calc\(28px\/var\(--S,1\)\)/, 'the resize handle: 28px on screen');
   assert.match(coarse, /#canvas \.h\.pt\{[^}]*width:calc\(28px\/var\(--S,1\)\);height:calc\(28px\/var\(--S,1\)\)/, 'the connector point nibs: 28px on screen');
   assert.match(coarse, /#hud button\{[^}]*min-height:44px/, 'HUD buttons: 44');
   assert.match(coarse, /#tb button\{[^}]*min-height:44px/, 'toolbar buttons: 44');
