@@ -584,7 +584,7 @@ test('create: --title is model data (clean tab title, clean ⤓/⌘S filename), 
   assert.equal(modelOf(a.html).title, 'x<y&z', '--title lands in the model, escaped by JSON not by HTML');
   assert.match(tpl, /const deckName=\(\)=>String\(deck\.title\|\|'decklet'\)/, 'one source for the tab title, the ⤓ PDF name and the ⌘S copy name');
   assert.doesNotMatch(tpl, /\.download=\(?document\.title/, 'a download is named for the deck, never for the tab: the tab carries the slide count');
-  assert.equal((tpl.match(/\.download=\(?deckName\(\)/g) || []).length, 3, 'the PDF, the PPTX and the saved copy take the deck name');
+  assert.equal((tpl.match(/\.download=\(?deckName\(\)/g) || []).length, 4, 'the PDF, the PPTX, the slide picture and the saved copy take the deck name');
   assert.equal(create(base, {}).deck.title, 'decklet');
   assert.equal(create({...base, title: 'from the model'}, {}).deck.title, 'from the model');
   assert.equal(create({...base, title: 'from the model'}, {title: 'from the flag'}).deck.title, 'from the flag', '--title wins');
