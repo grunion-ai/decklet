@@ -124,6 +124,54 @@ live('an outline never pushes words that just fit onto a new line', async () => 
   } finally { await b.close(); }
 });
 
+const stage = els => ({w: 960, h: 540, title: 'more', slots: {pill: {x: 60, y: 60, w: 200, role: 'Body', bd: '1px solid var(--line)'}}, master: [{id: 'frame', x: 600, y: 300, w: 100, h: 60, bd: '2px solid var(--accent)'}], slides: [{els}, {els: []}]});
+const past = p => p.evaluate(() => history.length);
+
+live('an outlined text box still takes a fill: the button has a third stop', async () => {
+  const {b, p} = await launch(stage([{x: 60, y: 120, w: 'auto', role: 'Body', text: 'Pill', p: 'chip', bd: '1px solid var(--line)'}, {slot: 'pill', text: 'From a slot'}])); try {
+    for (const n of [0, 1]) {
+      await select(p, n); const stops = [];
+      for (let k = 0; k < 4; k++) { stops.push((await p.getAttribute('#tb .aim', 'aria-label')).split(' ')[0]); if (k < 3) await p.click('#tb .aim'); }
+      assert.deepEqual(stops, ['Text', 'Outline', 'Fill', 'Text']); assert.equal((await segments(p)).filter(x => /colors|fills/.test(x)).length, 1);
+      await p.click('#tb .aim'); await p.click('#tb .aim'); await p.click('#tb [data-fill="var(--accent)"]');
+      const r = await row(p, n); assert.equal(r.bg, 'var(--accent)'); assert.equal(r.color, undefined);
+    }
+    assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+live('a clear frame keeps its outline, on a master too, and the press leaves no undo step and no copy', async () => {
+  const {b, p} = await launch(stage([{x: 60, y: 60, w: 100, h: 60, bg: 'transparent', bd: '2px solid var(--accent)'}, {x: 200, y: 60, w: 100, h: 60, bg: 'none', bd: '2px solid var(--accent)'}])); try {
+    for (const k of [0, 1, 'm:frame']) {
+      await select(p, k); await p.click('#tb .aim'); const was = await past(p); await p.click('#tb .sw.on[data-edge]');
+      assert.equal(await past(p), was, String(k)); assert.equal(await p.evaluate(() => slide().els.length), 2);
+    }
+    assert.deepEqual((await Promise.all([row(p, 0), row(p, 1)])).map(r => r.bd), ['2px solid var(--accent)', '2px solid var(--accent)']); assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+live('the dots stay put for a block that wears a ninth fill', async () => {
+  const many = Array.from({length: 12}, (_, k) => ({x: 40 + k * 70, y: 60, w: 50, h: 40, bg: `#${(0x203040 + k * 0x050301).toString(16)}`}));
+  const {b, p} = await launch(stage([...many, ...many])); try {
+    await select(p, 11); const before = await dots(p); assert.equal(before.length, 9); await p.click('#tb .aim'); assert.deepEqual(await dots(p), before); assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+live('words on one line keep clear of a new outline', async () => {
+  const {b, p} = await launch(stage([{x: 60, y: 60, w: 400, role: 'Body', nowrap: 1, text: 'One line that may not wrap'}])); try {
+    const w = await p.evaluate(() => { const g = document.createRange(); g.selectNodeContents(canvas.querySelector('.el[data-n="0"]')); const w = Math.ceil(g.getBoundingClientRect().width / (canvas.getBoundingClientRect().width / W)); slide().els[0].w = w; save(); render(); return w; });
+    await select(p, 0); await p.click('#tb .aim'); await p.click('#tb [data-edge="var(--accent)"]');
+    assert.equal((await row(p, 0)).w, w + 4); assert.ok(await p.evaluate(() => { sel.clear(); render(); const e = canvas.querySelector('.el[data-n="0"]'); return e.scrollWidth <= e.clientWidth; }), 'nothing runs into the outline'); assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
+live('a line or a ring with words keeps its fills and gets no outline, and an outline of no width gets one you can see', async () => {
+  const {b, p} = await launch(stage([{x: 60, y: 200, line: [300, 200], h: 3, role: 'Label', text: 'a'}, {x: 400, y: 200, donut: 40, w: 80, role: 'Label', text: 'b'}, {x: 60, y: 300, w: 200, role: 'Body', text: 'c', bd: '0px solid red'}])); try {
+    for (const n of [0, 1]) { await select(p, n); assert.equal(await p.locator('#tb .aim').count(), 0); assert.ok(await p.locator('#tb-fills .sw').count() > 0); }
+    await select(p, 2); await p.click('#tb .aim'); await p.click('#tb [data-edge="var(--accent)"]'); assert.equal((await row(p, 2)).bd, '2px solid var(--accent)'); assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
 live('the outline is in the saved file, after a reload, in the viewer, in the contact sheet and in the PDF', async () => {
   const {b, p} = await launch(); try {
     await select(p, 1); await p.click('#tb .aim'); await p.click('#tb [data-edge="var(--fg)"]');
