@@ -69,6 +69,11 @@ test('coverage (K9): a chart of 10% of the content box passes, one of 5% warns',
   assert.equal(textOnly(validate(deck([{els: [...three, chart(150, 120)]}]))).length, 1, '150×120 is 5%');
 });
 
+test('coverage: a graphic that stands between a small margin and the edge of the library still counts', () => {
+  const at = (margin, x) => textOnly(validate({...deck([{els: [{x: 40, y: 90, w: 400, role: 'H1', text: 'Heading'}, {x: 40, y: 140, w: 400, role: 'Body', text: 'One line'}, {x: 40, y: 180, w: 400, role: 'Body', text: 'Two line'}, {x, y: 40, w: 75, h: 460, img: PNG}]}]), styles: {margin}}));
+  assert.deepEqual(at(40, 845), []);
+});
+
 test('coverage (K6): a template or layout slide is judged too — no exemption for naming one', () => {
   const bullets = {layout: 'bullets', els: [{slot: 'title', text: 'Four things the close waits on'},
     {slot: 'b1', text: 'The bank feed posts overnight.'}, {slot: 'b2', text: 'Card statements land on the third day.'},
