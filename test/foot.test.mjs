@@ -136,14 +136,16 @@ test('footer: a filled template writes no source line of its own; its sample sou
 test('footer: a sample source that is a plain line, not a slot, is not printed for the author either', () => {
   const t = TEMPLATE['density-reading'], n = t.els.filter(r => r.text != null).findIndex(r => /^Source/.test(r.text)) + 1; assert.ok(n > 0);
   const made = fill => create({w: 960, h: 540, density: 'reading', slides: [{template: 'density-reading', fill: {t1: 'Yard', t2: 'Most boats leave in April.', ...fill}}]}).deck.slides[0].els.map(r => r.text).filter(x => /^Source/.test(x));
+  const label = create({w: 960, h: 540, density: 'reading', slides: [{template: 'area-bubbles', fill: {t1: 'A', t2: 'B', data: [{label: 'Source: direct', value: 3}, {label: 'Partners', value: 2}, {label: 'Web', value: 1}]}}]}).deck.slides[0].els.map(r => r.text);
+  assert.ok(label.includes('Source: direct'), 'a label the author wrote stays, whatever it says');
   assert.deepEqual(made({}), []); assert.deepEqual(made({['t' + n]: 'Source · yard log'}), ['Source · yard log']);
 });
 
 live('footer: a row on the footer line moves from where it stands', async () => {
   const b = await pw.chromium.launch();
   try {
-    for (const slot of ['source', 'legend']) {
-      const f = path.join(tmp, `move-${slot}.html`); fs.writeFileSync(f, create(deck(RIGHT, [chart()])).html);
+    for (const [slot, more] of [['source', {}], ['legend', {}], ['legend', {right: 60}]]) {
+      const f = path.join(tmp, `move-${slot}.html`); fs.writeFileSync(f, create(deck(RIGHT, [{...chart(), els: chart().els.map(r => r.slot === slot ? {...r, ...more} : r)}])).html);
       const p = await b.newPage({viewport: {width: 1100, height: 700}}); await p.goto(pathToFileURL(f).href); await p.waitForTimeout(150);
       const n = chart().els.findIndex(r => r.slot === slot), at = () => p.evaluate(n => { const c = canvas.getBoundingClientRect(), z = c.width / W, r = canvas.querySelector(`[data-n="${n}"]`).getBoundingClientRect(); return [(r.left - c.left) / z, (r.top - c.top) / z]; }, n);
       const was = await at(); await p.evaluate(n => { sel.clear(); sel.add(n); render(); nudgeSel('ArrowUp', 10); nudgeSel('ArrowLeft', 10); }, n); const now = await at();

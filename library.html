@@ -1142,7 +1142,7 @@ let drag=null;
 const at=(k,o)=>{const d=(o.after!=null||o.foot)&&canvas.querySelector(typeof k==='number'?`[data-n="${k}"]`:`[data-m="${k.slice(2)}"]`);if(d&&d.dataset.at)return{...o,...JSON.parse(d.dataset.at)};
 if(d&&d.dataset.foot){const q=d.getBoundingClientRect(),c=canvas.getBoundingClientRect(),z=c.width/W,{right,...r}=o;return{...r,x:Math.round((q.left-c.left)/z)-canvas.clientLeft,y:Math.round((q.top-c.top)/z)-canvas.clientTop}}return o};
 const moveBy=(el,o,dx,dy)=>{if(isConn(o))return; // a connector follows the rows it joins: it has no x of its own to move
-if(o.after!=null){delete el.after;if(o.line||o.curve||el.gap==null||isLogo(el));else delete el.gap}if(o.right!=null){el.right=o.right-dx;delete el.x}else el.x=(o.x||0)+dx;el.y=(o.y||0)+dy;if(o.line)el.line=[o.line[0]+dx,o.line[1]+dy];if(o.curve)el.curve=o.curve.map((v,j)=>j%2?v+dy:v+dx)};
+if(o.after!=null){delete el.after;if(o.line||o.curve||el.gap==null||isLogo(el));else delete el.gap}if(o.right!=null){el.right=o.right-dx;delete el.x}else{el.x=(o.x||0)+dx;delete el.right}el.y=(o.y||0)+dy;if(o.line)el.line=[o.line[0]+dx,o.line[1]+dy];if(o.curve)el.curve=o.curve.map((v,j)=>j%2?v+dy:v+dx)};
 // every row is its own object: a press takes the one row under the pointer. Several rows travel together only while the
 // human holds them together — ⌘-click adds one, a marquee takes what it contains — and the selection is gone at the next click.
 // guides: the slide's slot rectangles (its layout's content slots over the deck-wide ones), the content margin and the canvas
