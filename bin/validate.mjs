@@ -104,7 +104,7 @@ export function mergeStyle(deck, style) {
   deck.styles = deck.styles || {};
   deck.styles.roles = {...(style.roles || {}), ...(deck.styles.roles || {})};
   deck.styles.pad = {...(style.pad || {}), ...(deck.styles.pad || {})};
-  if (deck.styles.gap == null && style.gap != null) deck.styles.gap = style.gap;
+  for (const k of ['margin', 'gap']) if (deck.styles[k] == null && style[k] != null) deck.styles[k] = style[k];
   return deck;
 }
 
@@ -380,7 +380,8 @@ export function validate(deck, research = null) {
     if (r.svg && /<script|href\s*=\s*["']https?:/i.test(r.svg)) E('contract/svg-script', `${where}: svg contains script or external href`);
     // a stand-in mark is a drawing aid, never a shipped brand: a real deck must replace it, a sample sheet says deck.draft
     if (r.placeholder != null) { if (deck.draft) stands.add(String(r.placeholder)); else E('assets/placeholder', `${where}: placeholder mark "${r.placeholder}" may not ship — swap in the real logo, or set deck.draft on a sample sheet`); }
-    if (textual && /^\s*\d+\s*\/\s*\d+\s*$/.test(plain(r))) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
+    const page = textual && /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(plain(r));
+    if (page && +page[1] <= +page[2]) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
     // geometry: inside the canvas (slot geometry resolved)
     const right = r.after != null ? null : r.right ?? (r.x == null && slot ? slot.right : null), y = r.y ?? (slot && slot.y) ?? 0, w = r.w ?? (slot && slot.w);
     const x = r.after != null ? ((placed(r, s) || {}).row || {}).x ?? 0 : right != null ? (isNum(w) ? W - right - w : 0) : r.x ?? (slot && slot.x) ?? 0;
@@ -550,13 +551,14 @@ export function validate(deck, research = null) {
     s.els.forEach((r, ei) => { row(r, `slides[${si}].els[${ei}]`, s); if (r && r.slot) { if (used.has(r.slot)) Wn('slot/bound-twice', `slides[${si}]: slot "${r.slot}" bound twice`); used.add(r.slot); } });
     // the master rows this slide shows sit in the same set — a footer chip and a slide's last row owe each other the same air
     // K17: the foot line as the engine draws it — a left-anchored footer hands the left to a seated source (its text moves next to
-    // the counter), a left foot row keeps its x on the footer's y, a right one hangs 16px left of the footer's text
+    // the counter), a right foot row hangs 16px left of the footer's text
     const F = footerOf(s), seated = s.els.some(r => footOf(r, s) === 'left');
-    let FR = F && ({...F, over: 0});
-    if (FR && seated && !footRight(FR)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
+    let FR = F && ({...F, over: 0, ...(footRight(F) ? {right: MGN} : {x: Math.max(MGN, F.x ?? 0)})});
+    if (FR && seated && !footRight(F)) { const [c] = counterRow(s), cr = c && rectOf(c.r, s); FR = {...FR, right: W - (cr ? cr.x : W - MGN) + 12}; delete FR.x; FR.w = 'auto'; }
     const fr = FR && rectOf(FR, s);
     const seat = r => { const k = footOf(r, s); if (!k) return r; if (!F) return {...r, _foot: k}; const o = {...r, y: F.y, foot: undefined, _foot: k};
       if (k === 'right') { const rr = rectOf({...o, x: 0, right: undefined}, s); o.right = W - (fr ? fr.x : W - MGN) + 16; o.w = rr ? rr.w : o.w; delete o.x; }
+      else o.x = Math.max(MGN, r.x ?? slotOf(r, s).x ?? 0);
       return o; };
     gapGate([...master.filter(m => !(s.hide || []).includes(m.id) && !s.els.some(e => e && e.override === m.id)).map(m => ({r: m.footer && FR ? FR : m, i: 'master ' + m.id})), ...counterRow(s), ...s.els.map((r, ei) => ({r: seat(r), i: 'els[' + ei + ']'}))], `slides[${si}]`, s);
     // #163: an annotation leader (`<p>-leader`, by id or slot) ends on its marker (`<p>-dot`), within 1px of the dot's box

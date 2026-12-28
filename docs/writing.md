@@ -42,4 +42,4 @@ If your host has a copy agent or a prose linter, run this step there. Give it th
 
 ## 4. Then fit the words to slides
 
-Step 1 of [SKILL.md](../SKILL.md) gives each section a layout and a graphic, and [the build loop](building.md) turns the brief into a coverage manifest. When the words do not fit, cut words or split the slide. Keep the type at its size, and keep every claim as strong as its source.
+Step 1 of [SKILL.md](../SKILL.md) gives each section a layout and a graphic, and [the build loop](building.md) turns the brief into the brief checklist (`MANIFEST.md`). When the words do not fit, cut words or split the slide. Keep the type at its size, and keep every claim as strong as its source.
