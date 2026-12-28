@@ -49,10 +49,12 @@ for (const id of ['shot', 'pdf', 'pptx']) live(`#${id}: a second press while it 
   await p.waitForFunction(id => !document.querySelector(`#${id} .animate`), id, {timeout: 5000});
 }, {pptx: true}));
 
-live('copy slide: in a window under 850px the button leaves, so the toolbar keeps one row (#205)', () => page('chromium', async p => {
+live('copy slide: in a window of 900px or less the button leaves, so the toolbar keeps one row (#205)', () => page('chromium', async p => {
   const at = async width => { await p.setViewportSize({width, height: 700}); return p.evaluate(() => [document.getElementById('shot').offsetWidth > 0, document.getElementById('hud').offsetHeight]); };
   const [, row] = await at(1280);
-  for (const [width, there] of [[1000, true], [860, true], [840, false], [760, false]]) assert.deepEqual(await at(width), [there, row], `${width}px`);
+  for (const [width, there] of [[1000, true], [901, true], [900, false], [760, false]]) assert.deepEqual(await at(width), [there, row], `${width}px`);
+  await p.evaluate(() => { document.getElementById('pdf').after(document.getElementById('pdf').cloneNode(true)); document.getElementById('update').innerHTML = '<button class="update-btn"><svg></svg><span>Update</span></button>'; });
+  for (const width of [1000, 901, 890, 875, 860]) assert.equal((await at(width))[1], row, `${width}px with a PPTX button and an update waiting`);
 }));
 
 const said = p => p.waitForFunction(() => !document.getElementById('toast').hidden, null, {timeout: 20000}).then(() => p.textContent('#toast'));
