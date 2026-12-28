@@ -44,6 +44,60 @@ live('the mini toolbar opens on a text edit inside a multi-row selection: the ed
   assert.deepEqual(p.errs, []); await b.close();
 });
 
+live('the toolbar offers at most eight colours: roles first, then the text colours used most, never a chart fill', async () => {
+  const hex = i => `#${(0x102030 + i * 0x010305).toString(16).padStart(6, '0')}`;
+  const once = Array.from({length: 30}, (_, i) => ({x: 60, y: 300, w: 200, role: 'Body', color: hex(i), text: `once ${i}`}));
+  const twice = [0, 1, 2].map(() => ({x: 60, y: 340, w: 200, role: 'Body', color: '#ff00aa', text: 'pink'}));
+  const m = model({slides: [{els: [
+    {x: 60, y: 80, w: 800, role: 'H1', text: 'Palette'},
+    {x: 60, y: 200, w: 100, h: 20, bar: 1, color: '#00ff01'},
+    {x: 60, y: 240, w: 400, role: 'Body', html: '<span style="background-color:#00ff02">marked</span>'},
+    ...once, ...twice]}]});
+  const b = await pw.chromium.launch(); try {
+  const p = await fresh(b, write('swatches.html', create(m).html));
+  await p.evaluate(() => { sel.clear(); sel.add(0); render(); });
+  const shown = await p.evaluate(() => [...document.querySelectorAll('#tb-colors .sw')].map(s => s.dataset.color));
+  const roleColours = await p.evaluate(() => [...new Set(Object.values(deck.styles.roles).map(r => r.color))]);
+  assert.ok(shown.length <= 8, `at most eight swatches, got ${shown.length}`);
+  assert.deepEqual(shown.slice(0, roleColours.length), roleColours, 'the role colours come first');
+  assert.ok(shown.includes('#ff00aa'), 'the most used row colour stays');
+  assert.ok(!shown.includes('#00ff01'), 'a bar fill is not a text colour');
+  assert.ok(!shown.includes('#00ff02'), 'a run background is not a text colour');
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
+});
+live('the swatches ask the browser once per colour, however many rows wear it', async () => {
+  const m = model({slides: Array.from({length: 10}, () => ({els: Array.from({length: 40}, (_, i) => ({x: 60, y: 10 * i, w: 200, role: 'Body', text: 'row', color: ['#ff0000', '#0000ff', '#00aa55'][i % 3]}))}))});
+  const b = await pw.chromium.launch(); try {
+  const p = await fresh(b, write('swatch-speed.html', create(m).html));
+  const asked = await p.evaluate(() => { const real = window.getComputedStyle; let n = 0; window.getComputedStyle = (...a) => { n++; return real(...a); }; const sup = CSS.supports; CSS.supports = (...a) => { n++; return sup.apply(CSS, a); }; const list = deckColors(); window.getComputedStyle = real; CSS.supports = sup; return [n, list.length]; });
+  assert.ok(asked[0] <= 40 && asked[1] >= 4, `${asked[0]} questions for ${asked[1]} swatches on 400 rows`);
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
+});
+live('the swatches keep their places while you use them, and a master row recoloured on one slide keeps its colour in the row', async () => {
+  const text = (id, color) => ({id, x: 60, y: 100, w: 300, role: 'Body', text: id, color});
+  const m = {...model({slides: [{els: [text('a', '#ff0000'), text('b', '#ff0000'), text('c', '#0000ff'), text('d', '#0000ff'), text('e', undefined), text('f', undefined), {override: 'mark', color: '#00aa55'}]}]}), master: [{id: 'mark', x: 60, y: 500, w: 200, role: 'Label', text: 'Mark'}]};
+  const b = await pw.chromium.launch(); try {
+  const p = await fresh(b, write('swatch-places.html', create(m).html));
+  const row = id => p.evaluate(id => { sel.clear(); sel.add(slide().els.findIndex(e => e.id === id)); render(); return [...document.querySelectorAll('#tb-colors .sw')].map(s => s.dataset.color); }, id);
+  const before = await row('e'), at = before.indexOf('#0000ff'); assert.ok(at >= 0 && before.includes('#ff0000') && before.includes('#00aa55'), before.join(' '));
+  for (const id of ['e', 'f']) { assert.deepEqual(await row(id), before); await p.locator('#tb-colors .sw').nth(at).click(); assert.equal(await p.evaluate(id => slide().els.find(e => e.id === id).color, id), '#0000ff', id); }
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
+  assert.doesNotMatch(fs.readFileSync(new URL('../template.html', import.meta.url), 'utf8'), /\(\?<[!=]/, 'Safari before 16.4 cannot read a lookbehind, and one leaves the whole deck blank');
+});
+live('two role colours that look alike keep the first spelling, and a value that is no colour is never offered', async () => {
+  const m = model({slides: [{els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Roles'}, {x: 60, y: 200, w: 400, role: 'Body', html: 'pick a <b>color: blue or red</b>'}]}]});
+  const {deck} = create(m), roles = {...deck.styles.roles, Caption: {...deck.styles.roles.Caption, color: '#12345'}};
+  const b = await pw.chromium.launch(); try {
+  let p = await fresh(b, write('swatch-ink.html', create(m).html));
+  const ink = await p.evaluate(() => getComputedStyle(document.querySelector('.el[data-n="0"]')).color); await p.close();
+  roles.Stat = {...roles.Stat, color: ink};
+  p = await fresh(b, write('swatch-alike.html', create({...m, styles: {...deck.styles, roles}}).html));
+  await p.evaluate(() => { sel.clear(); sel.add(0); render(); });
+  assert.deepEqual(await p.$$eval('#tb-colors .sw.on', s => s.map(x => x.dataset.color)), ['var(--fg)'], 'the heading marks the token it wears');
+  const shown = await p.$$eval('#tb-colors .sw', s => s.map(x => x.dataset.color));
+  assert.ok(!shown.some(c => [ink, '#12345', 'blue or red'].includes(c)), shown.join(' '));
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
+});
 live('an inline mark on a multi-line row keeps its line breaks: italic, a colour run, a reload, a deck already carrying html with a newline', async () => {
   // any mark moves a row from text to html, and the newline travels into html as a literal \n. text rows pre-wrap on a \n
   // and html rows did not, so the committed row collapsed onto one line. The fault sits on the shared text → html path.
@@ -315,9 +369,10 @@ for (const bn of ['chromium', 'webkit']) live(`the contact sheet keeps the untou
 // ROADMAP L2 — the in-file rasteriser (every engine takes it; see test/pdf.test.mjs) used to run 89 serial foreignObject renders with
 // nothing on screen but an aria-busy attribute that no CSS reads: the page looked frozen. The ⤓ button now counts pages
 // and paints a hairline bar, and the loop yields after each page so the frame lands.
+const still = html => html.replace(/ class="(?:animate)?"/g, '');
 live('⤓ in WebKit: the button counts `n / N` with a bar while exporting, reaches `12 / 12` before the blob exists, and comes back whole', async () => {
   const twelve = model({slides: Array.from({length: 12}, (_, i) => ({els: [{x: 60, y: 80, w: 800, role: 'H1', text: 'Slide ' + (i + 1)}, {x: 100, y: 300, line: [400, 300], arrow: 'end', h: 3}]}))});
-  const b = await pw.webkit.launch(); const p = await fresh(b, write('progress.html', create(twelve).html)); await p.waitForTimeout(1700); // the HUD icons play once on load, a beat apart: let the last one settle before the snapshot
+  const b = await pw.webkit.launch(); try { const p = await fresh(b, write('progress.html', create(twelve).html));
   const before = await p.evaluate(() => ({html: pdf.innerHTML, busy: pdf.hasAttribute('aria-busy')}));
   const seen = await p.evaluate(async () => {
     const texts = [], bars = []; let blobAt = -1;
@@ -333,22 +388,22 @@ live('⤓ in WebKit: the button counts `n / N` with a bar while exporting, reach
   assert.ok(seen.texts.indexOf('12 / 12') < seen.blobAt, `12 / 12 painted before the blob existed (blob at ${seen.blobAt}, 12/12 at ${seen.texts.indexOf('12 / 12')})`);
   assert.ok(seen.texts.length >= 12, `one tick per page: ${seen.texts.length}`);
   const widths = seen.bars.map(parseFloat); assert.ok(widths.at(-1) > widths[0], `the bar grew: ${seen.bars[0]} → ${seen.bars.at(-1)}`);
-  assert.equal(seen.html, before.html, 'the icon is back after the export');
+  assert.equal(still(seen.html), still(before.html), 'the icon is back after the export');
   assert.equal(seen.busy, false, 'aria-busy cleared');
   assert.deepEqual(seen.scale, [3, 3, 2, 2], 'raster scale: 3× to 40 slides, 2× above (L2.2)');
-  assert.deepEqual(p.errs, []); await b.close();
+  assert.deepEqual(p.errs, []); } finally { await b.close(); }
 });
 live('⤓ in WebKit: a page that throws restores the button and falls through to print()', async () => {
-  const b = await pw.webkit.launch(); const p = await fresh(b, write('progress-err.html', create(model()).html));
+  const b = await pw.webkit.launch(); try { const p = await fresh(b, write('progress-err.html', create(model()).html));
   const r = await p.evaluate(async () => {
     const html = pdf.innerHTML; let printed = 0; window.print = () => { printed++; };
     const g = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = () => { throw new DOMException('tainted', 'SecurityError'); };
     pdf.click(); while (!pdf.hasAttribute('aria-busy')) await new Promise(r => setTimeout(r, 5)); while (pdf.hasAttribute('aria-busy')) await new Promise(r => setTimeout(r, 5)); await new Promise(r => setTimeout(r, 50));
     CanvasRenderingContext2D.prototype.getImageData = g;
-    return {same: pdf.innerHTML === html, busy: pdf.hasAttribute('aria-busy'), printed, p: pdf.style.getPropertyValue('--p')};
+    return {html, after: pdf.innerHTML, busy: pdf.hasAttribute('aria-busy'), printed, p: pdf.style.getPropertyValue('--p')};
   });
-  assert.equal(r.same, true, 'icon restored after the failure'); assert.equal(r.busy, false); assert.equal(r.printed, 1, 'print() is the fallback'); assert.equal(r.p, '', 'no stale bar');
-  await b.close();
+  assert.equal(still(r.after), still(r.html), 'icon restored after the failure'); assert.equal(r.busy, false); assert.equal(r.printed, 1, 'print() is the fallback'); assert.equal(r.p, '', 'no stale bar');
+  } finally { await b.close(); }
 });
 
 // Issue #79: ⌘C / ⌘V did nothing on a canvas selection; the only clipboard was the contact sheet's, and it held slides.

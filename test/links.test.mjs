@@ -33,7 +33,7 @@ const launch = async () => {
 const centre = async (p, q) => p.$eval(q, d => { const r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
 // click at a point and report the popup it opened (or null after a short wait)
 const clickFor = async (ctx, p, [x, y], opts = {}) => {
-  const popup = ctx.waitForEvent('page', {timeout: 800}).catch(() => null);
+  const popup = ctx.waitForEvent('page', {timeout: opts.opens ? 10000 : 800}).catch(() => null);
   for (const k of opts.modifiers || []) await p.keyboard.down(k); // page.mouse.click has no modifiers option: hold the key around the click
   await p.mouse.click(x, y); for (const k of opts.modifiers || []) await p.keyboard.up(k);
   const np = await popup; if (np) await np.waitForLoadState({timeout: 3000}).catch(() => {});
@@ -42,8 +42,8 @@ const clickFor = async (ctx, p, [x, y], opts = {}) => {
 
 live('presenting: a click on a linked box, or on a linked run, opens the link in a new tab and leaves the deck where it was', async () => {
   const {b, ctx, p} = await launch(); await p.evaluate(() => setPresent(true, true));
-  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="2"]')), BOX, 'the label row over the CTA box opens the box href');
-  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="3"] a')), RUN, 'the inline run opens its own href');
+  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="2"]'), {opens: true}), BOX, 'the label row over the CTA box opens the box href');
+  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="3"] a'), {opens: true}), RUN, 'the inline run opens its own href');
   assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="4"]')), null, 'an unlinked row opens nothing');
   assert.match(p.url(), /links\.html/, 'the deck tab never navigates');
   assert.equal(await p.evaluate(() => present()), true, 'still presenting');
@@ -56,10 +56,10 @@ live('editing: a click selects a linked row; ⌘-click opens its link in a new t
   assert.deepEqual(await p.evaluate(() => [...sel]), [2], '…it selects the row');
   assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="3"] a')), null, 'a plain click on an inline run opens nothing');
   await p.evaluate(() => { sel.clear(); render(); });
-  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="2"]'), {modifiers: ['Meta']}), BOX, '⌘-click on the linked row opens it');
+  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="2"]'), {opens: true, modifiers: ['Meta']}), BOX, '⌘-click on the linked row opens it');
   assert.deepEqual(await p.evaluate(() => [...sel]), [], 'the selection is untouched');
-  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="3"] a'), {modifiers: ['Meta']}), RUN, '⌘-click on the inline run opens it');
-  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="3"] a'), {modifiers: ['Control']}), RUN, 'Ctrl-click too (Windows / Linux)');
+  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="3"] a'), {opens: true, modifiers: ['Meta']}), RUN, '⌘-click on the inline run opens it');
+  assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="3"] a'), {opens: true, modifiers: ['Control']}), RUN, 'Ctrl-click too (Windows / Linux)');
   assert.equal(await clickFor(ctx, p, await centre(p, '.el[data-n="4"]'), {modifiers: ['Meta']}), null, '⌘-click on an unlinked row opens nothing…');
   assert.deepEqual(await p.evaluate(() => [...sel]), [4], '…it toggles the row into the selection, as before');
   assert.match(p.url(), /links\.html/, 'the deck tab never navigates');

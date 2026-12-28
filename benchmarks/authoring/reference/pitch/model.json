@@ -1,0 +1,158 @@
+{
+ "title": "Tidewater seed round",
+ "format": "slides",
+ "density": "speaker",
+ "slides": [
+  {
+   "name": "cover",
+   "layout": "cover",
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "Tidewater"
+    },
+    {
+     "slot": "title",
+     "text": "Every truck gets a dock time."
+    },
+    {
+     "slot": "body",
+     "text": "Dock scheduling for regional warehouses."
+    },
+    {
+     "slot": "caption",
+     "text": "Seed round"
+    }
+   ]
+  },
+  {
+   "name": "wait",
+   "template": "stat-hero",
+   "fill": {
+    "t1": "The problem",
+    "t2": "Trucks wait for a dock door.",
+    "t3": "2.4 hours",
+    "t4": "Average wait for one door at a regional warehouse.",
+    "t5": "One bar · one 8-hour day",
+    "t6": "One visit, set against a working week.",
+    "hours": 2.4
+   }
+  },
+  {
+   "name": "cost",
+   "layout": "stat",
+   "textOnly": true,
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "The cost"
+    },
+    {
+     "slot": "title",
+     "text": "The warehouse pays for the wait."
+    },
+    {
+     "slot": "stat",
+     "text": "$310,000"
+    },
+    {
+     "slot": "caption",
+     "text": "a year in detention fees at a mid-size warehouse"
+    }
+   ]
+  },
+  {
+   "name": "product",
+   "template": "process-flow-3",
+   "density": "speaker",
+   "fill": {
+    "t1": "The product",
+    "t2": "Book, see, unload.",
+    "t3": "01",
+    "t4": "Book",
+    "t5": "Drivers pick a slot by phone",
+    "t6": "02",
+    "t7": "See",
+    "t8": "One board shows every arrival",
+    "t9": "03",
+    "t10": "Unload",
+    "t11": "The door is free on time",
+    "t12": "Drivers and docks read one schedule"
+   }
+  },
+  {
+   "name": "revenue",
+   "template": "chart-column",
+   "density": "speaker",
+   "fill": {
+    "t1": "Traction",
+    "t2": "Monthly revenue grew from $41k to $186k.",
+    "t3": "Monthly recurring revenue",
+    "data": [
+     {
+      "label": "January",
+      "value": 41,
+      "text": "$41k"
+     },
+     {
+      "label": "September",
+      "value": 186,
+      "text": "$186k"
+     }
+    ]
+   }
+  },
+  {
+   "name": "reach",
+   "template": "delta-pair",
+   "fill": {
+    "t1": "The plan",
+    "t2": "From 38 warehouses to 250.",
+    "t3": "38",
+    "t4": "Live today",
+    "t5": "18 months",
+    "t6": "250",
+    "t7": "After the round",
+    "was": 38,
+    "now": 250
+   }
+  },
+  {
+   "name": "ask",
+   "layout": "stat",
+   "textOnly": true,
+   "els": [
+    {
+     "slot": "supertitle",
+     "text": "The ask"
+    },
+    {
+     "slot": "title",
+     "text": "A seed round for the next 18 months."
+    },
+    {
+     "slot": "stat",
+     "text": "$6M"
+    },
+    {
+     "slot": "caption",
+     "text": "to reach 250 warehouses"
+    }
+   ]
+  },
+  {
+   "name": "close",
+   "layout": "end",
+   "els": [
+    {
+     "slot": "title",
+     "text": "Give every truck a time."
+    },
+    {
+     "slot": "body",
+     "text": "Tidewater is raising $6M."
+    }
+   ]
+  }
+ ]
+}

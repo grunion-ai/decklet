@@ -13,17 +13,18 @@ A slide engine for agents: the deck is a JSON model, the renderer is the editor,
   - `node bin/create.mjs --model model.json --style style.json --out deck.html --format slides`
   - `node bin/verify.mjs deck.html --strict`
 - Rebuild the explainer deck: `npm run build:deck`
-- Rebuild the template pack: `npm run build:library`
+- Check the explainer deck: `npm run verify:deck`
+- Rebuild the gallery, `library.html`: `npm run build:library`
 - Host a deck so any browser can save edits: `node bin/serve.mjs deck.html`
 - Regenerate the brand assets: `node brand/build-logos.mjs`
 
 ## Test
 
-- Suite: `npm test` (runs `node --test test/**/*.test.mjs`; live browser tests skip when Playwright is absent)
+- Suite: `npm test` (runs `node --import ./test/helpers/end.mjs --test test/**/*.test.mjs`; live browser tests skip when Playwright is absent). A file that is still open after 60 seconds in which no test ran ends there and fails, so close every browser and server in `finally`.
 - Live proofs: `npm run test:live`
 - Narrow the browser projects for a local run: `DECKLET_PROJECTS=chromium,firefox`
 - Brand assets: `node --test brand/build-logos.test.mjs`
-- CI gate: `.github/workflows/test.yml`, job `gate`, on every pull request and every push to `main`. It runs `npm i -D playwright && npx playwright install --with-deps chromium webkit firefox`, then `node --test test/**/*.test.mjs`.
+- CI gate: `.github/workflows/test.yml`, job `gate`, on every pull request and every push to `main`. It runs `npm i -D playwright` and `npx playwright install --with-deps chromium webkit firefox` (tried again when a package mirror is slow), then `node --import ./test/helpers/end.mjs --test test/**/*.test.mjs`.
 - Rules the gate holds (CONTRIBUTING.md):
   - Every behaviour change comes with a test.
   - The eight text roles stay the only type scale.

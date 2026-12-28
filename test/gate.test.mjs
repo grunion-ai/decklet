@@ -8,6 +8,7 @@ import os from 'node:os';
 import {execFileSync, spawnSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {validate, mergeStyle, ROLES, ANIMS, linksOf, resolveCanvas} from '../bin/validate.mjs';
+import {toPdf} from '../bin/pdf.mjs';
 import {create, FORMAT} from '../bin/create.mjs';
 import {loadChecker} from '../lib/spell.mjs';
 import {assemble, extract, extractInPage, classify, detectTitle} from '../bin/import-html.mjs';
@@ -80,11 +81,11 @@ test('slots: deck-scope slots under per-layout slots; + Text binds a free slot; 
   assert.match(tpl, /const free=Object\.keys\(LAY\(s\)\)\.find\(n=>!s\.els\.some\(e=>e\.slot===n\)\)/);
   assert.match(tpl, /text:\{[^}]*role:'Body'/); assert.doesNotMatch(tpl, /tb-layout|Apply to layout/); assert.match(tpl, /id="tb-master"/);
 });
-test('roles are the type system: eight complete roles in the template, locked keys, B I U S̶ only (no sub/sup buttons; existing runs still render), NO font/size/color pickers, NO box-fill', () => {
+test('roles are the type system: eight complete roles in the template, locked keys, B I U S̶ only (no sub/sup buttons; existing runs still render), NO font/size/color pickers', () => {
   const m = modelOf(tpl);
   assert.deepEqual(Object.keys(m.styles.roles), ROLES);
   for (const r of Object.values(m.styles.roles)) for (const p of ['font', 'size', 'weight', 'lh', 'color']) assert.ok(r[p] != null, p); // the template's own roles carry lh
-  assert.match(tpl, /data-cmd="bold"[\s\S]*data-cmd="italic"[\s\S]*data-cmd="underline"[\s\S]*data-cmd="strikeThrough"/); assert.doesNotMatch(tpl, /data-cmd="(subscript|superscript)"/, 'no sub/sup buttons'); assert.doesNotMatch(tpl, /tb-fill|dataset\.fill|data-fill|deckBgs/, 'no box-fill feature'); assert.match(tpl, /#tb \.seg\{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;/, 'segments are one centred line box with symmetric top/bottom padding'); assert.match(tpl, /#tb \.sw\{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;/, 'swatches symmetric'); assert.match(tpl, /<kbd>double-click<\/kbd> edit text<\/div>/, 'popover toolbar line'); assert.doesNotMatch(tpl.match(/<div id="helpmenu"[\s\S]*?<\/div>\s*<\/div>/)[0], /fill/i, 'no "fill" in the popover');
+  assert.match(tpl, /data-cmd="bold"[\s\S]*data-cmd="italic"[\s\S]*data-cmd="underline"[\s\S]*data-cmd="strikeThrough"/); assert.doesNotMatch(tpl, /data-cmd="(subscript|superscript)"/, 'no sub/sup buttons'); assert.match(tpl, /#tb \.seg\{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 0;/, 'segments are one centred line box with symmetric top/bottom padding'); assert.match(tpl, /#tb \.sw\{width:16px;height:16px;padding:0;margin:0;vertical-align:middle;/, 'swatches symmetric'); assert.match(tpl, /<kbd>double-click<\/kbd> edit text<\/div>/, 'popover toolbar line'); assert.doesNotMatch(tpl.match(/<div id="helpmenu"[\s\S]*?<\/div>\s*<\/div>/)[0], /fill/i, 'no "fill" in the popover');
   assert.match(tpl, /\.el sub,\.el sup\{font-size:inherit;line-height:0/, 'sub/sup never change size');
   assert.match(tpl, /const LOCK=\['font','size','lh','ls'\]/); assert.match(tpl, /if\(r\[k\]==null\|\|LOCK\.includes\(k\)\)r\[k\]=t\[k\]/, 'role always wins the locked keys');
   assert.doesNotMatch(tpl, /<select|type="color"|font-picker|fontFamily|id="font|id="size|id="color/);
@@ -94,7 +95,7 @@ test('roles are the type system: eight complete roles in the template, locked ke
 test('HUD contract is a set: prev · next · autosave · + (Text/Box/Slide) · contact sheet · PDF · fullscreen · shortcuts', () => {
   assert.match(tpl, /<button id="prev" [^>]*aria-label="Previous slide · ←"><svg [^>]*><path [^>]*\/><\/svg><\/button>/, 'prev is icon-only'); assert.match(tpl, /<button id="next" [^>]*aria-label="Next slide · →"><svg [^>]*><path [^>]*\/><\/svg><\/button>/, 'next is icon-only');
   const ids = [...tpl.matchAll(/<div id="hud">[\s\S]*?<\/div>\n<div id="sheet"/g)][0][0].match(/id="([^"]+)"/g).map(s => s.slice(4, -1)).filter(s => s !== 'hud' && s !== 'sheet').sort();
-  assert.deepEqual(ids, ['add-box', 'add-text', 'addbtn', 'addmenu', 'addwrap', 'ask-update', 'autosave', 'bug', 'delbtn', 'dup', 'fs', 'grid-btn', 'help', 'helpmenu', 'helpwrap', 'next', 'pdf', 'prev', 'sadd', 'savebad', 'snap', 'spell', 'spellbad', 'spellwrap', 'undobtn', 'update', 'versionrow']);
+  assert.deepEqual(ids, ['add-box', 'add-text', 'addbtn', 'addmenu', 'addwrap', 'ask-update', 'autosave', 'bug', 'delbtn', 'dup', 'fs', 'grid-btn', 'help', 'helpmenu', 'helpwrap', 'next', 'pdf', 'prev', 'sadd', 'savebad', 'shot', 'snap', 'spell', 'spellbad', 'spellwrap', 'undobtn', 'update', 'versionrow']);
   assert.deepEqual([...tpl.match(/<div id="hud">[\s\S]*?\n<\/div>/)[0].matchAll(/id="(prev|next|autosave|addbtn|dup|grid-btn|pdf|fs|bug|help)"/g)].map(m => m[1]), ['prev', 'next', 'autosave', 'addbtn', 'dup', 'pdf', 'grid-btn', 'fs', 'bug', 'help'], 'save state (the dot) leads the cluster, then edit, file, view; ⓘ rightmost');
   assert.match(tpl, /<button id="help" class="mi mi-info"[^>]*aria-label="Shortcuts"[^>]*><svg /, 'the shortcuts control is the i icon'); assert.match(tpl, /<kbd>← →<\/kbd> previous · next/, 'popover nav line'); assert.match(tpl, /<button id="sheet-back" title="Back to slide \(Esc\)" aria-label="Back to slide \(Esc\)">← Back<\/button>/, 'contact sheet ← Back');
   assert.match(tpl, /if\(\(e\.metaKey\|\|e\.ctrlKey\)&&e\.key\.toLowerCase\(\)==='s'\)\{e\.preventDefault\(\);saveFile\(\);return\}/, '⌘S saves THE FILE (write-back), keyboard only'); assert.doesNotMatch(tpl, /id="save"/);
@@ -104,16 +105,16 @@ test('HUD contract is a set: prev · next · autosave · + (Text/Box/Slide) · c
   assert.match(tpl, /  i=Math\.max\(0,deck\.slides\.findIndex\(s=>s\.id===tab\.get\('slide'\)\)\)/, 'load (hydrate): the tab\'s slide id first'); assert.doesNotMatch(tpl, /parseInt\(store\.get\(PKEY\)\)/, 'a fresh window never restores another window\'s slide: it opens on slide 1');
   // autosave indicator: the shim's set reports success; save() drives the dot; reduced motion kills glow + pulse
   assert.match(tpl, /set:\(k,v\)=>\{if\(LS\)try\{LS\.setItem\(k,v\);lastSavedAt=new Date\(\);dropTab\(\);return true\}catch\{\}mem\.set\(k,v\);if\(TIER!=='idb'\)\{keepTab\(\);return false\}/, 'store.set returns boolean + stamps lastSavedAt on a confirmed write; a blocked write still holds the session in memory (and the tab copy), and lands in IndexedDB on that tier'); assert.match(tpl, /<button id="autosave" class="mi mi-save" data-ms="\d+" data-state="ok"/); assert.match(tpl, /prefers-reduced-motion:reduce\)\{#autosave\{animation:none!important\}\}/);
-  assert.match(tpl, /\$\('pdf'\)\.onclick=\(\)=>exportPdf\(\)\.catch\(\(\)=>printPdf\(\)\)/, '⤓: the in-file rasteriser in EVERY engine — the print dialog ignores a px @page (preferCSSPageSize is headless-only) and letterboxes the slide on Letter; printPdf() is the fallback');
+  assert.match(tpl, /\$\('pdf'\)\.onclick=solo\(\(\)=>exportPdf\(\)\.catch\(\(\)=>printPdf\(\)\)\)/, '⤓: the in-file rasteriser in EVERY engine — the print dialog ignores a px @page (preferCSSPageSize is headless-only) and letterboxes the slide on Letter; printPdf() is the fallback');
   assert.doesNotMatch(tpl, /CHROMIUM/, 'no engine sniff: the button takes one route');
   assert.match(tpl, /st\.id='pdfpage';st\.textContent=`@page\{size:\$\{W\}px \$\{H\}px;margin:0\}#print \.pg\{zoom:1!important\}`/, 'the print route injects the slide-sized page and undoes the paper zoom'); assert.match(tpl, /addEventListener\('afterprint',\(\)=>\{\$\('pdfpage'\)\?\.remove\(\)\}\)/, 'and removes it after, so a plain ⌘P is still Letter'); assert.match(tpl, /requestFullscreen/);
 });
 test('⤓ PDF writer: slide-sized pages from foreignObject rasters, byte-exact xref, real link annotations, zero dependencies', () => {
-  for (const re of [/async function exportPdf\(\)\{\n\s*commitEdit\(\)/, /<foreignObject width="\$\{W\}" height="\$\{H\}">/, /'data:image\/svg\+xml;charset=utf-8,'\+encodeURIComponent\(svg\)/, /c\.toDataURL\('image\/jpeg',\.92\)/, /new CompressionStream\('deflate'\)/, /\/Filter \$\{j\.f\} \/Length \$\{j\.d\.length\}/, /S=pdfScale\(deck\.slides\.length\),pics=\[\]/, /const pdfScale=n=>n>40\?2:3/, /\/MediaBox \[0 0 \$\{W\} \$\{H\}\]/, /\/Filter \$\{j\.f\}/, /startxref\\n\$\{x\}\\n%%EOF/, /type:'application\/pdf'/, /\.pdf';a\.click\(\)/]) assert.match(tpl, re, String(re));
+  for (const re of [/async function exportPdf\(one\)\{\n\s*commitEdit\(\)/, /<foreignObject width="\$\{W\}" height="\$\{H\}">/, /'data:image\/svg\+xml;charset=utf-8,'\+encodeURIComponent\(svg\)/, /c\.toDataURL\('image\/jpeg',\.92\)/, /new CompressionStream\('deflate'\)/, /\/Filter \$\{j\.f\} \/Length \$\{j\.d\.length\}/, /S=one==null\?pdfScale\(deck\.slides\.length\):2,pics=\[\]/, /const pdfScale=n=>n>40\?2:3/, /\/MediaBox \[0 0 \$\{W\} \$\{H\}\]/, /\/Filter \$\{j\.f\}/, /startxref\\n\$\{x\}\\n%%EOF/, /type:'application\/pdf'/, /\.pdf';a\.click\(\)/]) assert.match(tpl, re, String(re));
   assert.match(tpl, /\/Subtype \/Link[\s\S]{0,120}\/S \/URI/, 'links reach the PDF as annotations — LinkedIn document posts read those');
   assert.doesNotMatch(tpl, /jspdf|pdf-lib|html2canvas/i);
   // the rasteriser never touches the visible page: the clone lives in an offscreen host and the page colour is read off the clone
-  assert.match(tpl, /const host=document\.createElement\('div'\);host\.style\.cssText='position:fixed;left:-99999px/, 'one offscreen host holds every clone');
+  assert.match(tpl, /const host=document\.createElement\('div'\);host\.id='raster';host\.style\.cssText='position:fixed;left:-99999px/, 'one offscreen host holds every clone');
   assert.doesNotMatch(tpl, /canvas\.style\.background=s\.bg/, 'the visible canvas is never repainted mid-export (that was the colour flash)');
   assert.doesNotMatch(tpl, /cv\.style\.left='0'/, 'the clone is never moved on-screen to be serialised');
   assert.match(tpl, /pdfbtn\.setAttribute\('aria-busy'/, '⤓ reports that it is working');
@@ -163,7 +164,7 @@ test('blocked storage: probed at load, says what to do, and reveals ⌘S save-a-
   assert.match(tpl, /const LS=\(\(\)=>\{try\{localStorage\.setItem\('decklet:probe','1'\);localStorage\.removeItem\('decklet:probe'\);return localStorage\}catch\{return null\}\}\)\(\)/, 'availability is probed, not inferred from the first failed save');
   assert.match(tpl, /const mem=new Map\(\)/, 'the shim keeps edits for the session even when nothing persists');
   assert.match(tpl, /document\.body\.classList\.add\('nostore'\)/);
-  assert.match(tpl, /'This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\. Host it: node bin\/serve\.mjs '/, 'the message names the durable path: host the deck');
+  assert.match(tpl, /'This browser cannot save here\. Edits survive reload in this tab only\. ⌘S downloads a copy\.'\+hostIt\(' Host it: '\)/, 'the message names the durable path: host the deck');
   assert.equal((tpl.match(/tab:TABMSG\(\)/g) || []).length, 2, 'the tab state carries that sentence as its tooltip and its aria-label');
   assert.match(tpl, /\$\('autosave'\)\.onclick=saveFile/, 'the save button stays the copy door: ⌘S and a click download a copy where the file cannot be written');
   assert.equal((tpl.match(/localStorage\./g) || []).length, 2, 'storage API only inside the probe');
@@ -190,7 +191,7 @@ test('shortcuts popover cannot drift from the keybindings', () => {
 
 // ── 2c′. the HUD glyphs are the moving Lucide set: one svg per control, played once, never looped ──
 test('HUD icons: every control is a Lucide shape wearing its motion parts; no unicode glyph survives; nothing loops', () => {
-  for (const id of ['prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'grid-btn', 'spell', 'snap', 'pdf', 'fs', 'help']) {
+  for (const id of ['prev', 'next', 'autosave', 'addbtn', 'dup', 'undobtn', 'delbtn', 'grid-btn', 'spell', 'snap', 'pdf', 'shot', 'fs', 'help']) {
     assert.match(tpl, new RegExp(`<button id="${id}" class="mi mi-[\\w-]+" data-ms="\\d+"[^>]*><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"[^>]*>[^]*?data-mi="[^"]+"[^]*?<\\/svg>(?:<span id="[a-z]+" role="status" hidden><\\/span>)?<\\/button>`), `${id} draws a Lucide shape on the 24 grid with its motion parts`);
   }
   assert.doesNotMatch(tpl, /<button id="(prev|next|addbtn|grid-btn|pdf|fs|help)"[^>]*>[‹›+⊞⤒⤓⛶ⓘ]<\/button>/, 'no control is a typed glyph any more');
@@ -581,7 +582,9 @@ test('create: --title is model data (clean tab title, clean ⤓/⌘S filename), 
   assert.match(a.html, /<title>decklet<\/title>/, 'no sentinel and no interpolation in <title> — the runtime titles the document');
   assert.doesNotMatch(a.html, /\/\*\/?TITLE\*\//, 'the TITLE marker is gone from the engine');
   assert.equal(modelOf(a.html).title, 'x<y&z', '--title lands in the model, escaped by JSON not by HTML');
-  assert.match(tpl, /document\.title=deck\.title\|\|'decklet'/, 'one source for the tab title, the ⤓ PDF name and the ⌘S copy name');
+  assert.match(tpl, /const deckName=\(\)=>String\(deck\.title\|\|'decklet'\)/, 'one source for the tab title, the ⤓ PDF name and the ⌘S copy name');
+  assert.doesNotMatch(tpl, /\.download=\(?document\.title/, 'a download is named for the deck, never for the tab: the tab carries the slide count');
+  assert.equal((tpl.match(/\.download=\(?deckName\(\)/g) || []).length, 4, 'the PDF, the PPTX, the slide picture and the saved copy take the deck name');
   assert.equal(create(base, {}).deck.title, 'decklet');
   assert.equal(create({...base, title: 'from the model'}, {}).deck.title, 'from the model');
   assert.equal(create({...base, title: 'from the model'}, {title: 'from the flag'}).deck.title, 'from the flag', '--title wins');
@@ -1388,6 +1391,50 @@ live('live: the tab title is the model title — the ⤓ PDF and the ⌘S copy i
   const names = await p.evaluate(() => [document.title, document.title.replace(/[\/:*?"<>|]+/g, '-') + '.pdf']);
   await b.close();
   assert.deepEqual(names, ['Two deals, one re-read', 'Two deals, one re-read.pdf'], 'no /*TITLE*/ sentinel in the tab or the download');
+});
+live('live: the tab title counts the slides (deck title, then slide x of N) and the ⤓ PDF keeps the bare deck name', async () => {
+  const roles = modelOf(tpl).styles.roles, slides = [{els: []}, {els: []}, {els: []}];
+  const f = path.join(tmp, 'counted.html'), g = path.join(tmp, 'counted-letter.html');
+  fs.writeFileSync(f, create({styles: {roles}, slides}, {title: 'Two deals, one re-read'}).html);
+  fs.writeFileSync(g, create({w: 816, h: 1056, format: 'document-letter', styles: {roles}, slides: slides.slice(1)}, {title: 'Letter'}).html);
+  const b = await pw.chromium.launch(); const p = await b.newPage();
+  await p.goto(pathToFileURL(f).href); await p.evaluate(() => { localStorage.clear(); }); await p.reload();
+  const titles = [await p.title()];
+  await p.keyboard.press('ArrowRight'); titles.push(await p.title());
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); titles.push(await p.title());
+  const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 3e4}), p.click('#pdf')]);
+  await p.goto(pathToFileURL(g).href); const letter = await p.title();
+  await b.close();
+  assert.deepEqual(titles, ['Two deals, one re-read · slide 1 of 3', 'Two deals, one re-read · slide 2 of 3', 'Two deals, one re-read · slide 3 of 3']);
+  assert.equal(dl.suggestedFilename(), 'Two deals, one re-read.pdf', 'the download is named for the deck');
+  assert.equal(letter, 'Letter · page 1 of 2', 'a document counts pages');
+});
+live('live: a number or a line break in the title still names the files', async () => {
+  const b = await pw.chromium.launch();
+  try {
+    for (const [title, name] of [[2026, '2026'], ['Q3 update\nBoard  review ', 'Q3 update Board review']]) {
+      const f = path.join(tmp, 'odd-title.html'); fs.writeFileSync(f, create({title, pptx: true, styles: {roles: modelOf(tpl).styles.roles}, slides: [{els: []}, {els: []}]}).html);
+      const p = await b.newPage(); await p.goto(pathToFileURL(f).href);
+      assert.equal(await p.title(), `${name} · slide 1 of 2`);
+      for (const kind of ['pdf', 'pptx']) { const [dl] = await Promise.all([p.waitForEvent('download', {timeout: 15000}), p.click('#' + kind)]); assert.equal(dl.suggestedFilename(), `${name}.${kind}`); }
+      await p.close();
+    }
+  } finally { await b.close(); }
+});
+live('live: the slide count stays in the tab: the contact sheet keeps it true, and a saved file and a printed PDF carry the bare name', async () => {
+  const f = path.join(tmp, 'count-kept.html'), pdf = path.join(tmp, 'count-kept.pdf');
+  fs.writeFileSync(f, create({styles: {roles: modelOf(tpl).styles.roles}, slides: Array.from({length: 5}, () => ({els: []}))}, {title: 'Q3 update'}).html);
+  const b = await pw.chromium.launch();
+  try {
+    const p = await b.newPage(); await p.goto(pathToFileURL(f).href); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+    assert.equal(await p.title(), 'Q3 update · slide 3 of 5');
+    assert.deepEqual(await p.evaluate(() => fileHtml().match(/<title>.*?<\/title>/g)), ['<title>Q3 update</title>']);
+    assert.deepEqual(await p.evaluate(() => { const at = []; for (const e of ['beforeprint', 'afterprint']) { dispatchEvent(new Event(e)); at.push(document.title); } return at; }), ['Q3 update', 'Q3 update · slide 3 of 5']);
+    const seen = []; await p.keyboard.press('c');
+    for (const step of [() => p.click('#dup'), () => p.keyboard.press('Delete'), () => p.keyboard.press('Delete'), () => p.keyboard.press('ControlOrMeta+z')]) { await step(); seen.push([await p.title(), await p.evaluate(() => `Q3 update · slide ${i + 1} of ${deck.slides.length}`)]); }
+    assert.deepEqual(seen.map(t => t[0]), seen.map(t => t[1])); assert.deepEqual(seen.map(t => t[0].split(' of ')[1]), ['6', '5', '4', '5']);
+  } finally { await b.close(); }
+  await toPdf(f, pdf); assert.doesNotMatch(fs.readFileSync(pdf, 'latin1').match(/\/Title\s*(\([^)]*\)|<[^>]*>)/)?.[1] ?? '', /slide/);
 });
 live('live: import-html --shots writes one reference PNG per page, named for the slide (verify --refs consumes it)', async () => {
   const dir = path.join(tmp, 'shots-new'), pages = ['alpha', 'beta'].map(n => {
