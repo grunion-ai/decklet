@@ -112,6 +112,18 @@ live('a press while you type keeps the words, and a master row takes its outline
   } finally { await b.close(); }
 });
 
+live('an outline never pushes words that just fit onto a new line', async () => {
+  const {b, p} = await launch(); try {
+    const tall = n => p.evaluate(n => { const g = document.createRange(), d = canvas.querySelector(`.el[data-n="${n}"]`); g.setStart(d.firstChild, 0); g.setEnd(d.firstChild, d.firstChild.length); const r = g.getBoundingClientRect(); return [Math.round(r.height), r.width / (canvas.getBoundingClientRect().width / W)]; }, n);
+    const [, wide] = await tall(0); await p.evaluate(w => { slide().els[0].w = w; save(); render(); }, Math.ceil(wide) + 1);
+    await select(p, 0); const [line] = await tall(0);
+    await p.click('#tb .aim'); await p.click('#tb [data-edge="var(--accent)"]');
+    assert.equal((await tall(0))[0], line, 'one line, as before'); assert.equal((await row(p, 0)).w, Math.ceil(wide) + 5, 'the box gives the outline its room');
+    await select(p, 2); await p.click('#tb .aim'); await p.click('#tb [data-edge="var(--fg)"]'); assert.equal((await row(p, 2)).w, 200, 'a box with room keeps its width');
+    assert.deepEqual(p.errs, []);
+  } finally { await b.close(); }
+});
+
 live('the outline is in the saved file, after a reload, in the viewer, in the contact sheet and in the PDF', async () => {
   const {b, p} = await launch(); try {
     await select(p, 1); await p.click('#tb .aim'); await p.click('#tb [data-edge="var(--fg)"]');
