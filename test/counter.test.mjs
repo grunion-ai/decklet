@@ -174,6 +174,12 @@ test('validate: the foot line is measured on the margin a style file brings, whe
   assert.deepEqual(hits(RIGHTFOOT, 170, 60, [{slot: 'source', text: 'Source · desk log'}]), [0, 1], 'so does the source');
 });
 
+test('validate: a footer is as wide as its words, whatever its row declares, as the engine draws it', () => {
+  const clash = foot => { const v = validate(create({w: 960, h: 540, master: [{id: 'foot', footer: 1, role: 'Label', text: 'decklet', y: 500, ...foot}], slides: [{textOnly: true,
+    els: [{x: 60, y: 60, w: 600, role: 'H1', text: 'Hi'}, {x: 60, y: 500, w: 595, h: 14, role: 'Label', text: 'Audited, June'}]}]}, {style: kit('ocean-ember')}).deck); return [...v.errors, ...v.warnings].filter(m => /overlaps/.test(m)); };
+  assert.deepEqual(clash({x: 660, w: 240, align: 'right'}), []);
+  assert.equal(clash({right: 60, w: 'auto', text: 'A footer long enough to run under the words that sit beside it on this line'}).length, 1);
+});
 live('the counter sits on the kit\'s margin on every slide of the starter and the explainer, under every kit', () => withBrowser(pw.chromium, async b => {
   const p = await b.newPage({viewport: {width: 1100, height: 700}});
   for (const n of KITS) for (const [name, m] of Object.entries({starter: newModel({slides: 12}), explainer: json('explainer/model.json')})) {
