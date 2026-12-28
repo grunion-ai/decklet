@@ -15,7 +15,9 @@ import {checkChart, expandCharts} from '../lib/chart.mjs';
 import {stampIds} from '../lib/edits.mjs';
 import {PLATES, isLogoRow, logoGeom} from '../lib/logo.mjs';
 import {isMain} from '../lib/is-main.mjs';
+import {orExit, readJson, readStyle} from '../lib/input.mjs';
 import {suggest} from '../lib/suggest.mjs';
+import {researchReport, researchOf} from '../lib/research.mjs';
 import {STYLES as CSTYLES, isConnector, route, gapOf, strokeOf} from '../lib/connector.mjs';
 
 export const ROLES = ['Title', 'Supertitle', 'H1', 'H2', 'Body', 'Caption', 'Label', 'Stat'];
@@ -114,6 +116,9 @@ export const FIXES = {
   'air/gap': () => ['move the rows styles.gap apart', 'over: 1 for a deliberate overlay'],
   'air/arrow-end': () => BOX_END,
   'air/touches-box': () => BOX_END,
+  'source/unlisted': () => ['a row in the research file: figure, document, link, date', 'the word name in that row, for a number inside a name', 'take the number off the slide'],
+  'source/entry-incomplete': () => ['the link and the retrieval date on that row', 'a cell that says brief, derived or name, where that is the source'],
+  'source/category': () => ['the document name and its date'],
   'coverage/text-only-picture': () => ['add one graphic: a chart, figure, image or logo group', 'a layout made of words: content, bullets or two-cols'],
   'coverage/text-only': () => ['add one graphic: a chart, figure, image or logo group', 'textOnly: true for a words slide'],
   'density/budget': () => ['split the slide', 'cut words'],
@@ -123,7 +128,7 @@ export const FIXES = {
   'entity/prose-without-logo': () => ['a logo row for the company on the slide'],
 };
 
-export function validate(deck) {
+export function validate(deck, research = null) {
   const stands = new Set();   // stand-in marks on a draft sheet: one line at the end, not one per row
   const errors = [], warnings = [];
   const diagnostics = [];
@@ -375,7 +380,8 @@ export function validate(deck) {
     if (r.svg && /<script|href\s*=\s*["']https?:/i.test(r.svg)) E('contract/svg-script', `${where}: svg contains script or external href`);
     // a stand-in mark is a drawing aid, never a shipped brand: a real deck must replace it, a sample sheet says deck.draft
     if (r.placeholder != null) { if (deck.draft) stands.add(String(r.placeholder)); else E('assets/placeholder', `${where}: placeholder mark "${r.placeholder}" may not ship — swap in the real logo, or set deck.draft on a sample sheet`); }
-    if (textual && /^\s*\d+\s*\/\s*\d+\s*$/.test(plain(r))) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
+    const page = textual && /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(plain(r));
+    if (page && +page[1] <= +page[2]) Wn('contract/hardcoded-counter', `${where}: "${plain(r).trim()}" looks like a hardcoded page counter — the footer master renders it`);
     // geometry: inside the canvas (slot geometry resolved)
     const right = r.after != null ? null : r.right ?? (r.x == null && slot ? slot.right : null), y = r.y ?? (slot && slot.y) ?? 0, w = r.w ?? (slot && slot.w);
     const x = r.after != null ? ((placed(r, s) || {}).row || {}).x ?? 0 : right != null ? (isNum(w) ? W - right - w : 0) : r.x ?? (slot && slot.x) ?? 0;
@@ -714,7 +720,7 @@ export function validate(deck) {
     const named = new Set(), prose = new Set();
     const owned = new Set(els.filter(r => (isLogoRow(r) && r.logo) || (!isLogoRow(r) && r.img != null && !isText(r))).flatMap(logoOf));
     for (const [ei, r] of s.els.entries()) if (isLogo(r) && typeof r.entity === 'string' && r.entity.trim() && !entOf(r.entity).length) Wn('entity/unknown', `slides[${si}].els[${ei}]: entity "${r.entity}" names no company in deck.entities — use a listed name or alias, or add the company to deck.entities`);
-    for (const r of els) if (isLogoRow(r) && !r.logo) for (const n of namesIn(r.name)) Wn('assets/monogram-known', `slides[${si}]: monogram for ${n} — a listed company wants its real logo; fetch it with decklet-assets (deck.entities asks for this)`);
+    for (const r of els) if (isLogoRow(r) && !r.logo) for (const n of namesIn(r.name ?? r.alt)) Wn('assets/monogram-known', `slides[${si}]: monogram for ${n} — a listed company wants its real logo; fetch it with decklet-assets (deck.entities asks for this)`);
     // a source line names where the numbers came from, not who is on the slide: the source slot, or a Caption in the foot band
     const footTop = FOOT.y * (isNum(H) ? H : 540) / 540;
     const sourced = r => r.slot === 'source' || (roleName(r) === 'Caption' && (rectOf({...r, over: 0}, s) || {}).y >= footTop - 0.5);
@@ -749,13 +755,20 @@ export function validate(deck) {
   for (const k of ['slides', 'master', 'layouts', 'slots']) walk(deck[k], k);
   for (const id of Object.keys(typeof assets === 'object' && assets || {})) if (!used.has(id)) Wn('assets/unused', `deck.assets.${id} is unused — nobody references '#${id}'; delete it or point a row at it`);
   if (stands.size) Wn('assets/draft-stand-ins', `draft sheet: ${stands.size} stand-in mark(s) — ${[...stands].sort().join(', ')} — shown under deck.draft; validate errors on them in any deck without it`);
+  if (research) {
+    const found = researchReport(research);
+    for (const m of found.missing) E('source/file-missing', m);
+    for (const m of found.unlisted) Wn('source/unlisted', m);
+    for (const m of found.incomplete) Wn('source/entry-incomplete', m);
+    for (const m of found.category) Wn('source/category', m);
+  }
   return {ok: !errors.length, errors, warnings, diagnostics};
 }
 
 // a model as create() will build it, judged: the style merged the same way (or text fit is measured against the wrong roles —
 // 0 warnings here, then the overflow create --style causes and verify fails on), the template's neutral roles when no roles
 // exist anywhere, the canvas resolved before the library cuts its layouts to it (U1.1), then KPI fill and chart expansion.
-export function validateModel(model, style = null) {
+export function validateModel(model, style = null, research = null) {
   const deck = structuredClone(model), notes = [];
   mergeStyle(deck, style);
   if (!deck.styles || !deck.styles.roles || !Object.keys(deck.styles.roles).length) {
@@ -765,7 +778,7 @@ export function validateModel(model, style = null) {
   const canvas = resolveCanvas(deck);
   if (canvas.w != null && canvas.h != null) { deck.w = canvas.w; deck.h = canvas.h; if (canvas.page) deck.page = deck.page || canvas.page; }
   deck.layouts = {...libraryFor(deck), ...(deck.layouts || {})}; fillKpi(deck); expandCharts(deck);
-  return {...validate(deck), notes};
+  return {...validate(deck, research && {...research, model: {...model, w: deck.w, h: deck.h}}), notes};
 }
 
 if (isMain(import.meta.url)) {
@@ -781,7 +794,8 @@ if (isMain(import.meta.url)) {
   }
   const file = (si < 0 ? a : a.filter((_, k) => k !== si && k !== si + 1)).find(x => !x.startsWith('--'));
   if (!file) { console.error('usage: node bin/validate.mjs model.json [--style style.json] [--strict] [--json]'); process.exit(2); }
-  const r = validateModel(JSON.parse(fs.readFileSync(file, 'utf8')), si >= 0 ? JSON.parse(fs.readFileSync(a[si + 1], 'utf8')) : null);
+  const [model, style] = orExit(() => [readJson(file), si >= 0 ? readStyle(a[si + 1]) : null]);
+  const r = validateModel(model, style, researchOf(file, model));
   for (const m of r.notes) console.error('note    ' + m);
   if (a.includes('--json')) { console.log(JSON.stringify({file, ok: r.ok, diagnostics: r.diagnostics}, null, 1)); process.exit(r.ok && !(strict && r.warnings.length) ? 0 : 1); }
   for (const m of r.errors) console.error('ERROR   ' + m);
